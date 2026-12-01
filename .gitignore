@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+apk-forge-work/
+native-work/
+extracted/
+project.zip
+app.apk
+*.apk
+.vercel/
+supabase/.branches/
+supabase/.temp/

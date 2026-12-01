@@ -1,0 +1,206 @@
+name: APK Forge — Build APK
+
+# Zero-budget build runner. Triggered manually (workflow_dispatch) by the
+# APK Forge web app / API when a build is created.
+#
+# Required repository secrets:
+#   REPORT_URL   — URL of the deployed `report-build` Supabase Edge Function
+# The per-build token is passed as a dispatch input (it is single-build,
+# short-lived in effect, and only its hash is stored in the database).
+#
+# The ZIP and the finished APK travel through short-lived Supabase signed
+# URLs passed as inputs — user files are never committed to this repository,
+# and the Supabase service-role key is never present in this workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: "APK Forge build ID"
+        required: true
+        type: string
+      zip_signed_url:
+        description: "Short-lived signed download URL for the project ZIP"
+        required: true
+        type: string
+      apk_upload_signed_url:
+        description: "Short-lived signed upload URL for the finished APK"
+        required: true
+        type: string
+      apk_storage_path:
+        description: "Path inside the apks bucket, e.g. <user_id>/<build_id>.apk"
+        required: true
+        type: string
+      build_token:
+        description: "Per-build reporting token (hash is stored in the DB)"
+        required: true
+        type: string
+      app_name:
+        description: "Application name"
+        required: false
+        type: string
+        default: "My App"
+      package_name:
+        description: "Android package name"
+        required: false
+        type: string
+        default: "com.apkforge.app"
+      build_type:
+        description: "debug or release"
+        required: false
+        type: choice
+        options: [debug, release]
+        default: debug
+      icon_signed_url:
+        description: "Optional signed download URL for a custom app icon (PNG)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REPORT_URL: ${{ secrets.REPORT_URL }}
+      BUILD_ID: ${{ inputs.build_id }}
+      BUILD_TOKEN: ${{ inputs.build_token }}
+      WORKER_NAME: github-actions
+    steps:
+      - name: Checkout APK Forge tooling
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Report — inspecting
+        run: node scripts/report.mjs --status inspecting --progress 10 --log "Build started on GitHub Actions."
+
+      - name: Download project ZIP (signed URL)
+        run: |
+          curl -fL "${{ inputs.zip_signed_url }}" -o project.zip
+          ls -la project.zip
+
+      - name: Extract ZIP safely
+        run: |
+          mkdir -p extracted
+          # Python zipfile extraction with path-traversal protection.
+          python3 - <<'PY'
+          import zipfile, os, sys
+          dest = os.path.abspath("extracted")
+          with zipfile.ZipFile("project.zip") as z:
+              total = sum(i.file_size for i in z.infolist())
+              if total > 2_000_000_000:
+                  sys.exit("ZIP expands to more than 2 GB — rejected.")
+              for info in z.infolist():
+                  target = os.path.abspath(os.path.join(dest, info.filename))
+                  if not target.startswith(dest + os.sep) and target != dest:
+                      sys.exit(f"Unsafe path in ZIP: {info.filename}")
+                  z.extract(info, dest)
+          print("Extracted safely.")
+          PY
+
+      - name: Report — detecting
+        run: node scripts/report.mjs --status detecting --progress 20 --log "Detecting project type..."
+
+      - name: Detect project type
+        id: detect
+        run: |
+          node scripts/detect.mjs extracted > detection.json
+          cat detection.json
+          echo "type=$(node -pe "JSON.parse(require('fs').readFileSync('detection.json','utf8')).type")" >> "$GITHUB_OUTPUT"
+          echo "root=$(node -pe "JSON.parse(require('fs').readFileSync('detection.json','utf8')).rootDir")" >> "$GITHUB_OUTPUT"
+
+      - name: Fail clearly when the project is unsupported
+        if: steps.detect.outputs.type == 'unknown'
+        run: |
+          node scripts/report.mjs --status unsupported --progress 100 \
+            --error "We could not find a buildable app in this ZIP. Please upload a ZIP that contains an index.html (website), a package.json (React/Vite app), or a complete Android Studio project (settings.gradle + app module)." \
+            --log "Project type could not be detected." --level error
+          exit 1
+
+      - name: Report — preparing
+        run: node scripts/report.mjs --status preparing --progress 30 --log "Preparing the build environment..."
+
+      - name: Build web / hybrid project with Capacitor
+        if: steps.detect.outputs.type != 'native-android' && steps.detect.outputs.type != 'unknown'
+        run: |
+          node scripts/report.mjs --status compiling --progress 50 --log "Building the web app and generating the Android project..."
+          ROOT="extracted"
+          if [ "${{ steps.detect.outputs.root }}" != "." ]; then ROOT="extracted/${{ steps.detect.outputs.root }}"; fi
+          ICON="null"
+          if [ -n "${{ inputs.icon_signed_url }}" ]; then
+            curl -fL "${{ inputs.icon_signed_url }}" -o icon.png && ICON="$PWD/icon.png"
+          fi
+          node scripts/build-web.mjs --root "$ROOT" \
+            --app-name "${{ inputs.app_name }}" \
+            --app-id "${{ inputs.package_name }}" \
+            --build-type "${{ inputs.build_type }}" \
+            --icon "$ICON" | tee build-output.txt
+          grep '^APK_PATH=' build-output.txt | tail -1 | cut -d= -f2- > apk-path.txt
+
+      - name: Build native Android project with Gradle
+        if: steps.detect.outputs.type == 'native-android'
+        run: |
+          node scripts/report.mjs --status compiling --progress 50 --log "Compiling the Android project with Gradle..."
+          ROOT="extracted"
+          if [ "${{ steps.detect.outputs.root }}" != "." ]; then ROOT="extracted/${{ steps.detect.outputs.root }}"; fi
+          APK_FORGE_WORKDIR="$PWD/native-work" bash scripts/build-native.sh "$ROOT" "${{ inputs.build_type }}" | tee build-output.txt
+          grep '^APK_PATH=' build-output.txt | tail -1 | cut -d= -f2- > apk-path.txt
+
+      - name: Validate APK
+        run: |
+          node scripts/report.mjs --status validating --progress 80 --log "Validating the APK..."
+          APK="$(cat apk-path.txt)"
+          test -f "$APK"
+          SIZE="$(stat -c%s "$APK")"
+          echo "APK size: $SIZE bytes"
+          if [ "$SIZE" -lt 50000 ]; then echo "APK too small — invalid."; exit 1; fi
+          # Structural check: an APK is a ZIP containing AndroidManifest.xml.
+          python3 -c "import zipfile,sys; z=zipfile.ZipFile('$APK'); sys.exit(0 if 'AndroidManifest.xml' in z.namelist() else 1)"
+          # aapt check when the Android SDK build-tools are available.
+          AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | head -1 || true)"
+          if [ -n "$AAPT" ]; then "$AAPT" dump badging "$APK" | head -3 || true; fi
+          SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+          echo "APK_SIZE=$SIZE" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$SHA" >> "$GITHUB_ENV"
+          cp "$APK" app.apk
+
+      - name: Upload APK artifact (backup copy)
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ inputs.build_id }}
+          path: app.apk
+          retention-days: 7
+
+      - name: Report — storing + upload APK to Supabase Storage
+        run: |
+          node scripts/report.mjs --status storing --progress 90 --log "Uploading the APK securely..."
+          curl -f -X PUT "${{ inputs.apk_upload_signed_url }}" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary @app.apk
+
+      - name: Report — completed
+        run: |
+          node scripts/report.mjs --status completed --progress 100 \
+            --apk-path "${{ inputs.apk_storage_path }}" \
+            --apk-size "$APK_SIZE" --checksum "$APK_SHA256" \
+            --log "APK built and validated successfully." --level success
+
+      - name: Report — failure
+        if: failure()
+        run: |
+          node scripts/report.mjs --status failed --progress 100 \
+            --error "The build failed. Common causes: missing files in the ZIP, a web project that does not build, or an Android project that needs a different Gradle/JDK version. See the build log for details." \
+            --log "Build failed." --level error || true

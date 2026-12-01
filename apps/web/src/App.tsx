@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen, Download, Hammer, Home as HomeIcon, LayoutDashboard, Loader2, LogOut,
-  Menu, Moon, ShieldCheck, Smartphone, Sun, UserRound, X,
+  Menu, Moon, ShieldCheck, Smartphone, Sun, UserRound, Wrench, X,
 } from "lucide-react";
 import { useAuth } from "./lib/auth";
 import { getLang, setLang, L, type Lang } from "./lib/lang";
@@ -15,6 +15,7 @@ import Downloads from "./pages/Downloads";
 import Dashboard from "./pages/Dashboard";
 import Docs from "./pages/Docs";
 import Admin from "./pages/Admin";
+import Tools from "./pages/Tools";
 import Auth from "./pages/Auth";
 
 const MARKETING_NAV: { key: Page; bn: string; en: string }[] = [
@@ -23,6 +24,7 @@ const MARKETING_NAV: { key: Page; bn: string; en: string }[] = [
   { key: "downloads", bn: "ডাউনলোড", en: "Downloads" },
   { key: "dashboard", bn: "ড্যাশবোর্ড", en: "Dashboard" },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs" },
+  { key: "tools", bn: "টুলস", en: "Tools" },
 ];
 
 const APP_NAV: { key: Page; bn: string; en: string; icon: typeof HomeIcon }[] = [
@@ -30,6 +32,7 @@ const APP_NAV: { key: Page; bn: string; en: string; icon: typeof HomeIcon }[] = 
   { key: "builder", bn: "বিল্ডার", en: "Builder", icon: Hammer },
   { key: "downloads", bn: "ডাউনলোড", en: "Downloads", icon: Download },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs", icon: BookOpen },
+  { key: "tools", bn: "টুলস", en: "Tools", icon: Wrench },
 ];
 
 /* Drawer (mobile) navigation for the marketing layout — same pages, with icons. */
@@ -39,6 +42,7 @@ const MARKETING_DRAWER_NAV: { key: Page; bn: string; en: string; icon: typeof Ho
   { key: "builder", bn: "বিল্ডার", en: "Builder", icon: Hammer },
   { key: "downloads", bn: "ডাউনলোড", en: "Downloads", icon: Download },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs", icon: BookOpen },
+  { key: "tools", bn: "টুলস", en: "Tools", icon: Wrench },
 ];
 
 function Logo({ onClick }: { onClick: () => void }) {
@@ -357,6 +361,7 @@ export default function App() {
       {page === "downloads" && <Downloads onNavigate={navigate} />}
       {page === "dashboard" && <Dashboard onNavigate={navigate} />}
       {page === "docs" && <Docs />}
+      {page === "tools" && <Tools />}
       {page === "admin" && <Admin />}
       {page === "auth" && <Auth onNavigate={navigate} />}
     </>

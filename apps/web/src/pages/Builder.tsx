@@ -122,10 +122,13 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       }).select("*").single();
       if (buildErr || !build) throw new Error(buildErr?.message ?? "Could not create the build.");
 
-      // Ask the API to dispatch the GitHub Actions runner. If the API is not
-      // deployed, the build simply stays "queued" and the Docker worker (or a
-      // manual dispatch) can pick it up — the console shows the real status.
+      // Ask the API to dispatch the GitHub Actions runner. If dispatch fails,
+      // the server's reason is shown on this page and the build is NOT
+      // silently left "queued" — the user must see why it did not start.
       setBusy("Starting the build runner...");
+      // Surface the server's real reason on this page — never swallow it.
+      // A build that could not be dispatched must say why, not sit queued.
+      let startError = "";
       try {
         const session = await supabase.auth.getSession();
         const resp = await fetch("/api/builds/create", {
@@ -136,15 +139,14 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
           },
           body: JSON.stringify({ build_id: build.id, token, icon_path: iconPath }),
         });
-        if (resp.status === 403) {
-          // The admin build switch refused this build server-side.
-          const j = (await resp.json().catch(() => ({}))) as { error?: string };
-          throw new Error(j.error || BUILDS_STOPPED_USER);
+        if (!resp.ok) {
+          const j = (await resp.json().catch(() => ({}))) as { error?: string; message?: string };
+          startError = j.error || j.message || `The build server refused the request (HTTP ${resp.status}).`;
         }
       } catch (e) {
-        if (e instanceof Error && (e.message.includes("stopped") || e.message.includes("বন্ধ"))) throw e;
-        /* API optional — build remains queued, never faked */
+        startError = `The build server could not be reached. ${e instanceof Error ? e.message : ""}`.trim();
       }
+      if (startError) throw new Error(startError);
 
       onNavigate("console", build.id as string);
     } catch (e) {

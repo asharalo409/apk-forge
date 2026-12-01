@@ -17,6 +17,17 @@ import {
 interface Body { build_id?: string; token?: string; icon_path?: string }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  try {
+    await handleCreate(req, res);
+  } catch (e) {
+    // Never return a bare 500: the caller needs the real reason.
+    try {
+      res.status(500).json({ error: `Internal error: ${e instanceof Error ? e.message : String(e)}` });
+    } catch { /* response already sent */ }
+  }
+}
+
+async function handleCreate(req: ApiRequest, res: ApiResponse) {
   if (!methodGuard(req, res, "POST")) return;
   if (!isBackendConfigured()) return res.status(503).json({ error: "Supabase is not configured on the server." });
   const auth = await requireUser(req, res);

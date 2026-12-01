@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+// APK Forge — web project → APK builder (runs inside the build job only).
+// Steps: (optionally) install + build the web app, locate its output folder,
+// wrap it with Capacitor, generate the Android project and run Gradle.
+//
+// Usage:
+//   node scripts/build-web.mjs --root <projectRoot> --app-name "My App" \
+//     --app-id com.example.myapp --build-type debug --icon <icon.png|null>
+//
+// Prints the APK path on the last line as: APK_PATH=<path>
+import { execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import process from "node:process";
+
+function arg(name, fallback = undefined) {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : fallback;
+}
+function run(cmd, args, cwd) {
+  console.log(`$ ${cmd} ${args.join(" ")}`);
+  execFileSync(cmd, args, { cwd, stdio: "inherit", shell: process.platform === "win32" });
+}
+function findApk(dir) {
+  if (!existsSync(dir)) return null;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, e.name);
+    if (e.isDirectory()) { const r = findApk(full); if (r) return r; }
+    else if (e.name.endsWith(".apk")) return full;
+  }
+  return null;
+}
+
+const root = arg("root");
+const appName = arg("app-name", "My App");
+const appId = arg("app-id", "com.apkforge.app");
+const buildType = arg("build-type", "debug");
+const icon = arg("icon");
+if (!root || !existsSync(root)) { console.error("build-web.mjs: --root is required"); process.exit(2); }
+
+// 1) Build the web app if it has a build script; otherwise treat it as static.
+let webDir = root;
+const pkgPath = join(root, "package.json");
+if (existsSync(pkgPath)) {
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+  if (pkg.scripts?.build) {
+    run("npm", ["install", "--no-audit", "--no-fund"], root);
+    run("npm", ["run", "build"], root);
+    for (const candidate of ["dist", "build", "out", "www"]) {
+      const p = join(root, candidate);
+      if (existsSync(join(p, "index.html"))) { webDir = p; break; }
+    }
+  }
+}
+if (!existsSync(join(webDir, "index.html"))) {
+  console.error("build-web.mjs: could not find index.html in the web output. " +
+    "The project may need a build step that produces a static site.");
+  process.exit(3);
+}
+
+// 2) Capacitor setup in a clean wrapper folder (original files stay untouched).
+const work = join(process.cwd(), "apk-forge-work");
+mkdirSync(work, { recursive: true });
+run("npm", ["init", "-y"], work);
+run("npm", ["install", "@capacitor/core", "@capacitor/cli", "@capacitor/android"], work);
+writeFileSync(join(work, "capacitor.config.json"), JSON.stringify({
+  appId, appName, webDir: "www", backgroundColor: "#0a1128",
+}, null, 2));
+// Copy the built web output into www/
+run("node", ["-e",
+  `require('fs').cpSync(${JSON.stringify(webDir)}, ${JSON.stringify(join(work, "www"))}, { recursive: true })`,
+], work);
+run("npx", ["cap", "add", "android"], work);
+run("npx", ["cap", "sync", "android"], work);
+
+if (icon && icon !== "null" && existsSync(icon)) {
+  const resDir = join(work, "android/app/src/main/res/mipmap-xxxhdpi");
+  mkdirSync(resDir, { recursive: true });
+  copyFileSync(icon, join(resDir, "ic_launcher.png"));
+  copyFileSync(icon, join(resDir, "ic_launcher_round.png"));
+  console.log("Custom icon applied.");
+}
+
+// 3) Gradle build.
+const gradlew = join(work, "android", process.platform === "win32" ? "gradlew.bat" : "gradlew");
+run(gradlew, [buildType === "release" ? "assembleRelease" : "assembleDebug"], join(work, "android"));
+
+const apk = findApk(join(work, "android/app/build/outputs/apk"));
+if (!apk || statSync(apk).size < 50_000) {
+  console.error("build-web.mjs: Gradle finished but no valid APK was produced.");
+  process.exit(4);
+}
+console.log(`APK_PATH=${apk}`);

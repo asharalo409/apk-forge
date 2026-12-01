@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
-  Check, Code2, Copy, Download, Image as ImageIcon, Loader2, QrCode, Shapes, Wrench, X,
+  Check, CloudSun, Code2, Copy, Dog, Download, Image as ImageIcon, KeyRound, Laugh,
+  Lightbulb, Loader2, Palette, QrCode, RefreshCw, Shapes, User, Wrench, X,
 } from "lucide-react";
 import { PageHeader, SetupBanner } from "../components/ui";
 import { L } from "../lib/lang";
@@ -97,6 +98,120 @@ export default function Tools() {
 
   // ---- sample photos ----
   const [photo, setPhoto] = useState<string | null>(null);
+
+  // ---- password generator (100% local — nothing leaves the device) ----
+  const [pwLen, setPwLen] = useState(16);
+  const [pwSym, setPwSym] = useState(true);
+  const [pwOut, setPwOut] = useState("");
+  function genPassword() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789" + (pwSym ? "!@#$%^&*()-_=+" : "");
+    const arr = new Uint32Array(pwLen);
+    crypto.getRandomValues(arr);
+    setPwOut(Array.from(arr, (n) => chars[n % chars.length]).join(""));
+  }
+
+  // ---- colour palette (local) ----
+  function hslToHex(h: number, s: number, l: number): string {
+    const sn = s / 100, ln = l / 100;
+    const k = (n: number) => (n + h / 30) % 12;
+    const a = sn * Math.min(ln, 1 - ln);
+    const f = (n: number) => ln - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    const to = (x: number) => Math.round(x * 255).toString(16).padStart(2, "0").toUpperCase();
+    return `#${to(f(0))}${to(f(8))}${to(f(4))}`;
+  }
+  function makePalette(): string[] {
+    const base = Math.floor(Math.random() * 360);
+    return [0, 42, 115, 185, 262].map((off) => hslToHex((base + off) % 360, 62, 55));
+  }
+  const [palette, setPalette] = useState<string[]>(() => makePalette());
+
+  // ---- weather (Open-Meteo, no key needed) ----
+  const CITIES = [
+    { bn: "ঢাকা", en: "Dhaka", lat: 23.81, lon: 90.41 },
+    { bn: "কুষ্টিয়া", en: "Kushtia", lat: 23.9, lon: 89.12 },
+    { bn: "চট্টগ্রাম", en: "Chattogram", lat: 22.36, lon: 91.78 },
+    { bn: "সিলেট", en: "Sylhet", lat: 24.9, lon: 91.87 },
+    { bn: "রাজশাহী", en: "Rajshahi", lat: 24.37, lon: 88.6 },
+    { bn: "খুলনা", en: "Khulna", lat: 22.85, lon: 89.55 },
+  ];
+  const [wx, setWx] = useState<{ t: number; code: number; wind: number; hum: number } | null>(null);
+  const [wxBusy, setWxBusy] = useState(false);
+  const [wxCity, setWxCity] = useState(-1);
+  function wxLabel(code: number): string {
+    if (code === 0) return L("পরিষ্কার আকাশ", "Clear sky");
+    if (code <= 3) return L("আংশিক মেঘলা", "Partly cloudy");
+    if (code === 45 || code === 48) return L("কুয়াশা", "Fog");
+    if (code >= 51 && code <= 57) return L("গুঁড়ি বৃষ্টি", "Drizzle");
+    if (code >= 61 && code <= 67) return L("বৃষ্টি", "Rain");
+    if (code >= 71 && code <= 77) return L("তুষারপাত", "Snow");
+    if (code >= 80 && code <= 82) return L("ঝিরিঝিরি বৃষ্টি", "Rain showers");
+    if (code >= 95) return L("বজ্রঝড়", "Thunderstorm");
+    return L("মেঘলা", "Cloudy");
+  }
+  async function loadWx(i: number) {
+    setWxCity(i);
+    setWxBusy(true);
+    try {
+      const c = CITIES[i];
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`);
+      const j = await r.json();
+      setWx({ t: j.current.temperature_2m, code: j.current.weather_code, wind: j.current.wind_speed_10m, hum: j.current.relative_humidity_2m });
+    } catch { setWx(null); } finally { setWxBusy(false); }
+  }
+
+  // ---- joke (JokeAPI) ----
+  const [joke, setJoke] = useState("");
+  const [jokeBusy, setJokeBusy] = useState(false);
+  async function loadJoke() {
+    setJokeBusy(true);
+    try {
+      const r = await fetch("https://v2.jokeapi.dev/joke/Programming,Miscellaneous?format=json&safe-mode");
+      const j = await r.json();
+      setJoke(j.type === "twopart" ? `${j.setup}\n— ${j.delivery}` : (j.joke ?? ""));
+    } catch { setJoke(L("আনা যায়নি — আবার চেষ্টা করুন।", "Could not load — please try again.")); }
+    finally { setJokeBusy(false); }
+  }
+
+  // ---- advice (Advice Slip) ----
+  const [advice, setAdvice] = useState("");
+  const [adviceBusy, setAdviceBusy] = useState(false);
+  async function loadAdvice() {
+    setAdviceBusy(true);
+    try {
+      const r = await fetch("https://api.adviceslip.com/advice");
+      const j = await r.json();
+      setAdvice(j.slip?.advice ?? "");
+    } catch { setAdvice(L("আনা যায়নি — আবার চেষ্টা করুন।", "Could not load — please try again.")); }
+    finally { setAdviceBusy(false); }
+  }
+
+  // ---- fake identity for testing (RandomUser) ----
+  const [ident, setIdent] = useState<{ name: string; email: string; phone: string; country: string; pic: string } | null>(null);
+  const [identBusy, setIdentBusy] = useState(false);
+  async function loadIdent() {
+    setIdentBusy(true);
+    try {
+      const r = await fetch("https://randomuser.me/api/?results=1");
+      const j = await r.json();
+      const u = j.results[0];
+      setIdent({
+        name: `${u.name.first} ${u.name.last}`, email: u.email, phone: u.phone,
+        country: u.location.country, pic: u.picture.large,
+      });
+    } catch { setIdent(null); } finally { setIdentBusy(false); }
+  }
+
+  // ---- random dog photo (Dog CEO) ----
+  const [dog, setDog] = useState("");
+  const [dogBusy, setDogBusy] = useState(false);
+  async function loadDog() {
+    setDogBusy(true);
+    try {
+      const r = await fetch("https://dog.ceo/api/breeds/image/random");
+      const j = await r.json();
+      setDog(j.message ?? "");
+    } catch { setDog(""); } finally { setDogBusy(false); }
+  }
 
   const card = "glass-card rounded-3xl p-5 sm:p-6";
   const sectionTitle = "flex items-center gap-2.5 font-display text-lg font-bold";
@@ -236,6 +351,171 @@ export default function Tools() {
             ))}
           </div>
           <p className="mt-2 text-xs text-slate-400">{L("সূত্র: Lorem Picsum (picsum.photos)", "Source: Lorem Picsum (picsum.photos)")}</p>
+        </section>
+
+        {/* ---------------- Password generator ---------------- */}
+        <section className={card}>
+          <h2 className={sectionTitle}><KeyRound size={20} className="text-accent-500" /> {L("শক্তিশালী পাসওয়ার্ড তৈরি", "Strong Password Maker")}</h2>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+            {L("নিরাপদ পাসওয়ার্ড তৈরি হয় আপনার ফোনেই — কোথাও পাঠানো হয় না, কোথাও জমাও থাকে না।", "Secure passwords are created right on your phone — never sent anywhere, never stored.")}
+          </p>
+          <div className="mt-4 flex items-center gap-3">
+            <label className="label !mb-0 shrink-0">{L("দৈর্ঘ্য", "Length")}: {pwLen}</label>
+            <input type="range" min={8} max={40} value={pwLen} onChange={(e) => setPwLen(Number(e.target.value))} className="w-full accent-accent-500" />
+            <label className="flex shrink-0 items-center gap-1.5 text-sm text-slate-500 dark:text-slate-300">
+              <input type="checkbox" checked={pwSym} onChange={(e) => setPwSym(e.target.checked)} className="h-4 w-4 accent-accent-500" />
+              {L("চিহ্ন (!@#)", "Symbols (!@#)")}
+            </label>
+          </div>
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-navy-950 px-3.5 py-3">
+            <code className="min-w-0 flex-1 break-all text-sm font-semibold tracking-wide text-emerald-200">{pwOut || L("নিচের বোতামে চাপ দিন", "Press the button below")}</code>
+            {pwOut && (
+              <button type="button" onClick={() => void copyText(pwOut)} className="shrink-0 rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white" aria-label={L("পাসওয়ার্ড কপি করুন", "Copy password")}>
+                {copied ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
+              </button>
+            )}
+          </div>
+          <button type="button" className="btn-primary mt-4" onClick={genPassword}>
+            <RefreshCw size={16} /> {L("নতুন পাসওয়ার্ড বানান", "Generate password")}
+          </button>
+        </section>
+
+        {/* ---------------- Colour palette ---------------- */}
+        <section className={card}>
+          <h2 className={sectionTitle}><Palette size={20} className="text-accent-500" /> {L("রঙের প্যালেট", "Colour Palette")}</h2>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+            {L("অ্যাপ বা ওয়েবসাইটের জন্য মানানসই রঙের সেট। যেকোনো রঙে চাপ দিলেই তার কোড কপি হবে।", "Matching colour sets for your app or website. Tap any colour to copy its code.")}
+          </p>
+          <div className="mt-4 grid grid-cols-5 gap-2">
+            {palette.map((hex) => (
+              <button key={hex} type="button" onClick={() => void copyText(hex)} className="group overflow-hidden rounded-xl ring-1 ring-slate-200 transition hover:scale-[1.04] dark:ring-white/10">
+                <span className="block h-16" style={{ backgroundColor: hex }} />
+                <span className="block bg-white py-1.5 text-center text-[11px] font-bold text-slate-600 dark:bg-white/[.05] dark:text-slate-200">{hex}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn-primary mt-4" onClick={() => setPalette(makePalette())}>
+            <RefreshCw size={16} /> {L("নতুন প্যালেট", "New palette")}
+          </button>
+          {copied && <p className="mt-2 text-xs font-semibold text-emerald-500">{L("কপি হয়েছে!", "Copied!")}</p>}
+        </section>
+
+        {/* ---------------- Weather ---------------- */}
+        <section className={card}>
+          <h2 className={sectionTitle}><CloudSun size={20} className="text-accent-500" /> {L("আজকের আবহাওয়া", "Weather Now")}</h2>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+            {L("শহর বাছুন — এই মুহূর্তের তাপমাত্রা, আর্দ্রতা আর বাতাস এখানেই দেখা যাবে।", "Pick a city — current temperature, humidity and wind, shown right here.")}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {CITIES.map((c, i) => (
+              <button key={c.en} type="button" onClick={() => void loadWx(i)}
+                className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${wxCity === i ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-glow" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[.05] dark:text-slate-300 dark:hover:bg-white/[.09]"}`}>
+                {L(c.bn, c.en)}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 rounded-2xl bg-gradient-to-br from-sky-500/[.08] to-violet-500/[.08] p-4">
+            {wxBusy ? (
+              <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={15} className="animate-spin" /> {L("আবহাওয়া আনা হচ্ছে...", "Loading weather...")}</p>
+            ) : wx ? (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <span className="font-display text-4xl font-bold">{Math.round(wx.t)}°C</span>
+                <span className="text-sm font-semibold">{wxLabel(wx.code)}</span>
+                <span className="text-sm text-slate-500 dark:text-slate-300">{L("আর্দ্রতা", "Humidity")}: {wx.hum}%</span>
+                <span className="text-sm text-slate-500 dark:text-slate-300">{L("বাতাস", "Wind")}: {Math.round(wx.wind)} km/h</span>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-400">{L("উপর থেকে একটি শহর বাছুন।", "Choose a city above.")}</p>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-slate-400">{L("সূত্র: Open-Meteo (open-meteo.com)", "Source: Open-Meteo (open-meteo.com)")}</p>
+        </section>
+
+        {/* ---------------- Joke ---------------- */}
+        <section className={card}>
+          <h2 className={sectionTitle}><Laugh size={20} className="text-accent-500" /> {L("প্রোগ্রামিং জোক", "Programming Joke")}</h2>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+            {L("কাজের ফাঁকে একটু হাসি — ডেভেলপারদের জন্য হালকা জোক (ইংরেজিতে)।", "A little laugh between work — light developer jokes (in English).")}
+          </p>
+          <div className="mt-4 min-h-20 rounded-2xl bg-slate-100/80 p-4 dark:bg-white/[.04]">
+            {jokeBusy ? (
+              <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={15} className="animate-spin" /> {L("আনা হচ্ছে...", "Loading...")}</p>
+            ) : joke ? (
+              <p className="whitespace-pre-line text-sm leading-relaxed">{joke}</p>
+            ) : (
+              <p className="text-sm text-slate-400">{L("বোতামে চাপ দিলে জোক এখানে আসবে।", "Press the button and the joke appears here.")}</p>
+            )}
+          </div>
+          <button type="button" className="btn-primary mt-4" disabled={jokeBusy} onClick={() => void loadJoke()}>
+            <RefreshCw size={16} /> {L("আরেকটা জোক", "Another joke")}
+          </button>
+          <p className="mt-2 text-xs text-slate-400">{L("সূত্র: JokeAPI (jokeapi.dev)", "Source: JokeAPI (jokeapi.dev)")}</p>
+        </section>
+
+        {/* ---------------- Advice ---------------- */}
+        <section className={card}>
+          <h2 className={sectionTitle}><Lightbulb size={20} className="text-accent-500" /> {L("দিনের উপদেশ", "Advice of the Moment")}</h2>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+            {L("ছোট্ট একটি জীবন-উপদেশ (ইংরেজিতে) — মন ভালো করার জন্য।", "One small piece of life advice (in English) — to lift your mood.")}
+          </p>
+          <div className="mt-4 min-h-20 rounded-2xl bg-gradient-to-br from-amber-500/[.08] to-orange-500/[.08] p-4">
+            {adviceBusy ? (
+              <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={15} className="animate-spin" /> {L("আনা হচ্ছে...", "Loading...")}</p>
+            ) : advice ? (
+              <p className="font-display text-base font-semibold leading-relaxed">“{advice}”</p>
+            ) : (
+              <p className="text-sm text-slate-400">{L("বোতামে চাপ দিলে উপদেশ এখানে আসবে।", "Press the button and the advice appears here.")}</p>
+            )}
+          </div>
+          <button type="button" className="btn-primary mt-4" disabled={adviceBusy} onClick={() => void loadAdvice()}>
+            <RefreshCw size={16} /> {L("নতুন উপদেশ", "New advice")}
+          </button>
+          <p className="mt-2 text-xs text-slate-400">{L("সূত্র: Advice Slip (adviceslip.com)", "Source: Advice Slip (adviceslip.com)")}</p>
+        </section>
+
+        {/* ---------------- Fake identity ---------------- */}
+        <section className={card}>
+          <h2 className={sectionTitle}><User size={20} className="text-accent-500" /> {L("টেস্ট পরিচয় তৈরি", "Fake Identity for Testing")}</h2>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+            {L("নিজের অ্যাপ টেস্ট করার জন্য নমুনা নাম, ইমেইল আর ছবি — এরা আসল মানুষ নয়।", "Sample name, email and photo for testing your own app — these people are not real.")}
+          </p>
+          {ident ? (
+            <div className="mt-4 flex items-center gap-4">
+              <img src={ident.pic} alt={ident.name} width={72} height={72} className="h-[72px] w-[72px] shrink-0 rounded-2xl object-cover ring-1 ring-slate-200 dark:ring-white/10" />
+              <div className="min-w-0 text-sm">
+                <p className="font-display text-base font-bold">{ident.name}</p>
+                <p className="truncate text-slate-500 dark:text-slate-300">{ident.email}</p>
+                <p className="text-slate-500 dark:text-slate-300">{ident.phone} · {ident.country}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-4 text-sm text-slate-400">{identBusy ? L("তৈরি হচ্ছে...", "Generating...") : L("বোতামে চাপ দিলে একটি টেস্ট পরিচয় এখানে আসবে।", "Press the button and a test identity appears here.")}</p>
+          )}
+          <button type="button" className="btn-primary mt-4" disabled={identBusy} onClick={() => void loadIdent()}>
+            {identBusy ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} {L("নতুন পরিচয়", "New identity")}
+          </button>
+          <p className="mt-2 text-xs text-slate-400">{L("সূত্র: RandomUser (randomuser.me)", "Source: RandomUser (randomuser.me)")}</p>
+        </section>
+
+        {/* ---------------- Dog photo ---------------- */}
+        <section className={card}>
+          <h2 className={sectionTitle}><Dog size={20} className="text-accent-500" /> {L("কুকুরের ছবি", "Dog Photos")}</h2>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+            {L("মন খারাপ? একটা করে মিষ্টি কুকুরের ছবি দেখুন — প্রতিবার নতুন।", "Feeling down? See a sweet dog photo — a new one every time.")}
+          </p>
+          <div className="mt-4 flex min-h-44 items-center justify-center overflow-hidden rounded-2xl bg-slate-100/80 dark:bg-white/[.04]">
+            {dogBusy ? (
+              <p className="flex items-center gap-2 py-10 text-sm text-slate-500"><Loader2 size={15} className="animate-spin" /> {L("ছবি আনা হচ্ছে...", "Loading photo...")}</p>
+            ) : dog ? (
+              <img src={dog} alt={L("কুকুরের ছবি", "Dog photo")} className="max-h-64 w-full object-cover" />
+            ) : (
+              <p className="py-10 text-sm text-slate-400">{L("বোতামে চাপ দিলে ছবি এখানে আসবে।", "Press the button and the photo appears here.")}</p>
+            )}
+          </div>
+          <button type="button" className="btn-primary mt-4" disabled={dogBusy} onClick={() => void loadDog()}>
+            <RefreshCw size={16} /> {L("আরেকটা ছবি", "Another photo")}
+          </button>
+          <p className="mt-2 text-xs text-slate-400">{L("সূত্র: Dog CEO (dog.ceo)", "Source: Dog CEO (dog.ceo)")}</p>
         </section>
       </div>
 

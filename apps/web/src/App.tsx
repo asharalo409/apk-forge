@@ -6,6 +6,7 @@ import {
 import { useAuth } from "./lib/auth";
 import { getLang, setLang, L, type Lang } from "./lib/lang";
 import { fetchMyBuilds } from "./lib/data";
+import { BusyPenguin } from "./components/Penguins";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
 import Home from "./pages/Home";
@@ -189,6 +190,7 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
             <Loader2 size={12} className="animate-spin" /> {stage}
           </span>
         </span>
+        <span className="hidden shrink-0 min-[420px]:block"><BusyPenguin size={34} /></span>
         <span className="font-display text-lg font-bold text-accent-300">{active.progress}%</span>
       </span>
       <span className="block h-1 w-full bg-white/10">

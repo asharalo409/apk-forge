@@ -5,7 +5,8 @@ import {
   Hammer, ImagePlus, Loader2, ScanSearch, XCircle,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
-import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { supabase, isSupabaseConfigured, dispatchBuildUrl, supabaseAnonKey } from "../lib/supabase";
+import { BusyPenguin } from "../components/Penguins";
 import { detectFromFileList, isValidPackageName, suggestPackageName } from "../lib/detect";
 import { fetchMyUsageLimits, fetchSystemSettings, randomToken, sha256Hex } from "../lib/data";
 import type { DetectionResult, Page } from "../lib/types";
@@ -134,10 +135,11 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       let startError = "";
       try {
         const session = await supabase.auth.getSession();
-        const resp = await fetch("/api/builds/create", {
+        const resp = await fetch(dispatchBuildUrl, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            apikey: supabaseAnonKey,
             Authorization: `Bearer ${session.data.session?.access_token ?? ""}`,
           },
           body: JSON.stringify({ build_id: build.id, token, icon_path: iconPath }),
@@ -298,6 +300,12 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
         {busy ? <Loader2 size={19} className="animate-spin" /> : buildBlock ? <Ban size={19} /> : <Hammer size={19} />}
         {buildBlock ? L("এখন বিল্ড বন্ধ আছে", "Builds are stopped right now") : canBuildReal ? L("APK বানান", "Build APK") : isSupabaseConfigured ? L("APK বানাতে সাইন ইন করুন", "Sign in to build your APK") : L("APK বানান (ব্যাকএন্ড সেটআপ লাগবে)", "Build APK (backend setup required)")}
       </button>
+      {busy && (
+        <div className="mt-5 flex items-end justify-center gap-4">
+          <BusyPenguin size={46} caption={L("পেঙ্গুইন দল ব্যস্ত আছে — কাজ চলছে...", "The penguin crew is busy — working on it...")} />
+          <span className="penguin-busy-waddle hidden pb-0.5 sm:inline-block"><BusyPenguin size={36} /></span>
+        </div>
+      )}
       {detection && detection.type !== "unknown" && (
         <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 size={14} /> {L("আপনার প্রজেক্ট প্রস্তুত। বিল্ড চলে ফ্রি GitHub Actions রানারে আর সাধারণত কয়েক মিনিট লাগে।", "Your project is ready. The build runs on a free GitHub Actions runner and usually takes a few minutes.")}

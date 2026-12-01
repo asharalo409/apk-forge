@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { supabase, dispatchBuildUrl, supabaseAnonKey } from "./supabase";
 import { L } from "./lang";
 import type { Build, BuildLog, BuildWorker, Profile, Project, UsageLimits } from "./types";
 
@@ -72,10 +72,11 @@ export async function rerunBuild(old: Build): Promise<string> {
   const build = data as Build;
 
   const session = await supabase.auth.getSession();
-  const resp = await fetch("/api/builds/create", {
+  const resp = await fetch(dispatchBuildUrl, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      apikey: supabaseAnonKey,
       Authorization: `Bearer ${session.data.session?.access_token ?? ""}`,
     },
     body: JSON.stringify({ build_id: build.id, token, icon_path: null }),

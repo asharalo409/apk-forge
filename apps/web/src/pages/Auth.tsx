@@ -4,6 +4,7 @@ import {
   LogIn, Mail, ShieldCheck, Smartphone, Sparkles, User, UserPlus, UserRound, Zap,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { Penguin, WanderingPenguins } from "../components/Penguins";
 import { useAuth } from "../lib/auth";
 import type { Page } from "../lib/types";
 import { BackButton, SetupBanner } from "../components/ui";
@@ -91,6 +92,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
           <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_70%_60%_at_30%_0%,black,transparent)]" />
+          <div className="mesh-bg pointer-events-none absolute inset-0 opacity-60" />
           <div className="relative">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
               <Smartphone size={24} />
@@ -111,6 +113,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
                 </li>
               ))}
             </ul>
+            <div className="relative z-10 mt-4 hidden lg:block"><WanderingPenguins /></div>
             <div className="mt-9 hidden flex-wrap items-center gap-2 lg:flex">
               {flowSteps().map((f, i) => (
                 <span key={f.label} className="flex items-center gap-2">
@@ -126,8 +129,9 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
         {/* ---------- Form panel ---------- */}
         <div className="relative px-6 py-9 sm:px-10 lg:py-12">
-          <h2 className="text-center font-display text-2xl font-bold tracking-tight">
-            {mode === "login" ? L("স্বাগতম ফিরে আসায়", "Welcome back") : L("ফ্রি অ্যাকাউন্ট খুলুন", "Create your free account")}
+          <div className="penguin-bob mx-auto w-fit" aria-hidden="true"><Penguin size={58} scarf="#2563EB" /></div>
+          <h2 className="mt-2 text-center font-display text-2xl font-bold tracking-tight">
+            <span className="gradient-text gradient-text-animated">{mode === "login" ? L("স্বাগতম ফিরে আসায়", "Welcome back") : L("ফ্রি অ্যাকাউন্ট খুলুন", "Create your free account")}</span>
           </h2>
           <p className="mt-1.5 text-center text-sm text-slate-500 dark:text-slate-400">
             {mode === "login" ? L("সাইন ইন করে আপনার APK বানান আর ডাউনলোড করুন।", "Sign in to build and download your APKs.") : L("ফ্রি অ্যাকাউন্টে প্রতিদিন বেশি বিল্ড আর পুরো ইতিহাস পাবেন।", "Free accounts get more daily builds and full history.")}

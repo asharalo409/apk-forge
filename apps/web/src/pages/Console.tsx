@@ -4,6 +4,7 @@ import { cancelBuild, deleteBuild, fetchBuild, fetchBuildLogs, getApkDownloadUrl
 import { buildStages, isTerminal, type Build, type BuildLog, type Page } from "../lib/types";
 import { dateLocale, L } from "../lib/lang";
 import { BackButton, EmptyState, StatusBadge } from "../components/ui";
+import { WanderingPenguins } from "../components/Penguins";
 
 function stageState(build: Build, stageKey: string, STAGE_ORDER: string[]): "done" | "active" | "todo" | "failed" {
   if (build.status === stageKey) return build.status === "completed" ? "done" : "active";
@@ -92,6 +93,12 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
           <div className={`h-full rounded-full transition-all duration-700 ${build.status === "failed" || build.status === "unsupported" ? "bg-red-500" : "bg-gradient-to-r from-accent-500 to-violet-500"}`} style={{ width: `${build.progress}%` }} />
         </div>
+        {!terminal && (
+          <div className="relative mt-5 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-500/[.06] via-accent-500/[.06] to-violet-500/[.06] px-2 dark:from-blue-400/[.05] dark:via-accent-400/[.05] dark:to-violet-400/[.05]">
+            <WanderingPenguins busy />
+            <p className="absolute right-3 top-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{L("পেঙ্গুইন দল কাজে ব্যস্ত", "Penguin crew at work")}</p>
+          </div>
+        )}
         <ol className="mt-6 grid gap-2 sm:grid-cols-2">
           {stages.map((s) => {
             const st = stageState(build, s.key, stageOrder);

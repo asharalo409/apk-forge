@@ -1,0 +1,115 @@
+export type Page = "home" | "builder" | "console" | "downloads" | "dashboard" | "docs" | "admin" | "auth";
+
+export type ProjectType = "static" | "react" | "vite" | "native-android" | "hybrid" | "unknown";
+
+export type BuildStatus =
+  | "queued" | "uploading" | "inspecting" | "detecting" | "preparing"
+  | "installing" | "compiling" | "generating" | "validating" | "storing"
+  | "completed" | "failed" | "cancelled" | "unsupported";
+
+export interface Profile {
+  id: string;
+  email: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  role: "user" | "admin";
+  created_at: string;
+}
+
+export interface Project {
+  id: string;
+  user_id: string;
+  project_name: string;
+  original_file_path: string | null;
+  detected_type: ProjectType | null;
+  detected_framework: string | null;
+  status: string;
+  created_at: string;
+}
+
+export interface Build {
+  id: string;
+  user_id: string;
+  project_id: string | null;
+  status: BuildStatus;
+  progress: number;
+  app_name: string | null;
+  package_name: string | null;
+  version_name: string;
+  version_code: number;
+  build_type: "debug" | "release";
+  apk_file_path: string | null;
+  apk_size: number | null;
+  checksum: string | null;
+  error_message: string | null;
+  worker_name: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface BuildLog {
+  id: number;
+  build_id: string;
+  log_level: "info" | "warn" | "error" | "success";
+  message: string;
+  created_at: string;
+}
+
+export interface UsageLimits {
+  id: string;
+  user_id: string;
+  daily_build_limit: number;
+  daily_upload_limit: number;
+  builds_used_today: number;
+  usage_date: string;
+  builds_enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BuildWorker {
+  id: string;
+  worker_name: string;
+  status: "online" | "busy" | "offline";
+  active_jobs: number;
+  last_heartbeat: string | null;
+}
+
+export interface DetectionResult {
+  type: ProjectType;
+  framework: string;
+  rootDir: string;
+  confidence: number;
+  reasons: string[];
+}
+
+export const BUILD_STAGES: { key: BuildStatus; label: string }[] = [
+  { key: "uploading", label: "Uploading ZIP" },
+  { key: "inspecting", label: "Inspecting project" },
+  { key: "detecting", label: "Detecting project type" },
+  { key: "preparing", label: "Preparing build environment" },
+  { key: "installing", label: "Installing dependencies" },
+  { key: "compiling", label: "Compiling application" },
+  { key: "generating", label: "Generating Android APK" },
+  { key: "validating", label: "Validating APK" },
+  { key: "storing", label: "Uploading APK" },
+  { key: "completed", label: "Completed" },
+];
+
+export function isTerminal(status: BuildStatus): boolean {
+  return ["completed", "failed", "cancelled", "unsupported"].includes(status);
+}
+
+export function formatBytes(bytes: number | null | undefined): string {
+  if (!bytes) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+  });
+}

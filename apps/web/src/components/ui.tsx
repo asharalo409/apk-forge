@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Clock3, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Clock3, Loader2, Moon, Sun, X, XCircle } from "lucide-react";
 import { getLang, L } from "../lib/lang";
 import type { BuildStatus } from "../lib/types";
 import { isSupabaseConfigured } from "../lib/supabase";
@@ -118,7 +118,9 @@ export function BackButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Accessible on/off switch used for admin + global build controls. */
+/** Accessible on/off switch used for admin + global build controls.
+ *  3D-motion design: a glossy gradient track with an inner shadow, and a
+ *  springy knob that carries a ✓ / ✕ and glows when ON. */
 export function Toggle({ checked, onChange, disabled, label }: {
   checked: boolean;
   onChange: (next: boolean) => void;
@@ -133,11 +135,52 @@ export function Toggle({ checked, onChange, disabled, label }: {
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${
-        checked ? "bg-gradient-to-r from-blue-600 to-violet-600" : "bg-slate-300 dark:bg-white/15"
+      className={`relative h-7 w-[52px] shrink-0 rounded-full transition-all duration-300 [box-shadow:inset_0_2px_5px_rgba(2,6,23,.25)] disabled:cursor-not-allowed disabled:opacity-50 ${
+        checked
+          ? "bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500 bg-[length:180%_auto] shadow-glow"
+          : "bg-slate-300 dark:bg-white/15"
       }`}
     >
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 ${checked ? "left-[22px]" : "left-0.5"}`} />
+      <span
+        className={`absolute top-[3px] flex h-[22px] w-[22px] items-center justify-center rounded-full bg-white shadow-md ring-1 ring-black/5 transition-all duration-300 [transition-timing-function:cubic-bezier(.34,1.8,.4,1)] ${
+          checked ? "left-[27px] text-emerald-600" : "left-[3px] text-slate-400"
+        }`}
+      >
+        {checked ? <Check size={13} strokeWidth={3.5} /> : <X size={13} strokeWidth={3.5} />}
+      </span>
+    </button>
+  );
+}
+
+/** Day/night theme switch: a little sky in a pill — sun and clouds by day,
+ *  moon and twinkling stars by night, with a springy sliding knob. */
+export function ThemeToggle({ dark, onToggle }: { dark: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={L("থিম বদলান", "Toggle theme")}
+      className={`relative h-8 w-16 shrink-0 overflow-hidden rounded-full ring-1 transition-all duration-500 [box-shadow:inset_0_2px_6px_rgba(2,6,23,.3)] ${
+        dark
+          ? "bg-gradient-to-r from-navy-950 via-indigo-950 to-slate-900 ring-white/20"
+          : "bg-gradient-to-r from-sky-400 via-sky-300 to-cyan-300 ring-black/10"
+      }`}
+    >
+      {/* stars (night) */}
+      <span className={`absolute left-2 top-1.5 h-1 w-1 rounded-full bg-white transition-opacity duration-500 ${dark ? "opacity-90" : "opacity-0"}`} />
+      <span className={`absolute left-4 top-4 h-[3px] w-[3px] rounded-full bg-white transition-opacity duration-500 ${dark ? "opacity-70" : "opacity-0"}`} />
+      <span className={`absolute left-[7px] top-[21px] h-[3px] w-[3px] rounded-full bg-white transition-opacity duration-500 ${dark ? "opacity-50" : "opacity-0"}`} />
+      {/* clouds (day) */}
+      <span className={`absolute right-2 top-[7px] h-2 w-5 rounded-full bg-white/85 transition-all duration-500 ${dark ? "translate-x-3 opacity-0" : "opacity-90"}`} />
+      <span className={`absolute right-4 top-[15px] h-[6px] w-3.5 rounded-full bg-white/70 transition-all duration-500 ${dark ? "translate-x-3 opacity-0" : "opacity-80"}`} />
+      {/* knob */}
+      <span
+        className={`absolute top-1 flex h-6 w-6 items-center justify-center rounded-full shadow-md ring-1 ring-black/10 transition-all duration-500 [transition-timing-function:cubic-bezier(.34,1.6,.4,1)] ${
+          dark ? "left-[36px] rotate-[350deg] bg-slate-100 text-indigo-600" : "left-1 rotate-0 bg-gradient-to-br from-amber-200 to-amber-400 text-amber-700"
+        }`}
+      >
+        {dark ? <Moon size={13} /> : <Sun size={13} />}
+      </span>
     </button>
   );
 }

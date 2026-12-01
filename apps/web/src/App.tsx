@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen, Download, Hammer, Home as HomeIcon, LayoutDashboard, Loader2, LogOut,
-  Menu, Moon, ShieldCheck, Smartphone, Sun, UserRound, Wrench, X,
+  Menu, ShieldCheck, Smartphone, UserRound, Wrench, X,
 } from "lucide-react";
 import { useAuth } from "./lib/auth";
 import { getLang, setLang, L, type Lang } from "./lib/lang";
 import { fetchMyBuilds } from "./lib/data";
 import { BusyPenguin } from "./components/Penguins";
+import { ThemeToggle } from "./components/ui";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
 import Home from "./pages/Home";
@@ -290,12 +291,7 @@ export default function App() {
   ];
   const isMarketing = page === "home" || page === "auth";
 
-  const themeButton = (
-    <button className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/[.06] dark:hover:text-white"
-      onClick={() => setDark((d) => !d)} aria-label={L("থিম বদলান", "Toggle theme")}>
-      {dark ? <Sun size={18} /> : <Moon size={18} />}
-    </button>
-  );
+  const themeButton = <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} />;
 
   const hamburgerButton = (
     <button

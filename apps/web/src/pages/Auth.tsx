@@ -86,7 +86,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-14">
       <BackButton onClick={() => onNavigate("home")} />
-      <div className="chip-pop grid overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-card dark:border-white/[.08] dark:bg-white/[.03] dark:shadow-card-dark lg:grid-cols-[1.05fr_1fr]">
+      <div className="auth-frame chip-pop grid overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-card dark:border-white/[.08] dark:bg-white/[.03] dark:shadow-card-dark lg:grid-cols-[1.05fr_1fr]">
         {/* ---------- Branding panel ---------- */}
         <div className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-accent-600 to-violet-700 px-7 py-10 text-white sm:px-10 lg:py-14">
           <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
@@ -94,7 +94,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_70%_60%_at_30%_0%,black,transparent)]" />
           <div className="mesh-bg pointer-events-none absolute inset-0 opacity-60" />
           <div className="relative">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
+            <span className="tilt-3d flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
               <Smartphone size={24} />
             </span>
             <h1 className="mt-6 font-display text-3xl font-bold leading-snug tracking-tight sm:text-4xl">
@@ -117,7 +117,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
             <div className="mt-9 hidden flex-wrap items-center gap-2 lg:flex">
               {flowSteps().map((f, i) => (
                 <span key={f.label} className="flex items-center gap-2">
-                  <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/20 backdrop-blur">
+                  <span className="chip-pop flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/20 backdrop-blur" style={{ animationDelay: `${0.35 + i * 0.14}s` }}>
                     <f.icon size={13} /> {f.label}
                   </span>
                   {i < flowSteps().length - 1 && <span className="text-white/50">→</span>}

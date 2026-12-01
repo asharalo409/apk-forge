@@ -1,0 +1,306 @@
+import { useEffect, useRef, useState } from "react";
+import JSZip from "jszip";
+import {
+  AlertTriangle, Ban, CheckCircle2, ChevronDown, CloudUpload, FileArchive,
+  Hammer, ImagePlus, Loader2, ScanSearch, XCircle,
+} from "lucide-react";
+import { useAuth } from "../lib/auth";
+import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { detectFromFileList, isValidPackageName, suggestPackageName } from "../lib/detect";
+import { fetchMyUsageLimits, fetchSystemSettings, randomToken, sha256Hex } from "../lib/data";
+import type { DetectionResult, Page } from "../lib/types";
+import { PageHeader, SetupBanner } from "../components/ui";
+
+const MAX_ZIP_MB = 100;
+
+export const BUILDS_STOPPED_GLOBAL =
+  "Builds are temporarily stopped by the admin. Please try again later. / অ্যাডমিন সাময়িকভাবে APK তৈরি বন্ধ রেখেছেন। অনুগ্রহ করে পরে আবার চেষ্টা করুন।";
+export const BUILDS_STOPPED_USER =
+  "Your APK building access is stopped — please contact the admin. / আপনার APK তৈরির সুবিধা বন্ধ আছে — অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।";
+
+export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
+  const { user, isGuest } = useAuth();
+  const [zipFile, setZipFile] = useState<File | null>(null);
+  const [iconFile, setIconFile] = useState<File | null>(null);
+  const [detection, setDetection] = useState<DetectionResult | null>(null);
+  const [appName, setAppName] = useState("");
+  const [packageName, setPackageName] = useState("");
+  const [versionName, setVersionName] = useState("1.0.0");
+  const [versionCode, setVersionCode] = useState(1);
+  const [buildType, setBuildType] = useState<"debug" | "release">("debug");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [dragOver, setDragOver] = useState(false);
+  const [buildBlock, setBuildBlock] = useState<string | null>(null);
+  const zipInput = useRef<HTMLInputElement>(null);
+  const iconInput = useRef<HTMLInputElement>(null);
+
+  // Admin build switches: a global stop (system_settings) and a per-user
+  // stop (usage_limits.builds_enabled). Checked before any upload happens;
+  // the API enforces the same rules server-side. Guests are unaffected.
+  useEffect(() => {
+    if (!user) { setBuildBlock(null); return; }
+    let alive = true;
+    Promise.all([fetchSystemSettings(), fetchMyUsageLimits(user.id)])
+      .then(([settings, limits]) => {
+        if (!alive) return;
+        if (settings["builds_enabled_globally"] === "false") setBuildBlock(BUILDS_STOPPED_GLOBAL);
+        else if (limits && limits.builds_enabled === false) setBuildBlock(BUILDS_STOPPED_USER);
+        else setBuildBlock(null);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [user]);
+
+  async function handleZip(file: File) {
+    setError("");
+    setDetection(null);
+    if (!file.name.toLowerCase().endsWith(".zip")) { setError("Please choose a .zip file."); return; }
+    if (file.size > MAX_ZIP_MB * 1024 * 1024) { setError(`The ZIP is larger than the ${MAX_ZIP_MB} MB limit.`); return; }
+    setZipFile(file);
+    setBusy("Reading ZIP contents...");
+    try {
+      const zip = await JSZip.loadAsync(file);
+      const names = Object.keys(zip.files);
+      const result = detectFromFileList(names);
+      setDetection(result);
+      if (!appName) {
+        const guessed = file.name.replace(/\.zip$/i, "").replace(/[-_]+/g, " ").trim();
+        if (guessed) setAppName(guessed.replace(/\b\w/g, (c) => c.toUpperCase()));
+      }
+    } catch {
+      setError("This file could not be read as a ZIP archive. Please check the file and try again.");
+    } finally { setBusy(""); }
+  }
+
+  const effectivePackage = packageName || (appName ? suggestPackageName(appName) : "com.apkforge.app");
+  const packageValid = isValidPackageName(effectivePackage);
+
+  async function startBuild() {
+    setError("");
+    if (buildBlock) { setError(buildBlock); return; }
+    if (!zipFile || !detection) return;
+    if (detection.type === "unknown") {
+      setError("We could not find a buildable app in this ZIP. Add an index.html, a package.json, or a complete Android project, then try again.");
+      return;
+    }
+    if (!packageValid) { setError("The package name is not valid. Example: com.yourname.app"); return; }
+    if (!supabase || !user) return; // guarded by the UI below
+
+    try {
+      setBusy("Uploading your ZIP securely...");
+      const projectId = crypto.randomUUID();
+      const zipPath = `${user.id}/${projectId}.zip`;
+      const { error: upErr } = await supabase.storage.from("uploads").upload(zipPath, zipFile, { contentType: "application/zip" });
+      if (upErr) throw new Error(`Upload failed: ${upErr.message}`);
+
+      let iconPath: string | null = null;
+      if (iconFile) {
+        iconPath = `${user.id}/${projectId}-icon.png`;
+        const { error: iconErr } = await supabase.storage.from("uploads").upload(iconPath, iconFile, { contentType: iconFile.type || "image/png" });
+        if (iconErr) iconPath = null; // icon is optional — never block the build for it
+      }
+
+      const { error: projErr } = await supabase.from("projects").insert({
+        id: projectId, user_id: user.id,
+        project_name: appName || zipFile.name.replace(/\.zip$/i, ""),
+        original_file_path: zipPath,
+        detected_type: detection.type, detected_framework: detection.framework,
+        status: "queued",
+      });
+      if (projErr) throw new Error(projErr.message);
+
+      setBusy("Creating your build...");
+      const token = randomToken();
+      const tokenHash = await sha256Hex(token);
+      const { data: build, error: buildErr } = await supabase.from("builds").insert({
+        user_id: user.id, project_id: projectId, status: "queued", progress: 5,
+        app_name: appName || "My App", package_name: effectivePackage,
+        version_name: versionName, version_code: versionCode, build_type: buildType,
+        report_token_hash: tokenHash,
+      }).select("*").single();
+      if (buildErr || !build) throw new Error(buildErr?.message ?? "Could not create the build.");
+
+      // Ask the API to dispatch the GitHub Actions runner. If the API is not
+      // deployed, the build simply stays "queued" and the Docker worker (or a
+      // manual dispatch) can pick it up — the console shows the real status.
+      setBusy("Starting the build runner...");
+      try {
+        const session = await supabase.auth.getSession();
+        const resp = await fetch("/api/builds/create", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.data.session?.access_token ?? ""}`,
+          },
+          body: JSON.stringify({ build_id: build.id, token, icon_path: iconPath }),
+        });
+        if (resp.status === 403) {
+          // The admin build switch refused this build server-side.
+          const j = (await resp.json().catch(() => ({}))) as { error?: string };
+          throw new Error(j.error || BUILDS_STOPPED_USER);
+        }
+      } catch (e) {
+        if (e instanceof Error && (e.message.includes("stopped") || e.message.includes("বন্ধ"))) throw e;
+        /* API optional — build remains queued, never faked */
+      }
+
+      onNavigate("console", build.id as string);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong while starting the build.");
+    } finally { setBusy(""); }
+  }
+
+  const canBuildReal = isSupabaseConfigured && user;
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <PageHeader title="Build your APK" sub="One upload is all it takes. We detect the project, prepare the right build, and generate your APK." />
+      <div className="mt-6"><SetupBanner /></div>
+
+      {buildBlock && user && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+          <Ban className="mt-0.5 shrink-0" size={18} />
+          <p>{buildBlock}</p>
+        </div>
+      )}
+
+      {isGuest && (
+        <div className="mb-6 rounded-2xl border border-indigo-300 bg-indigo-50 p-4 text-sm text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200">
+          <strong>Guest mode (local preview only).</strong> You can inspect a ZIP and see the detection result
+          right here on your device. Real builds need a free account — that is how your files stay private
+          and your APKs belong only to you.
+        </div>
+      )}
+      {!user && !isGuest && isSupabaseConfigured && (
+        <div className="mb-6 rounded-2xl border border-indigo-300 bg-indigo-50 p-4 text-sm text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200">
+          Please <button className="font-semibold underline" onClick={() => onNavigate("auth")}>sign in</button> to
+          upload and build. Detection preview below works without an account.
+        </div>
+      )}
+
+      {/* Upload area */}
+      <div
+        className={`group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed px-6 py-14 text-center transition-all duration-300 ${
+          dragOver
+            ? "border-accent-500 bg-accent-500/[.07] shadow-glow"
+            : "border-slate-300 bg-white/70 hover:border-accent-400 hover:bg-accent-500/[.03] dark:border-white/15 dark:bg-white/[.02] dark:hover:border-accent-400/60"
+        }`}
+        onClick={() => zipInput.current?.click()}
+        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files?.[0]; if (f) void handleZip(f); }}
+      >
+        <div className="pointer-events-none absolute -top-20 left-1/2 h-40 w-96 -translate-x-1/2 rounded-full bg-accent-500/15 blur-3xl" />
+        <input ref={zipInput} type="file" accept=".zip" className="hidden"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleZip(f); }} />
+        <div className={`relative flex h-[72px] w-[72px] items-center justify-center rounded-2xl text-white shadow-glow transition duration-300 group-hover:scale-105 ${zipFile ? "bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"} ${dragOver ? "animate-pulse-ring" : ""}`}>
+          {zipFile ? <FileArchive size={32} /> : <CloudUpload size={32} />}
+        </div>
+        <p className="mt-4 font-display text-lg font-semibold">
+          {zipFile ? zipFile.name : "Drop your project ZIP here, or click to choose"}
+        </p>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          {zipFile ? `${(zipFile.size / (1024 * 1024)).toFixed(2)} MB` : `ZIP files up to ${MAX_ZIP_MB} MB — websites, React/Vite apps, Android projects`}
+        </p>
+        {busy && <p className="mt-3 inline-flex items-center gap-2 text-sm text-accent-500"><Loader2 size={16} className="animate-spin" /> {busy}</p>}
+      </div>
+
+      {/* Detection result */}
+      {detection && (
+        <div className={`mt-5 flex items-start gap-3 rounded-2xl border p-4 text-sm ${detection.type === "unknown"
+          ? "border-red-300 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200"
+          : "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"}`}>
+          {detection.type === "unknown" ? <XCircle className="mt-0.5 shrink-0" size={18} /> : <ScanSearch className="mt-0.5 shrink-0" size={18} />}
+          <div>
+            <p className="font-display font-semibold">
+              {detection.type === "unknown" ? "We could not detect a buildable project" : "Project detected successfully. Preparing your Android application..."}
+            </p>
+            <p className="mt-1">
+              Type: <strong>{detection.framework}</strong>
+              {detection.rootDir !== "." && <> · Project folder: <strong>{detection.rootDir}</strong></>}
+              {" "}· Confidence: {detection.confidence}%
+            </p>
+            <p className="mt-1 opacity-80">{detection.reasons.join(" · ")}</p>
+            {detection.type === "unknown" && (
+              <p className="mt-1">Your ZIP needs one of these: an <strong>index.html</strong> (website), a <strong>package.json</strong> (React/Vite app), or a complete Android Studio project (<strong>settings.gradle</strong> + app module).</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Basic settings */}
+      <div className="card mt-6 p-6">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label className="label">Application name (optional)</label>
+            <input className="input" value={appName} onChange={(e) => setAppName(e.target.value)} placeholder="My Awesome App" />
+          </div>
+          <div>
+            <label className="label">App icon (optional)</label>
+            <button type="button" className="btn-ghost w-full" onClick={() => iconInput.current?.click()}>
+              <ImagePlus size={17} /> {iconFile ? iconFile.name : "Choose a PNG icon"}
+            </button>
+            <input ref={iconInput} type="file" accept="image/png,image/jpeg" className="hidden"
+              onChange={(e) => setIconFile(e.target.files?.[0] ?? null)} />
+          </div>
+        </div>
+
+        <button type="button" className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-accent-500"
+          onClick={() => setShowAdvanced((v) => !v)}>
+          Advanced settings <ChevronDown size={16} className={showAdvanced ? "rotate-180 transition" : "transition"} />
+        </button>
+        {showAdvanced && (
+          <div className="mt-4 grid gap-5 border-t border-slate-200 pt-5 dark:border-white/10 sm:grid-cols-2">
+            <div>
+              <label className="label">Package name</label>
+              <input className="input" value={packageName} onChange={(e) => setPackageName(e.target.value)} placeholder={effectivePackage} />
+              {!packageValid && <p className="mt-1 text-xs text-red-500">Invalid format — use lowercase, e.g. com.yourname.app</p>}
+              <p className="mt-1 text-xs text-slate-400">Leave empty to auto-generate: {effectivePackage}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label">Version name</label>
+                <input className="input" value={versionName} onChange={(e) => setVersionName(e.target.value)} />
+              </div>
+              <div>
+                <label className="label">Version code</label>
+                <input className="input" type="number" min={1} value={versionCode} onChange={(e) => setVersionCode(Number(e.target.value) || 1)} />
+              </div>
+            </div>
+            <div>
+              <label className="label">Build type</label>
+              <div className="flex gap-2">
+                {(["debug", "release"] as const).map((t) => (
+                  <button key={t} type="button" onClick={() => setBuildType(t)}
+                    className={`rounded-xl px-4 py-2.5 text-sm font-semibold capitalize transition ${buildType === t ? "bg-accent-500 text-white" : "border border-slate-300 dark:border-white/15"}`}>
+                    {t} APK
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-slate-400">Debug installs anywhere. Release is unsigned unless you configure your own signing key later.</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+          <AlertTriangle className="mt-0.5 shrink-0" size={18} /> <p>{error}</p>
+        </div>
+      )}
+
+      <button className="btn-primary mt-6 w-full py-4 text-base" disabled={!zipFile || !detection || detection.type === "unknown" || Boolean(busy) || !canBuildReal || Boolean(buildBlock)}
+        onClick={() => void startBuild()}>
+        {busy ? <Loader2 size={19} className="animate-spin" /> : buildBlock ? <Ban size={19} /> : <Hammer size={19} />}
+        {buildBlock ? "Builds are stopped right now" : canBuildReal ? "Build APK" : isSupabaseConfigured ? "Sign in to build your APK" : "Build APK (backend setup required)"}
+      </button>
+      {detection && detection.type !== "unknown" && (
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-emerald-600 dark:text-emerald-400">
+          <CheckCircle2 size={14} /> Your project is ready. The build runs on a free GitHub Actions runner and usually takes a few minutes.
+        </p>
+      )}
+    </div>
+  );
+}

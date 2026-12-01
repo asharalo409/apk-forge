@@ -53,10 +53,16 @@ export async function cancelBuild(id: string): Promise<void> {
 export async function rerunBuild(old: Build): Promise<string> {
   if (!supabase) throw new Error("Supabase is not configured.");
   if (!old.project_id) throw new Error("এই বিল্ডের প্রজেক্ট খুঁজে পাওয়া যায়নি, তাই আবার চালানো যাচ্ছে না।");
+  // The new build belongs to whoever presses re-run: the builds table only
+  // allows inserting rows whose user_id is the signed-in user (RLS), which
+  // also matters when an admin re-runs someone else's build.
+  const { data: userData } = await supabase.auth.getUser();
+  const uid = userData.user?.id;
+  if (!uid) throw new Error("আবার বিল্ড করতে সাইন ইন করা থাকতে হবে।");
   const token = randomToken();
   const tokenHash = await sha256Hex(token);
   const { data, error } = await supabase.from("builds").insert({
-    user_id: old.user_id, project_id: old.project_id, status: "queued", progress: 5,
+    user_id: uid, project_id: old.project_id, status: "queued", progress: 5,
     app_name: old.app_name, package_name: old.package_name,
     version_name: old.version_name, version_code: old.version_code, build_type: old.build_type,
     report_token_hash: tokenHash,

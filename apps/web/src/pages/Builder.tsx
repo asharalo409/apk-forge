@@ -10,13 +10,16 @@ import { detectFromFileList, isValidPackageName, suggestPackageName } from "../l
 import { fetchMyUsageLimits, fetchSystemSettings, randomToken, sha256Hex } from "../lib/data";
 import type { DetectionResult, Page } from "../lib/types";
 import { PageHeader, SetupBanner } from "../components/ui";
+import { L } from "../lib/lang";
 
 const MAX_ZIP_MB = 100;
 
-export const BUILDS_STOPPED_GLOBAL =
-  "অ্যাডমিন সাময়িকভাবে APK তৈরি বন্ধ রেখেছেন। অনুগ্রহ করে পরে আবার চেষ্টা করুন।";
-export const BUILDS_STOPPED_USER =
-  "আপনার APK তৈরির সুবিধা বন্ধ আছে — অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।";
+export function buildsStoppedGlobal(): string {
+  return L("অ্যাডমিন সাময়িকভাবে APK তৈরি বন্ধ রেখেছেন। অনুগ্রহ করে পরে আবার চেষ্টা করুন।", "Builds are temporarily stopped by the admin. Please try again later.");
+}
+export function buildsStoppedUser(): string {
+  return L("আপনার APK তৈরির সুবিধা বন্ধ আছে — অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।", "Your APK building access is stopped — please contact the admin.");
+}
 
 export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
   const { user, isGuest } = useAuth();
@@ -45,8 +48,8 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
     Promise.all([fetchSystemSettings(), fetchMyUsageLimits(user.id)])
       .then(([settings, limits]) => {
         if (!alive) return;
-        if (settings["builds_enabled_globally"] === "false") setBuildBlock(BUILDS_STOPPED_GLOBAL);
-        else if (limits && limits.builds_enabled === false) setBuildBlock(BUILDS_STOPPED_USER);
+        if (settings["builds_enabled_globally"] === "false") setBuildBlock(buildsStoppedGlobal());
+        else if (limits && limits.builds_enabled === false) setBuildBlock(buildsStoppedUser());
         else setBuildBlock(null);
       })
       .catch(() => {});
@@ -56,10 +59,10 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
   async function handleZip(file: File) {
     setError("");
     setDetection(null);
-    if (!file.name.toLowerCase().endsWith(".zip")) { setError("অনুগ্রহ করে একটি .zip ফাইল বাছাই করুন।"); return; }
-    if (file.size > MAX_ZIP_MB * 1024 * 1024) { setError(`ZIP-টি ${MAX_ZIP_MB} MB সীমার চেয়ে বড়।`); return; }
+    if (!file.name.toLowerCase().endsWith(".zip")) { setError(L("অনুগ্রহ করে একটি .zip ফাইল বাছাই করুন।", "Please choose a .zip file.")); return; }
+    if (file.size > MAX_ZIP_MB * 1024 * 1024) { setError(L(`ZIP-টি ${MAX_ZIP_MB} MB সীমার চেয়ে বড়।`, `The ZIP is larger than the ${MAX_ZIP_MB} MB limit.`)); return; }
     setZipFile(file);
-    setBusy("ZIP-এর ভেতরটা পড়া হচ্ছে...");
+    setBusy(L("ZIP-এর ভেতরটা পড়া হচ্ছে...", "Reading ZIP contents..."));
     try {
       const zip = await JSZip.loadAsync(file);
       const names = Object.keys(zip.files);
@@ -70,7 +73,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
         if (guessed) setAppName(guessed.replace(/\b\w/g, (c) => c.toUpperCase()));
       }
     } catch {
-      setError("ফাইলটি ZIP হিসেবে পড়া যায়নি। ফাইলটি যাচাই করে আবার চেষ্টা করুন।");
+      setError(L("ফাইলটি ZIP হিসেবে পড়া যায়নি। ফাইলটি যাচাই করে আবার চেষ্টা করুন।", "This file could not be read as a ZIP archive. Please check the file and try again."));
     } finally { setBusy(""); }
   }
 
@@ -82,14 +85,14 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
     if (buildBlock) { setError(buildBlock); return; }
     if (!zipFile || !detection) return;
     if (detection.type === "unknown") {
-      setError("এই ZIP-এ বিল্ডযোগ্য কোনো অ্যাপ পাওয়া যায়নি। একটি index.html, একটি package.json, অথবা পূর্ণাঙ্গ Android প্রজেক্ট যোগ করে আবার চেষ্টা করুন।");
+      setError(L("এই ZIP-এ বিল্ডযোগ্য কোনো অ্যাপ পাওয়া যায়নি। একটি index.html, একটি package.json, অথবা পূর্ণাঙ্গ Android প্রজেক্ট যোগ করে আবার চেষ্টা করুন।", "We could not find a buildable app in this ZIP. Add an index.html, a package.json, or a complete Android project, then try again."));
       return;
     }
-    if (!packageValid) { setError("প্যাকেজের নামটি সঠিক নয়। উদাহরণ: com.yourname.app"); return; }
+    if (!packageValid) { setError(L("প্যাকেজের নামটি সঠিক নয়। উদাহরণ: com.yourname.app", "The package name is not valid. Example: com.yourname.app")); return; }
     if (!supabase || !user) return; // guarded by the UI below
 
     try {
-      setBusy("আপনার ZIP নিরাপদে আপলোড হচ্ছে...");
+      setBusy(L("আপনার ZIP নিরাপদে আপলোড হচ্ছে...", "Uploading your ZIP securely..."));
       const projectId = crypto.randomUUID();
       const zipPath = `${user.id}/${projectId}.zip`;
       const { error: upErr } = await supabase.storage.from("uploads").upload(zipPath, zipFile, { contentType: "application/zip" });
@@ -111,7 +114,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       });
       if (projErr) throw new Error(projErr.message);
 
-      setBusy("আপনার বিল্ড তৈরি হচ্ছে...");
+      setBusy(L("আপনার বিল্ড তৈরি হচ্ছে...", "Creating your build..."));
       const token = randomToken();
       const tokenHash = await sha256Hex(token);
       const { data: build, error: buildErr } = await supabase.from("builds").insert({
@@ -120,12 +123,12 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
         version_name: versionName, version_code: versionCode, build_type: buildType,
         report_token_hash: tokenHash,
       }).select("*").single();
-      if (buildErr || !build) throw new Error(buildErr?.message ?? "বিল্ড তৈরি করা যায়নি।");
+      if (buildErr || !build) throw new Error(buildErr?.message ?? L("বিল্ড তৈরি করা যায়নি।", "Could not create the build."));
 
       // Ask the API to dispatch the GitHub Actions runner. If dispatch fails,
       // the server's reason is shown on this page and the build is NOT
       // silently left "queued" — the user must see why it did not start.
-      setBusy("বিল্ড রানার চালু হচ্ছে...");
+      setBusy(L("বিল্ড রানার চালু হচ্ছে...", "Starting the build runner..."));
       // Surface the server's real reason on this page — never swallow it.
       // A build that could not be dispatched must say why, not sit queued.
       let startError = "";
@@ -150,7 +153,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
 
       onNavigate("console", build.id as string);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "বিল্ড শুরু করতে গিয়ে কিছু একটা সমস্যা হয়েছে।");
+      setError(e instanceof Error ? e.message : L("বিল্ড শুরু করতে গিয়ে কিছু একটা সমস্যা হয়েছে।", "Something went wrong while starting the build."));
     } finally { setBusy(""); }
   }
 
@@ -158,7 +161,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <PageHeader title="আপনার APK বানান" sub="একটি আপলোডই যথেষ্ট। আমরা প্রজেক্ট শনাক্ত করি, ঠিকঠাক বিল্ড প্রস্তুত করি আর আপনার APK তৈরি করি।" />
+      <PageHeader title={L("আপনার APK বানান", "Build your APK")} sub={L("একটি আপলোডই যথেষ্ট। আমরা প্রজেক্ট শনাক্ত করি, ঠিকঠাক বিল্ড প্রস্তুত করি আর আপনার APK তৈরি করি।", "One upload is all it takes. We detect the project, prepare the right build, and generate your APK.")} />
       <div className="mt-6"><SetupBanner /></div>
 
       {buildBlock && user && (
@@ -170,15 +173,12 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
 
       {isGuest && (
         <div className="mb-6 rounded-2xl border border-indigo-300 bg-indigo-50 p-4 text-sm text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200">
-          <strong>অতিথি মোড (শুধু লোকাল প্রিভিউ)।</strong> আপনি ZIP যাচাই করে শনাক্তকরণের ফলাফল
-          এই ডিভাইসেই দেখতে পারেন। আসল বিল্ডের জন্য ফ্রি অ্যাকাউন্ট লাগে — এভাবেই আপনার ফাইল গোপন থাকে
-          আর আপনার APK শুধু আপনারই থাকে।
+          <strong>{L("অতিথি মোড (শুধু লোকাল প্রিভিউ)।", "Guest mode (local preview only).")}</strong> {L("আপনি ZIP যাচাই করে শনাক্তকরণের ফলাফল এই ডিভাইসেই দেখতে পারেন। আসল বিল্ডের জন্য ফ্রি অ্যাকাউন্ট লাগে — এভাবেই আপনার ফাইল গোপন থাকে আর আপনার APK শুধু আপনারই থাকে।", "You can inspect a ZIP and see the detection result right here on your device. Real builds need a free account — that is how your files stay private and your APKs belong only to you.")}
         </div>
       )}
       {!user && !isGuest && isSupabaseConfigured && (
         <div className="mb-6 rounded-2xl border border-indigo-300 bg-indigo-50 p-4 text-sm text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200">
-          আপলোড আর বিল্ড করতে <button className="font-semibold underline" onClick={() => onNavigate("auth")}>সাইন ইন</button> করুন।
-          নিচের শনাক্তকরণ প্রিভিউ অ্যাকাউন্ট ছাড়াই কাজ করে।
+          {L("আপলোড আর বিল্ড করতে", "Please")} <button className="font-semibold underline" onClick={() => onNavigate("auth")}>{L("সাইন ইন", "sign in")}</button> {L("করুন। নিচের শনাক্তকরণ প্রিভিউ অ্যাকাউন্ট ছাড়াই কাজ করে।", "to upload and build. Detection preview below works without an account.")}
         </div>
       )}
 
@@ -201,10 +201,10 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
           {zipFile ? <FileArchive size={32} /> : <CloudUpload size={32} />}
         </div>
         <p className="mt-4 font-display text-lg font-semibold">
-          {zipFile ? zipFile.name : "প্রজেক্টের ZIP এখানে ছাড়ুন, অথবা ক্লিক করে বাছাই করুন"}
+          {zipFile ? zipFile.name : L("প্রজেক্টের ZIP এখানে ছাড়ুন, অথবা ক্লিক করে বাছাই করুন", "Drop your project ZIP here, or click to choose")}
         </p>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {zipFile ? `${(zipFile.size / (1024 * 1024)).toFixed(2)} MB` : `${MAX_ZIP_MB} MB পর্যন্ত ZIP — ওয়েবসাইট, React/Vite অ্যাপ, Android প্রজেক্ট`}
+          {zipFile ? `${(zipFile.size / (1024 * 1024)).toFixed(2)} MB` : L(`${MAX_ZIP_MB} MB পর্যন্ত ZIP — ওয়েবসাইট, React/Vite অ্যাপ, Android প্রজেক্ট`, `ZIP files up to ${MAX_ZIP_MB} MB — websites, React/Vite apps, Android projects`)}
         </p>
         {busy && <p className="mt-3 inline-flex items-center gap-2 text-sm text-accent-500"><Loader2 size={16} className="animate-spin" /> {busy}</p>}
       </div>
@@ -217,16 +217,16 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
           {detection.type === "unknown" ? <XCircle className="mt-0.5 shrink-0" size={18} /> : <ScanSearch className="mt-0.5 shrink-0" size={18} />}
           <div>
             <p className="font-display font-semibold">
-              {detection.type === "unknown" ? "বিল্ডযোগ্য প্রজেক্ট শনাক্ত করা যায়নি" : "প্রজেক্ট সফলভাবে শনাক্ত হয়েছে। আপনার Android অ্যাপ প্রস্তুত করা হচ্ছে..."}
+              {detection.type === "unknown" ? L("বিল্ডযোগ্য প্রজেক্ট শনাক্ত করা যায়নি", "We could not detect a buildable project") : L("প্রজেক্ট সফলভাবে শনাক্ত হয়েছে। আপনার Android অ্যাপ প্রস্তুত করা হচ্ছে...", "Project detected successfully. Preparing your Android application...")}
             </p>
             <p className="mt-1">
-              ধরন: <strong>{detection.framework}</strong>
-              {detection.rootDir !== "." && <> · প্রজেক্ট ফোল্ডার: <strong>{detection.rootDir}</strong></>}
-              {" "}· নির্ভরযোগ্যতা: {detection.confidence}%
+              {L("ধরন", "Type")}: <strong>{detection.framework}</strong>
+              {detection.rootDir !== "." && <> · {L("প্রজেক্ট ফোল্ডার", "Project folder")}: <strong>{detection.rootDir}</strong></>}
+              {" "}· {L("নির্ভরযোগ্যতা", "Confidence")}: {detection.confidence}%
             </p>
             <p className="mt-1 opacity-80">{detection.reasons.join(" · ")}</p>
             {detection.type === "unknown" && (
-              <p className="mt-1">আপনার ZIP-এ এর যেকোনো একটি লাগবে: একটি <strong>index.html</strong> (ওয়েবসাইট), একটি <strong>package.json</strong> (React/Vite অ্যাপ), অথবা পূর্ণাঙ্গ Android Studio প্রজেক্ট (<strong>settings.gradle</strong> + app module)।</p>
+              <p className="mt-1">{L("আপনার ZIP-এ এর যেকোনো একটি লাগবে: একটি", "Your ZIP needs one of these: an")} <strong>index.html</strong> {L("(ওয়েবসাইট), একটি", "(website), a")} <strong>package.json</strong> {L("(React/Vite অ্যাপ), অথবা পূর্ণাঙ্গ Android Studio প্রজেক্ট", "(React/Vite app), or a complete Android Studio project")} (<strong>settings.gradle</strong> + app module)।</p>
             )}
           </div>
         </div>
@@ -236,13 +236,13 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       <div className="card mt-6 p-6">
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="label">অ্যাপের নাম (ঐচ্ছিক)</label>
-            <input className="input" value={appName} onChange={(e) => setAppName(e.target.value)} placeholder="আমার দারুণ অ্যাপ" />
+            <label className="label">{L("অ্যাপের নাম (ঐচ্ছিক)", "Application name (optional)")}</label>
+            <input className="input" value={appName} onChange={(e) => setAppName(e.target.value)} placeholder={L("আমার দারুণ অ্যাপ", "My Awesome App")} />
           </div>
           <div>
-            <label className="label">অ্যাপ আইকন (ঐচ্ছিক)</label>
+            <label className="label">{L("অ্যাপ আইকন (ঐচ্ছিক)", "App icon (optional)")}</label>
             <button type="button" className="btn-ghost w-full" onClick={() => iconInput.current?.click()}>
-              <ImagePlus size={17} /> {iconFile ? iconFile.name : "একটি PNG আইকন বাছাই করুন"}
+              <ImagePlus size={17} /> {iconFile ? iconFile.name : L("একটি PNG আইকন বাছাই করুন", "Choose a PNG icon")}
             </button>
             <input ref={iconInput} type="file" accept="image/png,image/jpeg" className="hidden"
               onChange={(e) => setIconFile(e.target.files?.[0] ?? null)} />
@@ -251,28 +251,28 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
 
         <button type="button" className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-accent-500"
           onClick={() => setShowAdvanced((v) => !v)}>
-          উন্নত সেটিংস <ChevronDown size={16} className={showAdvanced ? "rotate-180 transition" : "transition"} />
+          {L("উন্নত সেটিংস", "Advanced settings")} <ChevronDown size={16} className={showAdvanced ? "rotate-180 transition" : "transition"} />
         </button>
         {showAdvanced && (
           <div className="mt-4 grid gap-5 border-t border-slate-200 pt-5 dark:border-white/10 sm:grid-cols-2">
             <div>
-              <label className="label">প্যাকেজের নাম</label>
+              <label className="label">{L("প্যাকেজের নাম", "Package name")}</label>
               <input className="input" value={packageName} onChange={(e) => setPackageName(e.target.value)} placeholder={effectivePackage} />
-              {!packageValid && <p className="mt-1 text-xs text-red-500">ভুল ফরম্যাট — ছোট হাতের অক্ষরে লিখুন, যেমন com.yourname.app</p>}
-              <p className="mt-1 text-xs text-slate-400">খালি রাখলে নিজে থেকে তৈরি হবে: {effectivePackage}</p>
+              {!packageValid && <p className="mt-1 text-xs text-red-500">{L("ভুল ফরম্যাট — ছোট হাতের অক্ষরে লিখুন, যেমন com.yourname.app", "Invalid format — use lowercase, e.g. com.yourname.app")}</p>}
+              <p className="mt-1 text-xs text-slate-400">{L("খালি রাখলে নিজে থেকে তৈরি হবে", "Leave empty to auto-generate")}: {effectivePackage}</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="label">সংস্করণের নাম</label>
+                <label className="label">{L("সংস্করণের নাম", "Version name")}</label>
                 <input className="input" value={versionName} onChange={(e) => setVersionName(e.target.value)} />
               </div>
               <div>
-                <label className="label">সংস্করণ কোড</label>
+                <label className="label">{L("সংস্করণ কোড", "Version code")}</label>
                 <input className="input" type="number" min={1} value={versionCode} onChange={(e) => setVersionCode(Number(e.target.value) || 1)} />
               </div>
             </div>
             <div>
-              <label className="label">বিল্ডের ধরন</label>
+              <label className="label">{L("বিল্ডের ধরন", "Build type")}</label>
               <div className="flex gap-2">
                 {(["debug", "release"] as const).map((t) => (
                   <button key={t} type="button" onClick={() => setBuildType(t)}
@@ -281,7 +281,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
                   </button>
                 ))}
               </div>
-              <p className="mt-1 text-xs text-slate-400">Debug যেকোনো জায়গায় ইনস্টল হয়। Release সাইনবিহীন থাকে, যদি না পরে নিজের signing key সেট করেন।</p>
+              <p className="mt-1 text-xs text-slate-400">{L("Debug যেকোনো জায়গায় ইনস্টল হয়। Release সাইনবিহীন থাকে, যদি না পরে নিজের signing key সেট করেন।", "Debug installs anywhere. Release is unsigned unless you configure your own signing key later.")}</p>
             </div>
           </div>
         )}
@@ -296,11 +296,11 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       <button className="btn-primary mt-6 w-full py-4 text-base" disabled={!zipFile || !detection || detection.type === "unknown" || Boolean(busy) || !canBuildReal || Boolean(buildBlock)}
         onClick={() => void startBuild()}>
         {busy ? <Loader2 size={19} className="animate-spin" /> : buildBlock ? <Ban size={19} /> : <Hammer size={19} />}
-        {buildBlock ? "এখন বিল্ড বন্ধ আছে" : canBuildReal ? "APK বানান" : isSupabaseConfigured ? "APK বানাতে সাইন ইন করুন" : "APK বানান (ব্যাকএন্ড সেটআপ লাগবে)"}
+        {buildBlock ? L("এখন বিল্ড বন্ধ আছে", "Builds are stopped right now") : canBuildReal ? L("APK বানান", "Build APK") : isSupabaseConfigured ? L("APK বানাতে সাইন ইন করুন", "Sign in to build your APK") : L("APK বানান (ব্যাকএন্ড সেটআপ লাগবে)", "Build APK (backend setup required)")}
       </button>
       {detection && detection.type !== "unknown" && (
         <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-emerald-600 dark:text-emerald-400">
-          <CheckCircle2 size={14} /> আপনার প্রজেক্ট প্রস্তুত। বিল্ড চলে ফ্রি GitHub Actions রানারে আর সাধারণত কয়েক মিনিট লাগে।
+          <CheckCircle2 size={14} /> {L("আপনার প্রজেক্ট প্রস্তুত। বিল্ড চলে ফ্রি GitHub Actions রানারে আর সাধারণত কয়েক মিনিট লাগে।", "Your project is ready. The build runs on a free GitHub Actions runner and usually takes a few minutes.")}
         </p>
       )}
     </div>

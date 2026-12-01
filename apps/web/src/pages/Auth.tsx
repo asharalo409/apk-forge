@@ -6,20 +6,25 @@ import {
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import type { Page } from "../lib/types";
-import { SetupBanner } from "../components/ui";
+import { BackButton, SetupBanner } from "../components/ui";
+import { L } from "../lib/lang";
 
-const PERKS = [
-  { icon: Zap, text: "কয়েক মিনিটেই ZIP থেকে আসল APK বিল্ড" },
-  { icon: ShieldCheck, text: "সম্পূর্ণ ফ্রি — আপনার ফাইল শুধু আপনারই" },
-  { icon: Smartphone, text: "তৈরি APK যেকোনো Android ফোনে ইনস্টল হয়" },
-];
+function perks() {
+  return [
+    { icon: Zap, text: L("কয়েক মিনিটেই ZIP থেকে আসল APK বিল্ড", "A real APK built from your ZIP in minutes") },
+    { icon: ShieldCheck, text: L("সম্পূর্ণ ফ্রি — আপনার ফাইল শুধু আপনারই", "Completely free — your files are only yours") },
+    { icon: Smartphone, text: L("তৈরি APK যেকোনো Android ফোনে ইনস্টল হয়", "The finished APK installs on any Android phone") },
+  ];
+}
 
-const FLOW = [
-  { icon: FileArchive, label: "ZIP আপলোড" },
-  { icon: Sparkles, label: "স্বয়ংক্রিয় শনাক্ত" },
-  { icon: Hammer, label: "ক্লাউড বিল্ড" },
-  { icon: Smartphone, label: "APK ডাউনলোড" },
-];
+function flowSteps() {
+  return [
+    { icon: FileArchive, label: L("ZIP আপলোড", "Upload ZIP") },
+    { icon: Sparkles, label: L("স্বয়ংক্রিয় শনাক্ত", "Auto-detect") },
+    { icon: Hammer, label: L("ক্লাউড বিল্ড", "Cloud build") },
+    { icon: Smartphone, label: L("APK ডাউনলোড", "Download APK") },
+  ];
+}
 
 export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) {
   const { user, enterGuestMode } = useAuth();
@@ -38,9 +43,9 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
           <CheckCircle2 size={32} />
         </span>
-        <h1 className="mt-5 font-display text-2xl font-bold">আপনি সাইন ইন করেছেন</h1>
+        <h1 className="mt-5 font-display text-2xl font-bold">{L("আপনি সাইন ইন করেছেন", "You are signed in")}</h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{user.email}</p>
-        <button className="btn-primary mt-6" onClick={() => onNavigate("builder")}>বিল্ডারে যান</button>
+        <button className="btn-primary mt-6" onClick={() => onNavigate("builder")}>{L("বিল্ডারে যান", "Go to the Builder")}</button>
       </div>
     );
   }
@@ -56,14 +61,14 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
           options: { data: { full_name: name } },
         });
         if (err) throw err;
-        setMessage("অ্যাকাউন্ট তৈরি হয়েছে। Supabase প্রজেক্টে ইমেইল নিশ্চিতকরণ চালু থাকলে ইনবক্সে গিয়ে নিশ্চিত করুন, তারপর সাইন ইন করুন।");
+        setMessage(L("অ্যাকাউন্ট তৈরি হয়েছে। Supabase প্রজেক্টে ইমেইল নিশ্চিতকরণ চালু থাকলে ইনবক্সে গিয়ে নিশ্চিত করুন, তারপর সাইন ইন করুন।", "Account created. If email confirmation is enabled in your Supabase project, check your inbox to confirm, then sign in."));
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({ email, password });
         if (err) throw err;
         onNavigate("dashboard");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "সাইন ইন ব্যর্থ হয়েছে।");
+      setError(err instanceof Error ? err.message : L("সাইন ইন ব্যর্থ হয়েছে।", "Authentication failed."));
     } finally { setBusy(false); }
   }
 
@@ -79,6 +84,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-14">
+      <BackButton onClick={() => onNavigate("home")} />
       <div className="grid overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-card dark:border-white/[.08] dark:bg-white/[.03] dark:shadow-card-dark lg:grid-cols-[1.05fr_1fr]">
         {/* ---------- Branding panel ---------- */}
         <div className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-accent-600 to-violet-700 px-7 py-10 text-white sm:px-10 lg:py-14">
@@ -90,13 +96,13 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
               <Smartphone size={24} />
             </span>
             <h1 className="mt-6 font-display text-3xl font-bold leading-snug tracking-tight sm:text-4xl">
-              আপনার ZIP থেকে<br />Android অ্যাপ বানান
+              {L("আপনার ZIP থেকে", "Turn Your ZIP Into")}<br />{L("Android অ্যাপ বানান", "An Android App")}
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
-              ওয়েবসাইট বা প্রজেক্টের ZIP আপলোড করুন — APK Forge নিজে থেকেই শনাক্ত করে, বিল্ড করে আর যাচাই করা APK তৈরি করে দেবে। কোডিং জানা লাগবে না।
+              {L("ওয়েবসাইট বা প্রজেক্টের ZIP আপলোড করুন — APK Forge নিজে থেকেই শনাক্ত করে, বিল্ড করে আর যাচাই করা APK তৈরি করে দেবে। কোডিং জানা লাগবে না।", "Upload the ZIP of your website or project — APK Forge detects it, builds it and produces a validated APK by itself. No coding knowledge needed.")}
             </p>
             <ul className="mt-7 space-y-3.5">
-              {PERKS.map((p) => (
+              {perks().map((p) => (
                 <li key={p.text} className="flex items-center gap-3 text-sm font-medium sm:text-[15px]">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/20">
                     <p.icon size={16} />
@@ -106,12 +112,12 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
               ))}
             </ul>
             <div className="mt-9 hidden flex-wrap items-center gap-2 lg:flex">
-              {FLOW.map((f, i) => (
+              {flowSteps().map((f, i) => (
                 <span key={f.label} className="flex items-center gap-2">
                   <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/20 backdrop-blur">
                     <f.icon size={13} /> {f.label}
                   </span>
-                  {i < FLOW.length - 1 && <span className="text-white/50">→</span>}
+                  {i < flowSteps().length - 1 && <span className="text-white/50">→</span>}
                 </span>
               ))}
             </div>
@@ -121,17 +127,17 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
         {/* ---------- Form panel ---------- */}
         <div className="relative px-6 py-9 sm:px-10 lg:py-12">
           <h2 className="text-center font-display text-2xl font-bold tracking-tight">
-            {mode === "login" ? "স্বাগতম ফিরে আসায়" : "ফ্রি অ্যাকাউন্ট খুলুন"}
+            {mode === "login" ? L("স্বাগতম ফিরে আসায়", "Welcome back") : L("ফ্রি অ্যাকাউন্ট খুলুন", "Create your free account")}
           </h2>
           <p className="mt-1.5 text-center text-sm text-slate-500 dark:text-slate-400">
-            {mode === "login" ? "সাইন ইন করে আপনার APK বানান আর ডাউনলোড করুন।" : "ফ্রি অ্যাকাউন্টে প্রতিদিন বেশি বিল্ড আর পুরো ইতিহাস পাবেন।"}
+            {mode === "login" ? L("সাইন ইন করে আপনার APK বানান আর ডাউনলোড করুন।", "Sign in to build and download your APKs.") : L("ফ্রি অ্যাকাউন্টে প্রতিদিন বেশি বিল্ড আর পুরো ইতিহাস পাবেন।", "Free accounts get more daily builds and full history.")}
           </p>
 
           {/* Mode toggle */}
           <div className="mx-auto mt-6 grid max-w-xs grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/[.06]">
             {([
-              { key: "login", label: "সাইন ইন", icon: LogIn },
-              { key: "register", label: "অ্যাকাউন্ট খুলুন", icon: UserPlus },
+              { key: "login", label: L("সাইন ইন", "Sign in"), icon: LogIn },
+              { key: "register", label: L("অ্যাকাউন্ট খুলুন", "Create account"), icon: UserPlus },
             ] as const).map((t) => (
               <button key={t.key} type="button" onClick={() => { setMode(t.key); setError(""); setMessage(""); }}
                 className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition duration-300 ${
@@ -148,34 +154,34 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
           <form onSubmit={submit} className="mx-auto max-w-sm space-y-4">
             {mode === "register" && (
               <div>
-                <label className="label">আপনার নাম</label>
+                <label className="label">{L("আপনার নাম", "Your name")}</label>
                 <div className="relative">
                   <User size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input className="input !pl-10" value={name} onChange={(e) => setName(e.target.value)} placeholder="আপনার নাম লিখুন" />
+                  <input className="input !pl-10" value={name} onChange={(e) => setName(e.target.value)} placeholder={L("আপনার নাম লিখুন", "Your name")} />
                 </div>
               </div>
             )}
             <div>
-              <label className="label">ইমেইল</label>
+              <label className="label">{L("ইমেইল", "Email")}</label>
               <div className="relative">
                 <Mail size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input className="input !pl-10" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
               </div>
             </div>
             <div>
-              <label className="label">পাসওয়ার্ড</label>
+              <label className="label">{L("পাসওয়ার্ড", "Password")}</label>
               <div className="relative">
                 <Lock size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input className="input !pl-10 !pr-11" type={showPassword ? "text" : "password"} required minLength={6}
                   value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
-                <button type="button" aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
+                <button type="button" aria-label={showPassword ? L("পাসওয়ার্ড লুকান", "Hide password") : L("পাসওয়ার্ড দেখুন", "Show password")}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
                   onClick={() => setShowPassword((v) => !v)}>
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                এটি APK Forge-এর জন্য নতুন পাসওয়ার্ড — Google-এর নিজের সাইন-ইন পেজ ছাড়া অন্য কোথাও আপনার আসল Gmail পাসওয়ার্ড লিখবেন না।
+                {L("এটি APK Forge-এর জন্য নতুন পাসওয়ার্ড — Google-এর নিজের সাইন-ইন পেজ ছাড়া অন্য কোথাও আপনার আসল Gmail পাসওয়ার্ড লিখবেন না।", "This is a new APK Forge password — never type your real Gmail password anywhere except Google's own sign-in page.")}
               </p>
             </div>
 
@@ -184,22 +190,22 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
             <button className="btn-primary w-full !py-3.5 text-base" disabled={busy || !isSupabaseConfigured}>
               {busy ? <Loader2 size={18} className="animate-spin" /> : mode === "login" ? <LogIn size={18} /> : <UserPlus size={18} />}
-              {mode === "login" ? "সাইন ইন করুন" : "অ্যাকাউন্ট খুলুন"}
+              {mode === "login" ? L("সাইন ইন করুন", "Sign in") : L("অ্যাকাউন্ট খুলুন", "Create account")}
             </button>
           </form>
 
           <div className="mx-auto max-w-sm">
             <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-              <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" /> অথবা <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+              <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" /> {L("অথবা", "or")} <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
             </div>
             <button className="btn-ghost w-full" disabled={!isSupabaseConfigured} onClick={() => void google()}>
-              <Chrome size={17} /> Google দিয়ে চালিয়ে যান
+              <Chrome size={17} /> {L("Google দিয়ে চালিয়ে যান", "Continue with Google")}
             </button>
             <button className="btn-ghost mt-3 w-full" onClick={() => { enterGuestMode(); onNavigate("builder"); }}>
-              <UserRound size={17} /> অতিথি হিসেবে দেখুন (শুধু প্রিভিউ)
+              <UserRound size={17} /> {L("অতিথি হিসেবে দেখুন (শুধু প্রিভিউ)", "Continue as guest (preview only)")}
             </button>
             <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
-              <ShieldCheck size={14} /> আপনার প্রজেক্ট আর APK শুধু আপনিই দেখতে পাবেন।
+              <ShieldCheck size={14} /> {L("আপনার প্রজেক্ট আর APK শুধু আপনিই দেখতে পাবেন।", "Your projects and APKs are visible only to you.")}
             </p>
           </div>
         </div>

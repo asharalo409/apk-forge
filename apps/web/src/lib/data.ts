@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { L } from "./lang";
 import type { Build, BuildLog, BuildWorker, Profile, Project, UsageLimits } from "./types";
 
 /**
@@ -52,13 +53,13 @@ export async function cancelBuild(id: string): Promise<void> {
  */
 export async function rerunBuild(old: Build): Promise<string> {
   if (!supabase) throw new Error("Supabase is not configured.");
-  if (!old.project_id) throw new Error("এই বিল্ডের প্রজেক্ট খুঁজে পাওয়া যায়নি, তাই আবার চালানো যাচ্ছে না।");
+  if (!old.project_id) throw new Error(L("এই বিল্ডের প্রজেক্ট খুঁজে পাওয়া যায়নি, তাই আবার চালানো যাচ্ছে না।", "This build's project could not be found, so it cannot be run again."));
   // The new build belongs to whoever presses re-run: the builds table only
   // allows inserting rows whose user_id is the signed-in user (RLS), which
   // also matters when an admin re-runs someone else's build.
   const { data: userData } = await supabase.auth.getUser();
   const uid = userData.user?.id;
-  if (!uid) throw new Error("আবার বিল্ড করতে সাইন ইন করা থাকতে হবে।");
+  if (!uid) throw new Error(L("আবার বিল্ড করতে সাইন ইন করা থাকতে হবে।", "You must be signed in to build again."));
   const token = randomToken();
   const tokenHash = await sha256Hex(token);
   const { data, error } = await supabase.from("builds").insert({
@@ -67,7 +68,7 @@ export async function rerunBuild(old: Build): Promise<string> {
     version_name: old.version_name, version_code: old.version_code, build_type: old.build_type,
     report_token_hash: tokenHash,
   }).select("*").single();
-  if (error || !data) throw new Error(error?.message ?? "নতুন বিল্ড তৈরি করা যায়নি।");
+  if (error || !data) throw new Error(error?.message ?? L("নতুন বিল্ড তৈরি করা যায়নি।", "Could not create the new build."));
   const build = data as Build;
 
   const session = await supabase.auth.getSession();
@@ -81,7 +82,7 @@ export async function rerunBuild(old: Build): Promise<string> {
   });
   if (!resp.ok) {
     const j = (await resp.json().catch(() => ({}))) as { error?: string; message?: string };
-    throw new Error(j.error || j.message || `বিল্ড সার্ভার অনুরোধটি ফিরিয়ে দিয়েছে (HTTP ${resp.status})।`);
+    throw new Error(j.error || j.message || L(`বিল্ড সার্ভার অনুরোধটি ফিরিয়ে দিয়েছে (HTTP ${resp.status})।`, `The build server refused the request (HTTP ${resp.status}).`));
   }
   return build.id;
 }

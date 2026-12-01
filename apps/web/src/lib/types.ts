@@ -83,18 +83,23 @@ export interface DetectionResult {
   reasons: string[];
 }
 
-export const BUILD_STAGES: { key: BuildStatus; label: string }[] = [
-  { key: "uploading", label: "ZIP আপলোড হচ্ছে" },
-  { key: "inspecting", label: "প্রজেক্ট যাচাই হচ্ছে" },
-  { key: "detecting", label: "প্রজেক্টের ধরন শনাক্ত হচ্ছে" },
-  { key: "preparing", label: "বিল্ডের পরিবেশ তৈরি হচ্ছে" },
-  { key: "installing", label: "ডিপেন্ডেন্সি ইনস্টল হচ্ছে" },
-  { key: "compiling", label: "অ্যাপ কম্পাইল হচ্ছে" },
-  { key: "generating", label: "Android APK তৈরি হচ্ছে" },
-  { key: "validating", label: "APK যাচাই হচ্ছে" },
-  { key: "storing", label: "APK আপলোড হচ্ছে" },
-  { key: "completed", label: "সম্পন্ন" },
-];
+import { dateLocale, L } from "./lang";
+
+/** Stage list with labels in the current language (call during render). */
+export function buildStages(): { key: BuildStatus; label: string }[] {
+  return [
+    { key: "uploading", label: L("ZIP আপলোড হচ্ছে", "Uploading ZIP") },
+    { key: "inspecting", label: L("প্রজেক্ট যাচাই হচ্ছে", "Inspecting project") },
+    { key: "detecting", label: L("প্রজেক্টের ধরন শনাক্ত হচ্ছে", "Detecting project type") },
+    { key: "preparing", label: L("বিল্ডের পরিবেশ তৈরি হচ্ছে", "Preparing build environment") },
+    { key: "installing", label: L("ডিপেন্ডেন্সি ইনস্টল হচ্ছে", "Installing dependencies") },
+    { key: "compiling", label: L("অ্যাপ কম্পাইল হচ্ছে", "Compiling application") },
+    { key: "generating", label: L("Android APK তৈরি হচ্ছে", "Generating Android APK") },
+    { key: "validating", label: L("APK যাচাই হচ্ছে", "Validating APK") },
+    { key: "storing", label: L("APK আপলোড হচ্ছে", "Uploading APK") },
+    { key: "completed", label: L("সম্পন্ন", "Completed") },
+  ];
+}
 
 export function isTerminal(status: BuildStatus): boolean {
   return ["completed", "failed", "cancelled", "unsupported"].includes(status);
@@ -109,7 +114,7 @@ export function formatBytes(bytes: number | null | undefined): string {
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("bn-BD", {
+  return new Date(iso).toLocaleString(dateLocale(), {
     day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   });
 }

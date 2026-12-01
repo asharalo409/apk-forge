@@ -96,8 +96,9 @@ export function PageHeader({ title, sub, children }: { title: ReactNode; sub?: s
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="page-title">{title}</h1>
+        <h1 className="page-title"><span className="gradient-text gradient-text-animated">{title}</span></h1>
         {sub && <p className="page-sub">{sub}</p>}
+        <div className="mt-3 h-1 w-24 rounded-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500" />
       </div>
       {children}
     </div>

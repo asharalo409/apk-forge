@@ -11,7 +11,7 @@ import {
 import {
   formatBytes, formatDate, type Build, type BuildWorker, type Profile, type UsageLimits,
 } from "../lib/types";
-import { EmptyState, PageHeader, SetupBanner, StatCard, StatusBadge, Toggle } from "../components/ui";
+import { EmptyState, SetupBanner, StatCard, StatusBadge, Toggle } from "../components/ui";
 import { L } from "../lib/lang";
 
 function editableSettings(): { key: string; label: string }[] {
@@ -146,7 +146,19 @@ export default function Admin() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader title={L("অ্যাডমিন ড্যাশবোর্ড", "Admin Dashboard")} sub={L("প্ল্যাটফর্মের মোট হিসাব, ব্যবহারকারী নিয়ন্ত্রণ, বিল্ডের লাইন, ওয়ার্কার, স্টোরেজ আর গ্লোবাল সেটিংস।", "Platform totals, user controls, build queue, workers, storage and global settings.")} />
+      <div className="mesh-bg relative overflow-hidden rounded-3xl bg-accent-600 px-6 py-7 text-white shadow-glow sm:px-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-emerald-300/20 blur-2xl" />
+        <p className="relative text-[11px] font-semibold uppercase tracking-[.14em] text-white/70">{L("নিয়ন্ত্রণ কক্ষ", "Control room")}</p>
+        <h1 className="relative mt-1 font-display text-3xl font-bold tracking-tight">{L("অ্যাডমিন ড্যাশবোর্ড", "Admin Dashboard")}</h1>
+        <p className="relative mt-1.5 max-w-xl text-sm leading-relaxed text-white/80">{L("প্ল্যাটফর্মের মোট হিসাব, ব্যবহারকারী নিয়ন্ত্রণ, বিল্ডের লাইন, ওয়ার্কার, স্টোরেজ আর গ্লোবাল সেটিংস।", "Platform totals, user controls, build queue, workers, storage and global settings.")}</p>
+        <div className="relative mt-5 flex flex-wrap gap-2 text-xs font-semibold">
+          <span className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur">{L("ব্যবহারকারী", "Users")}: {profiles.length}</span>
+          <span className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur">{L("মোট বিল্ড", "Builds")}: {builds.length}</span>
+          <span className="rounded-full bg-white/15 px-3 py-1.5 backdrop-blur">{L("লাইনে আছে", "In queue")}: {queued + active}</span>
+          <span className={`rounded-full px-3 py-1.5 backdrop-blur ${buildsGloballyOn ? "bg-emerald-400/25" : "bg-red-400/25"}`}>{buildsGloballyOn ? L("বিল্ড চালু", "Builds ON") : L("বিল্ড বন্ধ", "Builds STOPPED")}</span>
+        </div>
+      </div>
       <div className="mt-6"><SetupBanner /></div>
 
       {!isAdmin && (
@@ -161,19 +173,20 @@ export default function Admin() {
         <div className="flex items-center gap-2 py-16 text-slate-400"><Loader2 className="animate-spin" /> {L("অ্যাডমিন ডেটা লোড হচ্ছে...", "Loading admin data...")}</div>
       ) : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label={L("মোট ব্যবহারকারী", "Total users")} value={profiles.length} icon={Users} sub={isAdmin ? L("সব নিবন্ধিত অ্যাকাউন্ট", "All registered accounts") : L("আপনার অ্যাকাউন্টে দৃশ্যমান", "Visible to your account")} />
-            <StatCard label={L("মোট বিল্ড", "Total builds")} value={builds.length} icon={HardDrive} sub={L(`${successful}টি সফল · ${failed}টি ব্যর্থ`, `${successful} successful · ${failed} failed`)} />
+          <div className="reveal-list grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label={L("মোট ব্যবহারকারী", "Total users")} value={profiles.length} icon={Users} accent="from-violet-500 to-purple-600" sub={isAdmin ? L("সব নিবন্ধিত অ্যাকাউন্ট", "All registered accounts") : L("আপনার অ্যাকাউন্টে দৃশ্যমান", "Visible to your account")} />
+            <StatCard label={L("মোট বিল্ড", "Total builds")} value={builds.length} icon={HardDrive} accent="from-sky-500 to-blue-600" sub={L(`${successful}টি সফল · ${failed}টি ব্যর্থ`, `${successful} successful · ${failed} failed`)} />
             <StatCard label={L("বিল্ডের লাইন", "Build queue")} value={queued + active} icon={Cpu} accent="from-amber-500 to-orange-600" sub={L(`${queued}টি অপেক্ষমাণ · ${active}টি চলমান`, `${queued} queued · ${active} running`)} />
             <StatCard label={L("ব্যবহৃত APK স্টোরেজ", "APK storage used")} value={formatBytes(storageBytes)} icon={Database} accent="from-emerald-500 to-teal-600" sub={L("সংরক্ষিত APK আকারের যোগফল", "Sum of stored APK sizes")} />
           </div>
 
           {/* Global settings */}
           <div className="card mt-8 p-6">
-            <h2 className="flex items-center gap-2 font-display text-base font-semibold">
-              <Globe2 size={18} className="text-accent-500" /> {L("গ্লোবাল সেটিংস", "Global settings")}
+            <h2 className="flex items-center gap-3 font-display text-base font-semibold">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600 text-white shadow-glow"><Globe2 size={17} /></span>
+              {L("গ্লোবাল সেটিংস", "Global settings")}
             </h2>
-            <div className="subpanel mt-4 flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className={`subpanel mt-4 flex flex-wrap items-center justify-between gap-3 p-4 ${buildsGloballyOn ? "bg-gradient-to-r from-emerald-500/[.08] via-transparent to-accent-500/[.08]" : ""}`}>
               <div>
                 <p className="font-display text-sm font-semibold">{L("সবার জন্য APK তৈরি", "APK building for everyone")}</p>
                 <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
@@ -225,8 +238,8 @@ export default function Admin() {
 
           {/* Users */}
           <div className="card mt-8 overflow-hidden">
-            <div className="flex items-center gap-2 px-6 pt-6">
-              <Users size={18} className="text-accent-500" />
+            <div className="flex items-center gap-3 px-6 pt-6">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-glow"><Users size={17} /></span>
               <h2 className="font-display text-base font-semibold">{L("ব্যবহারকারী ও বিল্ডের অনুমতি", "Users & build access")}</h2>
               {rowMsg && <p className="ml-auto text-right text-xs text-slate-500 dark:text-slate-400">{rowMsg}</p>}
             </div>
@@ -248,8 +261,15 @@ export default function Admin() {
                       return (
                         <tr key={p.id}>
                           <td>
-                            <p className="font-semibold leading-tight">{p.display_name || p.email}</p>
-                            <p className="text-xs text-slate-400">{p.email}</p>
+                            <div className="flex items-center gap-3">
+                              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-display text-sm font-bold text-white shadow-glow ${p.role === "admin" ? "from-violet-500 to-purple-600" : "from-sky-500 to-blue-600"}`}>
+                                {(p.display_name || p.email).charAt(0).toUpperCase()}
+                              </span>
+                              <span>
+                                <p className="font-semibold leading-tight">{p.display_name || p.email}</p>
+                                <p className="text-xs text-slate-400">{p.email}</p>
+                              </span>
+                            </div>
                           </td>
                           <td>
                             <span className={`badge ${p.role === "admin" ? "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300" : "bg-accent-500/12 text-accent-600 dark:text-accent-300"}`}>
@@ -301,7 +321,7 @@ export default function Admin() {
           {/* Workers + latest builds */}
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
             <div className="card p-6">
-              <h2 className="flex items-center gap-2 font-display text-base font-semibold"><Cpu size={18} className="text-accent-500" /> {L("বিল্ড ওয়ার্কার", "Build workers")}</h2>
+              <h2 className="flex items-center gap-3 font-display text-base font-semibold"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-glow"><Cpu size={17} /></span> {L("বিল্ড ওয়ার্কার", "Build workers")}</h2>
               {workers.length === 0 ? (
                 <p className="mt-3 text-sm text-slate-400">{L("এখনো কোনো ওয়ার্কার রিপোর্ট করেনি। GitHub Actions রানার তার প্রথম heartbeat/বিল্ডের পর এখানে আসবে।", "No worker has reported yet. The GitHub Actions runner appears here after its first heartbeat/build.")}</p>
               ) : (
@@ -320,10 +340,10 @@ export default function Admin() {
             </div>
 
             <div className="card p-6">
-              <h2 className="font-display text-base font-semibold">{L("সর্বশেষ বিল্ড (অপব্যবহার পর্যবেক্ষণ)", "Latest builds (abuse watch)")}</h2>
-              <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+              <h2 className="flex items-center gap-3 font-display text-base font-semibold"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow"><ShieldCheck size={17} /></span> {L("সর্বশেষ বিল্ড (অপব্যবহার পর্যবেক্ষণ)", "Latest builds (abuse watch)")}</h2>
+              <div className="reveal-list mt-3 max-h-72 space-y-2 overflow-y-auto">
                 {builds.slice(0, 10).map((b) => (
-                  <div key={b.id} className="subpanel flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                  <div key={b.id} className={`subpanel flex items-center justify-between gap-3 border-l-4 px-4 py-2.5 text-sm ${b.status === "completed" ? "border-l-emerald-500" : b.status === "failed" || b.status === "unsupported" ? "border-l-red-500" : b.status === "cancelled" ? "border-l-slate-400" : "border-l-indigo-500"}`}>
                     <span className="min-w-0 truncate">{b.app_name || L("অ্যাপ", "App")} · {formatDate(b.created_at)}</span>
                     <StatusBadge status={b.status} />
                   </div>

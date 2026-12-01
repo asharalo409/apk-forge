@@ -197,7 +197,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
         <div className="pointer-events-none absolute -top-20 left-1/2 h-40 w-96 -translate-x-1/2 rounded-full bg-accent-500/15 blur-3xl" />
         <input ref={zipInput} type="file" accept=".zip" className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleZip(f); }} />
-        <div className={`relative flex h-[72px] w-[72px] items-center justify-center rounded-2xl text-white shadow-glow transition duration-300 group-hover:scale-105 ${zipFile ? "bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"} ${dragOver ? "animate-pulse-ring" : ""}`}>
+        <div className={`float-slow relative flex h-[72px] w-[72px] items-center justify-center rounded-2xl text-white shadow-glow transition duration-300 group-hover:scale-105 ${zipFile ? "bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"} ${dragOver ? "animate-pulse-ring" : ""}`}>
           {zipFile ? <FileArchive size={32} /> : <CloudUpload size={32} />}
         </div>
         <p className="mt-4 font-display text-lg font-semibold">

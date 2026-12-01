@@ -58,7 +58,7 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
       ) : builds.length === 0 ? (
         <EmptyState title={L("এখনো কোনো বিল্ড নেই", "No builds yet")} hint={L("প্রথম প্রজেক্টের ZIP আপলোড করুন, আপনার APK এখানে আসবে।", "Upload your first project ZIP and your APKs will appear here.")} />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 reveal-list">
           {builds.map((b) => (
             <div key={b.id} className="card card-hover p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">

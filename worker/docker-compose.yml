@@ -1,0 +1,22 @@
+services:
+  worker:
+    build:
+      context: ..
+      dockerfile: worker/Dockerfile
+    container_name: apk-forge-worker
+    restart: unless-stopped
+    environment:
+      # Server-side ONLY. Never commit real values; use a local .env file.
+      SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?set SUPABASE_SERVICE_ROLE_KEY}
+      WORKER_NAME: ${WORKER_NAME:-docker-worker-1}
+      POLL_MS: ${POLL_MS:-15000}
+    # Resource limits for untrusted builds (Docker-level, in addition to the
+    # per-job timeout inside the workflow/worker).
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 3G
+    tmpfs:
+      - /tmp:size=4G

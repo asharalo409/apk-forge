@@ -1,0 +1,115 @@
+import type { ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, Clock3, Loader2, XCircle } from "lucide-react";
+import type { BuildStatus } from "../lib/types";
+import { isSupabaseConfigured } from "../lib/supabase";
+
+export function StatusBadge({ status }: { status: BuildStatus }) {
+  const styles: Record<string, string> = {
+    completed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+    failed: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+    cancelled: "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300",
+    unsupported: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+    queued: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300",
+  };
+  const cls = styles[status] ?? "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300";
+  const Icon = status === "completed" ? CheckCircle2
+    : status === "failed" || status === "unsupported" ? XCircle
+    : status === "queued" ? Clock3 : Loader2;
+  const spinning = !["completed", "failed", "queued", "cancelled", "unsupported"].includes(status);
+  return (
+    <span className={`badge ${cls}`}>
+      <Icon size={13} className={spinning ? "animate-spin" : ""} />
+      {status}
+    </span>
+  );
+}
+
+export function SetupBanner() {
+  if (isSupabaseConfigured) return null;
+  return (
+    <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300/80 bg-amber-50/90 p-4 text-sm text-amber-800 shadow-card dark:border-amber-500/25 dark:bg-amber-500/[.07] dark:text-amber-200">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400/20"><AlertTriangle size={17} /></span>
+      <div>
+        <p className="font-display font-semibold">Supabase is not configured yet</p>
+        <p className="mt-1 leading-relaxed">
+          This preview is running without a backend, so sign-in, uploads and real builds are disabled.
+          Create a free Supabase project, run <code className="rounded bg-amber-100 px-1 dark:bg-white/10">supabase/migrations/0001_init.sql</code> and then{" "}
+          <code className="rounded bg-amber-100 px-1 dark:bg-white/10">0002_admin_controls.sql</code>,
+          then set <code className="rounded bg-amber-100 px-1 dark:bg-white/10">VITE_SUPABASE_URL</code> and{" "}
+          <code className="rounded bg-amber-100 px-1 dark:bg-white/10">VITE_SUPABASE_ANON_KEY</code> — see the README setup guide.
+          Nothing here is fake: no builds or downloads are shown until they really exist.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div className="card flex flex-col items-center justify-center px-6 py-14 text-center">
+      <p className="font-display text-base font-semibold">{title}</p>
+      {hint && <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">{hint}</p>}
+    </div>
+  );
+}
+
+export function StatCard({ label, value, sub, icon: Icon, accent = "from-blue-600 to-violet-600" }: {
+  label: string;
+  value: string | number;
+  sub?: string;
+  icon?: typeof CheckCircle2;
+  accent?: string;
+}) {
+  return (
+    <div className="card card-hover p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[.08em] text-slate-500 dark:text-slate-400">{label}</p>
+          <p className="mt-2 font-display text-[32px] font-bold leading-none tracking-tight">{value}</p>
+          {sub && <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{sub}</p>}
+        </div>
+        {Icon && (
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${accent} text-white shadow-glow`}>
+            <Icon size={20} />
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function PageHeader({ title, sub, children }: { title: ReactNode; sub?: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="page-title">{title}</h1>
+        {sub && <p className="page-sub">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Accessible on/off switch used for admin + global build controls. */
+export function Toggle({ checked, onChange, disabled, label }: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${
+        checked ? "bg-gradient-to-r from-blue-600 to-violet-600" : "bg-slate-300 dark:bg-white/15"
+      }`}
+    >
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 ${checked ? "left-[22px]" : "left-0.5"}`} />
+    </button>
+  );
+}

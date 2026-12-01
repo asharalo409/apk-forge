@@ -1,9 +1,25 @@
 import { useState } from "react";
-import { Chrome, Loader2, LogIn, Mail, UserPlus, UserRound } from "lucide-react";
+import {
+  CheckCircle2, Chrome, Eye, EyeOff, FileArchive, Hammer, Loader2, Lock,
+  LogIn, Mail, ShieldCheck, Smartphone, Sparkles, User, UserPlus, UserRound, Zap,
+} from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import type { Page } from "../lib/types";
 import { SetupBanner } from "../components/ui";
+
+const PERKS = [
+  { icon: Zap, text: "কয়েক মিনিটেই ZIP থেকে আসল APK বিল্ড" },
+  { icon: ShieldCheck, text: "সম্পূর্ণ ফ্রি — আপনার ফাইল শুধু আপনারই" },
+  { icon: Smartphone, text: "তৈরি APK যেকোনো Android ফোনে ইনস্টল হয়" },
+];
+
+const FLOW = [
+  { icon: FileArchive, label: "ZIP আপলোড" },
+  { icon: Sparkles, label: "স্বয়ংক্রিয় শনাক্ত" },
+  { icon: Hammer, label: "ক্লাউড বিল্ড" },
+  { icon: Smartphone, label: "APK ডাউনলোড" },
+];
 
 export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) {
   const { user, enterGuestMode } = useAuth();
@@ -11,6 +27,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -18,9 +35,12 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
   if (user) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
-        <h1 className="font-display text-2xl font-bold">You are signed in</h1>
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
+          <CheckCircle2 size={32} />
+        </span>
+        <h1 className="mt-5 font-display text-2xl font-bold">আপনি সাইন ইন করেছেন</h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{user.email}</p>
-        <button className="btn-primary mt-6" onClick={() => onNavigate("builder")}>Go to the Builder</button>
+        <button className="btn-primary mt-6" onClick={() => onNavigate("builder")}>বিল্ডারে যান</button>
       </div>
     );
   }
@@ -36,14 +56,14 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
           options: { data: { full_name: name } },
         });
         if (err) throw err;
-        setMessage("Account created. If email confirmation is enabled in your Supabase project, check your inbox to confirm, then sign in.");
+        setMessage("অ্যাকাউন্ট তৈরি হয়েছে। Supabase প্রজেক্টে ইমেইল নিশ্চিতকরণ চালু থাকলে ইনবক্সে গিয়ে নিশ্চিত করুন, তারপর সাইন ইন করুন।");
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({ email, password });
         if (err) throw err;
         onNavigate("dashboard");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed.");
+      setError(err instanceof Error ? err.message : "সাইন ইন ব্যর্থ হয়েছে।");
     } finally { setBusy(false); }
   }
 
@@ -58,56 +78,131 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <div className="card relative overflow-hidden p-7">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-blue-600 via-accent-500 to-violet-600" />
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full bg-accent-500/15 blur-3xl" />
-        <h1 className="relative text-center font-display text-2xl font-bold tracking-tight">{mode === "login" ? "Welcome back" : "Create your free account"}</h1>
-        <p className="mt-1 text-center text-sm text-slate-500 dark:text-slate-400">
-          {mode === "login" ? "Sign in to build and download your APKs." : "Free accounts get more daily builds and full history."}
-        </p>
-        <div className="mt-5"><SetupBanner /></div>
-
-        <form onSubmit={submit} className="space-y-4">
-          {mode === "register" && (
-            <div>
-              <label className="label">Your name</label>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-14">
+      <div className="grid overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-card dark:border-white/[.08] dark:bg-white/[.03] dark:shadow-card-dark lg:grid-cols-[1.05fr_1fr]">
+        {/* ---------- Branding panel ---------- */}
+        <div className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-accent-600 to-violet-700 px-7 py-10 text-white sm:px-10 lg:py-14">
+          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_70%_60%_at_30%_0%,black,transparent)]" />
+          <div className="relative">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
+              <Smartphone size={24} />
+            </span>
+            <h1 className="mt-6 font-display text-3xl font-bold leading-snug tracking-tight sm:text-4xl">
+              আপনার ZIP থেকে<br />Android অ্যাপ বানান
+            </h1>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
+              ওয়েবসাইট বা প্রজেক্টের ZIP আপলোড করুন — APK Forge নিজে থেকেই শনাক্ত করে, বিল্ড করে আর যাচাই করা APK তৈরি করে দেবে। কোডিং জানা লাগবে না।
+            </p>
+            <ul className="mt-7 space-y-3.5">
+              {PERKS.map((p) => (
+                <li key={p.text} className="flex items-center gap-3 text-sm font-medium sm:text-[15px]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/20">
+                    <p.icon size={16} />
+                  </span>
+                  {p.text}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-9 hidden flex-wrap items-center gap-2 lg:flex">
+              {FLOW.map((f, i) => (
+                <span key={f.label} className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/20 backdrop-blur">
+                    <f.icon size={13} /> {f.label}
+                  </span>
+                  {i < FLOW.length - 1 && <span className="text-white/50">→</span>}
+                </span>
+              ))}
             </div>
-          )}
-          <div>
-            <label className="label">Email</label>
-            <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
           </div>
-          <div>
-            <label className="label">Password</label>
-            <input className="input" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
-            <p className="mt-1 text-xs text-slate-400">This is a new APK Forge password — never type your real Gmail password anywhere except Google&apos;s own sign-in page.</p>
+        </div>
+
+        {/* ---------- Form panel ---------- */}
+        <div className="relative px-6 py-9 sm:px-10 lg:py-12">
+          <h2 className="text-center font-display text-2xl font-bold tracking-tight">
+            {mode === "login" ? "স্বাগতম ফিরে আসায়" : "ফ্রি অ্যাকাউন্ট খুলুন"}
+          </h2>
+          <p className="mt-1.5 text-center text-sm text-slate-500 dark:text-slate-400">
+            {mode === "login" ? "সাইন ইন করে আপনার APK বানান আর ডাউনলোড করুন।" : "ফ্রি অ্যাকাউন্টে প্রতিদিন বেশি বিল্ড আর পুরো ইতিহাস পাবেন।"}
+          </p>
+
+          {/* Mode toggle */}
+          <div className="mx-auto mt-6 grid max-w-xs grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/[.06]">
+            {([
+              { key: "login", label: "সাইন ইন", icon: LogIn },
+              { key: "register", label: "অ্যাকাউন্ট খুলুন", icon: UserPlus },
+            ] as const).map((t) => (
+              <button key={t.key} type="button" onClick={() => { setMode(t.key); setError(""); setMessage(""); }}
+                className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition duration-300 ${
+                  mode === t.key
+                    ? "bg-gradient-to-r from-blue-600 via-accent-500 to-violet-600 text-white shadow-glow"
+                    : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"}`}>
+                <t.icon size={15} /> {t.label}
+              </button>
+            ))}
           </div>
-          {error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-300">{error}</p>}
-          {message && <p className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-300">{message}</p>}
-          <button className="btn-primary w-full" disabled={busy || !isSupabaseConfigured}>
-            {busy ? <Loader2 size={17} className="animate-spin" /> : mode === "login" ? <LogIn size={17} /> : <UserPlus size={17} />}
-            {mode === "login" ? "Sign in" : "Create account"}
-          </button>
-        </form>
 
-        <button className="btn-ghost mt-3 w-full" disabled={!isSupabaseConfigured} onClick={() => void google()}>
-          <Chrome size={17} /> Continue with Google
-        </button>
-        <button className="btn-ghost mt-3 w-full" onClick={() => { enterGuestMode(); onNavigate("builder"); }}>
-          <UserRound size={17} /> Continue as guest (preview only)
-        </button>
+          <div className="mt-5"><SetupBanner /></div>
 
-        <p className="mt-5 text-center text-sm text-slate-500 dark:text-slate-400">
-          {mode === "login" ? "New to APK Forge?" : "Already have an account?"}{" "}
-          <button className="font-semibold text-accent-500" onClick={() => setMode(mode === "login" ? "register" : "login")}>
-            {mode === "login" ? "Create an account" : "Sign in"}
-          </button>
-        </p>
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
-          <Mail size={13} /> Your projects and APKs are visible only to you.
-        </p>
+          <form onSubmit={submit} className="mx-auto max-w-sm space-y-4">
+            {mode === "register" && (
+              <div>
+                <label className="label">আপনার নাম</label>
+                <div className="relative">
+                  <User size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input className="input !pl-10" value={name} onChange={(e) => setName(e.target.value)} placeholder="আপনার নাম লিখুন" />
+                </div>
+              </div>
+            )}
+            <div>
+              <label className="label">ইমেইল</label>
+              <div className="relative">
+                <Mail size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input className="input !pl-10" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              </div>
+            </div>
+            <div>
+              <label className="label">পাসওয়ার্ড</label>
+              <div className="relative">
+                <Lock size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input className="input !pl-10 !pr-11" type={showPassword ? "text" : "password"} required minLength={6}
+                  value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+                <button type="button" aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                  onClick={() => setShowPassword((v) => !v)}>
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                এটি APK Forge-এর জন্য নতুন পাসওয়ার্ড — Google-এর নিজের সাইন-ইন পেজ ছাড়া অন্য কোথাও আপনার আসল Gmail পাসওয়ার্ড লিখবেন না।
+              </p>
+            </div>
+
+            {error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-300">{error}</p>}
+            {message && <p className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-300">{message}</p>}
+
+            <button className="btn-primary w-full !py-3.5 text-base" disabled={busy || !isSupabaseConfigured}>
+              {busy ? <Loader2 size={18} className="animate-spin" /> : mode === "login" ? <LogIn size={18} /> : <UserPlus size={18} />}
+              {mode === "login" ? "সাইন ইন করুন" : "অ্যাকাউন্ট খুলুন"}
+            </button>
+          </form>
+
+          <div className="mx-auto max-w-sm">
+            <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
+              <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" /> অথবা <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+            </div>
+            <button className="btn-ghost w-full" disabled={!isSupabaseConfigured} onClick={() => void google()}>
+              <Chrome size={17} /> Google দিয়ে চালিয়ে যান
+            </button>
+            <button className="btn-ghost mt-3 w-full" onClick={() => { enterGuestMode(); onNavigate("builder"); }}>
+              <UserRound size={17} /> অতিথি হিসেবে দেখুন (শুধু প্রিভিউ)
+            </button>
+            <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
+              <ShieldCheck size={14} /> আপনার প্রজেক্ট আর APK শুধু আপনিই দেখতে পাবেন।
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

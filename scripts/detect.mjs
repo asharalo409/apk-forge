@@ -53,7 +53,7 @@ export function detectProject(root) {
     const reasons = [];
     let score = 0;
     let type = "unknown";
-    let framework = "Unknown";
+    let framework = "অজানা";
 
     const pkg = inDir(dir, "package.json")
       ? readJson(join(root, dir === "." ? "package.json" : `${dir}/package.json`))
@@ -72,28 +72,28 @@ export function detectProject(root) {
 
     // --- Native Android indicators ---
     let nativeScore = 0;
-    if (hasSettings) { nativeScore += 30; reasons.push("settings.gradle found"); }
-    if (hasBuildGradle) { nativeScore += 25; reasons.push("build.gradle found"); }
-    if (hasManifest) { nativeScore += 30; reasons.push("app module AndroidManifest.xml found"); }
-    if (hasGradlew) { nativeScore += 15; reasons.push("Gradle wrapper found"); }
+    if (hasSettings) { nativeScore += 30; reasons.push("settings.gradle পাওয়া গেছে"); }
+    if (hasBuildGradle) { nativeScore += 25; reasons.push("build.gradle পাওয়া গেছে"); }
+    if (hasManifest) { nativeScore += 30; reasons.push("app module-এ AndroidManifest.xml পাওয়া গেছে"); }
+    if (hasGradlew) { nativeScore += 15; reasons.push("Gradle wrapper পাওয়া গেছে"); }
 
     // --- Web indicators ---
     let webScore = 0;
-    if (hasIndex) { webScore += 30; reasons.push("index.html found"); }
-    if (pkg) { webScore += 20; reasons.push("package.json found"); }
-    if (hasVite) { webScore += 20; reasons.push("Vite configuration/dependency found"); }
-    if (hasReact) { webScore += 15; reasons.push("React dependency found"); }
-    if (hasCapacitor) { webScore += 15; reasons.push("Capacitor configuration found"); }
+    if (hasIndex) { webScore += 30; reasons.push("index.html পাওয়া গেছে"); }
+    if (pkg) { webScore += 20; reasons.push("package.json পাওয়া গেছে"); }
+    if (hasVite) { webScore += 20; reasons.push("Vite config/dependency পাওয়া গেছে"); }
+    if (hasReact) { webScore += 15; reasons.push("React dependency পাওয়া গেছে"); }
+    if (hasCapacitor) { webScore += 15; reasons.push("Capacitor config পাওয়া গেছে"); }
 
     if (nativeScore >= 55 && nativeScore >= webScore) {
       type = "native-android"; framework = "Android (Gradle)"; score = nativeScore;
     } else if (webScore >= 30) {
       score = webScore;
-      if (hasCapacitor && pkg) { type = "hybrid"; framework = "Capacitor hybrid app"; }
+      if (hasCapacitor && pkg) { type = "hybrid"; framework = "Capacitor হাইব্রিড অ্যাপ"; }
       else if (hasReact && hasVite) { type = "vite"; framework = "React + Vite"; }
       else if (hasReact) { type = "react"; framework = "React"; }
       else if (hasVite) { type = "vite"; framework = "Vite"; }
-      else { type = "static"; framework = "Static HTML/CSS/JS"; }
+      else { type = "static"; framework = "স্ট্যাটিক ওয়েবসাইট (HTML/CSS/JS)"; }
     }
 
     if (score > 0) {
@@ -113,7 +113,7 @@ export function detectProject(root) {
 
   if (!best) {
     return {
-      type: "unknown", framework: "Unknown", rootDir: ".", confidence: 0,
+      type: "unknown", framework: "অজানা", rootDir: ".", confidence: 0,
       reasons: ["No index.html, package.json or Android Gradle project was found in the ZIP."],
       hasBuildScript: false, hasPackageJson: false,
     };

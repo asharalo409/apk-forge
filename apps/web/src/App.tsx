@@ -15,27 +15,27 @@ import Admin from "./pages/Admin";
 import Auth from "./pages/Auth";
 
 const MARKETING_NAV: { key: Page; label: string }[] = [
-  { key: "home", label: "Home" },
-  { key: "builder", label: "Builder" },
-  { key: "downloads", label: "Downloads" },
-  { key: "dashboard", label: "Dashboard" },
-  { key: "docs", label: "Docs" },
+  { key: "home", label: "হোম" },
+  { key: "builder", label: "বিল্ডার" },
+  { key: "downloads", label: "ডাউনলোড" },
+  { key: "dashboard", label: "ড্যাশবোর্ড" },
+  { key: "docs", label: "নির্দেশিকা" },
 ];
 
 const APP_NAV: { key: Page; label: string; icon: typeof HomeIcon }[] = [
-  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { key: "builder", label: "Builder", icon: Hammer },
-  { key: "downloads", label: "Downloads", icon: Download },
-  { key: "docs", label: "Docs", icon: BookOpen },
+  { key: "dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
+  { key: "builder", label: "বিল্ডার", icon: Hammer },
+  { key: "downloads", label: "ডাউনলোড", icon: Download },
+  { key: "docs", label: "নির্দেশিকা", icon: BookOpen },
 ];
 
 /* Drawer (mobile) navigation for the marketing layout — same pages, with icons. */
 const MARKETING_DRAWER_NAV: { key: Page; label: string; icon: typeof HomeIcon }[] = [
-  { key: "home", label: "Home", icon: HomeIcon },
-  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { key: "builder", label: "Builder", icon: Hammer },
-  { key: "downloads", label: "Downloads", icon: Download },
-  { key: "docs", label: "Docs", icon: BookOpen },
+  { key: "home", label: "হোম", icon: HomeIcon },
+  { key: "dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
+  { key: "builder", label: "বিল্ডার", icon: Hammer },
+  { key: "downloads", label: "ডাউনলোড", icon: Download },
+  { key: "docs", label: "নির্দেশিকা", icon: BookOpen },
 ];
 
 function Logo({ onClick }: { onClick: () => void }) {
@@ -96,14 +96,14 @@ function MobileDrawer({
         className={`absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out dark:bg-navy-925 ${open ? "translate-x-0" : "-translate-x-full"}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Menu"
+        aria-label="মেনু"
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-5 dark:border-white/[.06]">
           <Logo onClick={() => { onLogo(); onClose(); }} />
           <button
             className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/[.06] dark:hover:text-white"
             onClick={onClose}
-            aria-label="Close menu"
+            aria-label="মেনু বন্ধ করুন"
           >
             <X size={19} />
           </button>
@@ -191,10 +191,10 @@ export default function App() {
 
   const isAdmin = profile?.role === "admin";
   const appNav = isAdmin
-    ? [...APP_NAV, { key: "admin" as Page, label: "Admin", icon: ShieldCheck }]
+    ? [...APP_NAV, { key: "admin" as Page, label: "অ্যাডমিন", icon: ShieldCheck }]
     : APP_NAV;
   const marketingDrawerNav = isAdmin
-    ? [...MARKETING_DRAWER_NAV, { key: "admin" as Page, label: "Admin", icon: ShieldCheck }]
+    ? [...MARKETING_DRAWER_NAV, { key: "admin" as Page, label: "অ্যাডমিন", icon: ShieldCheck }]
     : MARKETING_DRAWER_NAV;
   const appDrawerNav = [
     { key: "home" as Page, label: "Home", icon: HomeIcon },
@@ -204,7 +204,7 @@ export default function App() {
 
   const themeButton = (
     <button className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/[.06] dark:hover:text-white"
-      onClick={() => setDark((d) => !d)} aria-label="Toggle theme">
+      onClick={() => setDark((d) => !d)} aria-label="থিম বদলান">
       {dark ? <Sun size={18} /> : <Moon size={18} />}
     </button>
   );
@@ -213,7 +213,7 @@ export default function App() {
     <button
       className="rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-white/[.06] dark:hover:text-white lg:hidden"
       onClick={() => setDrawerOpen(true)}
-      aria-label="Open menu"
+      aria-label="মেনু খুলুন"
     >
       <Menu size={21} />
     </button>
@@ -225,12 +225,12 @@ export default function App() {
         {profile?.display_name || user.email}
       </span>
       <button className="btn-ghost !px-3.5 !py-2 text-xs" onClick={() => void signOut()}>
-        <LogOut size={15} /> Sign out
+        <LogOut size={15} /> সাইন আউট
       </button>
     </>
   ) : (
     <button className="btn-primary !px-4 !py-2 text-xs" onClick={() => navigate("auth")}>
-      <UserRound size={15} /> {isGuest ? "Guest — Sign in" : "Sign in"}
+      <UserRound size={15} /> {isGuest ? "অতিথি — সাইন ইন করুন" : "সাইন ইন"}
     </button>
   );
 
@@ -244,20 +244,20 @@ export default function App() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-semibold">{profile?.display_name || user.email}</p>
-            <p className="truncate text-xs capitalize text-slate-400">{profile?.role ?? "user"}{isGuest ? " · guest" : ""}</p>
+            <p className="truncate text-xs capitalize text-slate-400">{profile?.role === "admin" ? "অ্যাডমিন" : "ব্যবহারকারী"}{isGuest ? " · অতিথি" : ""}</p>
           </div>
           <button className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[.06] dark:hover:text-white"
-            onClick={() => { setDrawerOpen(false); void signOut(); }} aria-label="Sign out">
+            onClick={() => { setDrawerOpen(false); void signOut(); }} aria-label="সাইন আউট">
             <LogOut size={16} />
           </button>
         </div>
       ) : (
         <button className="btn-primary w-full !py-2.5 text-xs" onClick={() => navigate("auth")}>
-          <UserRound size={15} /> {isGuest ? "Guest — Sign in" : "Sign in"}
+          <UserRound size={15} /> {isGuest ? "অতিথি — সাইন ইন করুন" : "সাইন ইন"}
         </button>
       )}
       <div className="mt-3 flex items-center justify-between px-1">
-        <span className="text-xs text-slate-400">Theme</span>
+        <span className="text-xs text-slate-400">থিম</span>
         {themeButton}
       </div>
     </>
@@ -302,7 +302,7 @@ export default function App() {
               {isAdmin && (
                 <button onClick={() => navigate("admin")}
                   className="rounded-lg px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[.06] dark:hover:text-white">
-                  Admin
+                  অ্যাডমিন
                 </button>
               )}
             </nav>
@@ -320,28 +320,28 @@ export default function App() {
             <div>
               <Logo onClick={() => navigate("home")} />
               <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                Upload a project ZIP and receive a real Android APK — automatically detected, built and validated. Built for beginners, powered by free-tier infrastructure.
+                প্রজেক্টের ZIP আপলোড করুন আর পেয়ে যান আসল Android APK — নিজে থেকেই শনাক্ত, বিল্ড আর যাচাই করা। নতুনদের জন্য তৈরি, ফ্রি-টিয়ার সুবিধায় চলে।
               </p>
             </div>
             <div>
-              <p className="font-display text-sm font-semibold">Platform</p>
+              <p className="font-display text-sm font-semibold">প্ল্যাটফর্ম</p>
               <ul className="mt-3 space-y-2 text-sm text-slate-500 dark:text-slate-400">
-                <li><button className="transition hover:text-accent-500" onClick={() => navigate("builder")}>Builder</button></li>
-                <li><button className="transition hover:text-accent-500" onClick={() => navigate("downloads")}>Download Center</button></li>
-                <li><button className="transition hover:text-accent-500" onClick={() => navigate("dashboard")}>Dashboard</button></li>
-                <li><button className="transition hover:text-accent-500" onClick={() => navigate("docs")}>Documentation</button></li>
+                <li><button className="transition hover:text-accent-500" onClick={() => navigate("builder")}>বিল্ডার</button></li>
+                <li><button className="transition hover:text-accent-500" onClick={() => navigate("downloads")}>ডাউনলোড সেন্টার</button></li>
+                <li><button className="transition hover:text-accent-500" onClick={() => navigate("dashboard")}>ড্যাশবোর্ড</button></li>
+                <li><button className="transition hover:text-accent-500" onClick={() => navigate("docs")}>নির্দেশিকা</button></li>
               </ul>
             </div>
             <div>
-              <p className="font-display text-sm font-semibold">Honest limits</p>
+              <p className="font-display text-sm font-semibold">সৎ সীমাবদ্ধতা</p>
               <p className="mt-3 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                Builds run on GitHub Actions free minutes — an experimental runner, not a guaranteed production service.
-                If a build cannot run, you will see a clear message instead of a fake success.
+                বিল্ড চলে GitHub Actions-এর ফ্রি মিনিটে — এটি একটি পরীক্ষামূলক রানার, গ্যারান্টিযুক্ত প্রোডাকশন সার্ভিস নয়।
+                বিল্ড চলতে না পারলে ভুয়া সাফল্যের বদলে আপনি পরিষ্কার বার্তা দেখতে পাবেন।
               </p>
             </div>
           </div>
           <div className="border-t border-slate-200 py-4 text-center text-xs text-slate-400 dark:border-white/[.07]">
-            © {new Date().getFullYear()} APK Forge — Turn your ZIP into an Android app.
+            © {new Date().getFullYear()} APK Forge — আপনার ZIP থেকে Android অ্যাপ বানান।
           </div>
         </footer>
       </div>
@@ -368,7 +368,7 @@ export default function App() {
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
           <button onClick={() => navigate("home")}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[.05] dark:hover:text-white">
-            <HomeIcon size={18} /> Home
+            <HomeIcon size={18} /> হোম
           </button>
           {appNav.map((item) => (
             <button key={item.key} onClick={() => navigate(item.key)}
@@ -392,20 +392,20 @@ export default function App() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-semibold">{profile?.display_name || user.email}</p>
-                <p className="truncate text-xs capitalize text-slate-400">{profile?.role ?? "user"}{isGuest ? " · guest" : ""}</p>
+                <p className="truncate text-xs capitalize text-slate-400">{profile?.role === "admin" ? "অ্যাডমিন" : "ব্যবহারকারী"}{isGuest ? " · অতিথি" : ""}</p>
               </div>
               <button className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[.06] dark:hover:text-white"
-                onClick={() => void signOut()} aria-label="Sign out">
+                onClick={() => void signOut()} aria-label="সাইন আউট">
                 <LogOut size={16} />
               </button>
             </div>
           ) : (
             <button className="btn-primary w-full !py-2.5 text-xs" onClick={() => navigate("auth")}>
-              <UserRound size={15} /> {isGuest ? "Guest — Sign in" : "Sign in"}
+              <UserRound size={15} /> {isGuest ? "অতিথি — সাইন ইন করুন" : "সাইন ইন"}
             </button>
           )}
           <div className="mt-3 flex items-center justify-between px-1">
-            <span className="text-xs text-slate-400">Theme</span>
+            <span className="text-xs text-slate-400">থিম</span>
             {themeButton}
           </div>
         </div>
@@ -420,11 +420,11 @@ export default function App() {
             {themeButton}
             {user ? (
               <button className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => void signOut()}>
-                <LogOut size={14} /> Sign out
+                <LogOut size={14} /> সাইন আউট
               </button>
             ) : (
               <button className="btn-primary !px-3.5 !py-1.5 text-xs" onClick={() => navigate("auth")}>
-                <UserRound size={14} /> Sign in
+                <UserRound size={14} /> সাইন ইন
               </button>
             )}
           </div>

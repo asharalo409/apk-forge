@@ -34,16 +34,16 @@ export function detectFromFileList(rawFiles: string[]): DetectionResult {
     const hasCapacitor = inDir(dir, "capacitor.config.ts") || inDir(dir, "capacitor.config.json");
 
     let nativeScore = 0;
-    if (hasSettings) { nativeScore += 30; reasons.push("settings.gradle found"); }
-    if (hasBuildGradle) { nativeScore += 25; reasons.push("build.gradle found"); }
-    if (hasManifest) { nativeScore += 30; reasons.push("AndroidManifest.xml found"); }
-    if (hasGradlew) { nativeScore += 15; reasons.push("Gradle wrapper found"); }
+    if (hasSettings) { nativeScore += 30; reasons.push("settings.gradle পাওয়া গেছে"); }
+    if (hasBuildGradle) { nativeScore += 25; reasons.push("build.gradle পাওয়া গেছে"); }
+    if (hasManifest) { nativeScore += 30; reasons.push("AndroidManifest.xml পাওয়া গেছে"); }
+    if (hasGradlew) { nativeScore += 15; reasons.push("Gradle wrapper পাওয়া গেছে"); }
 
     let webScore = 0;
-    if (hasIndex) { webScore += 30; reasons.push("index.html found"); }
-    if (hasPkg) { webScore += 20; reasons.push("package.json found"); }
-    if (hasVite) { webScore += 20; reasons.push("Vite config found"); }
-    if (hasCapacitor) { webScore += 15; reasons.push("Capacitor config found"); }
+    if (hasIndex) { webScore += 30; reasons.push("index.html পাওয়া গেছে"); }
+    if (hasPkg) { webScore += 20; reasons.push("package.json পাওয়া গেছে"); }
+    if (hasVite) { webScore += 20; reasons.push("Vite config পাওয়া গেছে"); }
+    if (hasCapacitor) { webScore += 15; reasons.push("Capacitor config পাওয়া গেছে"); }
 
     let candidate: DetectionResult | null = null;
     if (nativeScore >= 55 && nativeScore >= webScore) {
@@ -52,7 +52,7 @@ export function detectFromFileList(rawFiles: string[]): DetectionResult {
       // Note: without reading package.json contents we cannot confirm React;
       // the preview stays honest and the build job makes the final call.
       const type = hasCapacitor ? "hybrid" : hasVite ? "vite" : hasPkg ? "react" : "static";
-      const framework = hasCapacitor ? "Capacitor hybrid app" : hasVite ? "Vite web app" : hasPkg ? "JavaScript web app (package.json)" : "Static HTML/CSS/JS";
+      const framework = hasCapacitor ? "Capacitor হাইব্রিড অ্যাপ" : hasVite ? "Vite ওয়েব অ্যাপ" : hasPkg ? "JavaScript ওয়েব অ্যাপ (package.json)" : "স্ট্যাটিক ওয়েবসাইট (HTML/CSS/JS)";
       candidate = { type, framework, rootDir: dir, confidence: webScore, reasons };
     }
     if (candidate && (!best || candidate.confidence > best.confidence)) best = candidate;
@@ -60,10 +60,10 @@ export function detectFromFileList(rawFiles: string[]): DetectionResult {
 
   return best ?? {
     type: "unknown",
-    framework: "Unknown",
+    framework: "অজানা",
     rootDir: ".",
     confidence: 0,
-    reasons: ["No index.html, package.json or Android Gradle project found in this ZIP."],
+    reasons: ["এই ZIP-এ index.html, package.json বা Android Gradle প্রজেক্ট পাওয়া যায়নি।"],
   };
 }
 

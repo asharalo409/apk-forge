@@ -84,15 +84,15 @@ export function detectFromFileList(rawFiles: string[]) {
   for (const dir of dirs) {
     const reasons: string[] = [];
     let nativeScore = 0;
-    if (inDir(dir, "settings.gradle") || inDir(dir, "settings.gradle.kts")) { nativeScore += 30; reasons.push("settings.gradle found"); }
-    if (inDir(dir, "build.gradle") || inDir(dir, "build.gradle.kts")) { nativeScore += 25; reasons.push("build.gradle found"); }
-    if (set.has(dir === "." ? "app/src/main/androidmanifest.xml" : `${dir}/app/src/main/androidmanifest.xml`)) { nativeScore += 30; reasons.push("AndroidManifest.xml found"); }
-    if (inDir(dir, "gradlew")) { nativeScore += 15; reasons.push("Gradle wrapper found"); }
+    if (inDir(dir, "settings.gradle") || inDir(dir, "settings.gradle.kts")) { nativeScore += 30; reasons.push("settings.gradle পাওয়া গেছে"); }
+    if (inDir(dir, "build.gradle") || inDir(dir, "build.gradle.kts")) { nativeScore += 25; reasons.push("build.gradle পাওয়া গেছে"); }
+    if (set.has(dir === "." ? "app/src/main/androidmanifest.xml" : `${dir}/app/src/main/androidmanifest.xml`)) { nativeScore += 30; reasons.push("AndroidManifest.xml পাওয়া গেছে"); }
+    if (inDir(dir, "gradlew")) { nativeScore += 15; reasons.push("Gradle wrapper পাওয়া গেছে"); }
     let webScore = 0;
-    if (inDir(dir, "index.html")) { webScore += 30; reasons.push("index.html found"); }
-    if (inDir(dir, "package.json")) { webScore += 20; reasons.push("package.json found"); }
-    if (["vite.config.js", "vite.config.ts", "vite.config.mjs"].some((n) => inDir(dir, n))) { webScore += 20; reasons.push("Vite config found"); }
-    if (inDir(dir, "capacitor.config.ts") || inDir(dir, "capacitor.config.json")) { webScore += 15; reasons.push("Capacitor config found"); }
+    if (inDir(dir, "index.html")) { webScore += 30; reasons.push("index.html পাওয়া গেছে"); }
+    if (inDir(dir, "package.json")) { webScore += 20; reasons.push("package.json পাওয়া গেছে"); }
+    if (["vite.config.js", "vite.config.ts", "vite.config.mjs"].some((n) => inDir(dir, n))) { webScore += 20; reasons.push("Vite config পাওয়া গেছে"); }
+    if (inDir(dir, "capacitor.config.ts") || inDir(dir, "capacitor.config.json")) { webScore += 15; reasons.push("Capacitor config পাওয়া গেছে"); }
     let candidate = null as null | { type: string; framework: string; rootDir: string; confidence: number; reasons: string[] };
     if (nativeScore >= 55 && nativeScore >= webScore) {
       candidate = { type: "native-android", framework: "Android (Gradle)", rootDir: dir, confidence: nativeScore, reasons };
@@ -101,11 +101,11 @@ export function detectFromFileList(rawFiles: string[]) {
       const hasCap = inDir(dir, "capacitor.config.ts") || inDir(dir, "capacitor.config.json");
       candidate = {
         type: hasCap ? "hybrid" : hasVite ? "vite" : inDir(dir, "package.json") ? "react" : "static",
-        framework: hasCap ? "Capacitor hybrid app" : hasVite ? "Vite web app" : inDir(dir, "package.json") ? "JavaScript web app (package.json)" : "Static HTML/CSS/JS",
+        framework: hasCap ? "Capacitor হাইব্রিড অ্যাপ" : hasVite ? "Vite web app" : inDir(dir, "package.json") ? "JavaScript web app (package.json)" : "স্ট্যাটিক ওয়েবসাইট (HTML/CSS/JS)",
         rootDir: dir, confidence: webScore, reasons,
       };
     }
     if (candidate && (!best || candidate.confidence > best.confidence)) best = candidate;
   }
-  return best ?? { type: "unknown", framework: "Unknown", rootDir: ".", confidence: 0, reasons: ["No index.html, package.json or Android Gradle project found."] };
+  return best ?? { type: "unknown", framework: "অজানা", rootDir: ".", confidence: 0, reasons: ["No index.html, package.json or Android Gradle project found."] };
 }

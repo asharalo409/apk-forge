@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Ban, CheckCircle2, Download, Loader2, TerminalSquare, XCircle } from "lucide-react";
-import { cancelBuild, fetchBuild, fetchBuildLogs, getApkDownloadUrl } from "../lib/data";
+import { Ban, CheckCircle2, Download, Loader2, RotateCcw, TerminalSquare, Trash2, XCircle } from "lucide-react";
+import { cancelBuild, deleteBuild, fetchBuild, fetchBuildLogs, getApkDownloadUrl, rerunBuild } from "../lib/data";
 import { BUILD_STAGES, isTerminal, type Build, type BuildLog, type Page } from "../lib/types";
 import { EmptyState, StatusBadge } from "../components/ui";
 
@@ -21,15 +21,19 @@ function stageState(build: Build, stageKey: string): "done" | "active" | "todo" 
   return "todo";
 }
 
-export default function Console({ buildId, onNavigate }: { buildId: string | null; onNavigate: (p: Page) => void }) {
+export default function Console({ buildId, onNavigate }: { buildId: string | null; onNavigate: (p: Page, buildId?: string) => void }) {
   const [build, setBuild] = useState<Build | null>(null);
   const [logs, setLogs] = useState<BuildLog[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [rerunning, setRerunning] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [actionError, setActionError] = useState("");
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
     if (!buildId) return;
+    setBuild(null); setLogs([]); setNotFound(false); setActionError("");
     let alive = true;
     async function poll() {
       const b = await fetchBuild(buildId!);
@@ -47,20 +51,20 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
   if (!buildId) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <EmptyState title="No build selected" hint="Start a build from the Builder, or pick one from your Download Center." />
-        <div className="mt-4 text-center"><button className="btn-primary" onClick={() => onNavigate("builder")}>Go to Builder</button></div>
+        <EmptyState title="কোনো বিল্ড বাছাই করা হয়নি" hint="বিল্ডার থেকে একটি বিল্ড শুরু করুন, অথবা ডাউনলোড সেন্টার থেকে একটি বাছুন।" />
+        <div className="mt-4 text-center"><button className="btn-primary" onClick={() => onNavigate("builder")}>বিল্ডারে যান</button></div>
       </div>
     );
   }
   if (notFound) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <EmptyState title="Build not found" hint="This build does not exist, or it belongs to a different account." />
+        <EmptyState title="বিল্ড পাওয়া যায়নি" hint="এই বিল্ডটি নেই, অথবা এটি অন্য অ্যাকাউন্টের।" />
       </div>
     );
   }
   if (!build) {
-    return <div className="flex items-center justify-center gap-2 py-24 text-slate-400"><Loader2 className="animate-spin" /> Loading build...</div>;
+    return <div className="flex items-center justify-center gap-2 py-24 text-slate-400"><Loader2 className="animate-spin" /> বিল্ড লোড হচ্ছে...</div>;
   }
 
   const terminal = isTerminal(build.status);
@@ -69,7 +73,7 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">{build.app_name || "Android App"}</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight">{build.app_name || "Android অ্যাপ"}</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{build.package_name} · {build.build_type} · v{build.version_name} ({build.version_code})</p>
         </div>
         <StatusBadge status={build.status} />
@@ -78,7 +82,7 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
       {/* Progress */}
       <div className="card mt-6 p-6">
         <div className="flex items-center justify-between text-sm">
-          <span className="font-semibold">Build progress</span>
+          <span className="font-semibold">বিল্ডের অগ্রগতি</span>
           <span className="font-display font-bold text-accent-500">{build.progress}%</span>
         </div>
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
@@ -99,7 +103,7 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
         </ol>
         {build.status === "queued" && (
           <p className="mt-4 rounded-xl bg-indigo-500/10 p-3 text-sm text-indigo-700 dark:text-indigo-300">
-            Your build is in the queue. It starts when the free build runner picks it up. This page updates automatically — you can keep it open.
+            আপনার বিল্ড লাইনে আছে। ফ্রি বিল্ড রানার এটি তুললেই শুরু হবে। এই পেজ নিজে থেকেই আপডেট হয় — খুলে রাখতে পারেন।
           </p>
         )}
         {(build.status === "failed" || build.status === "unsupported") && build.error_message && (
@@ -107,11 +111,16 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
             <XCircle size={17} className="mt-0.5 shrink-0" /> <span>{build.error_message}</span>
           </div>
         )}
+        {actionError && (
+          <div className="mt-4 flex items-start gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">
+            <XCircle size={17} className="mt-0.5 shrink-0" /> <span>{actionError}</span>
+          </div>
+        )}
         <div className="mt-5 flex flex-wrap gap-3">
           {!terminal && (
             <button className="btn-ghost" disabled={cancelling}
               onClick={async () => { setCancelling(true); try { await cancelBuild(build.id); } finally { setCancelling(false); } }}>
-              <Ban size={16} /> Cancel build
+              <Ban size={16} /> বিল্ড বাতিল করুন
             </button>
           )}
           {build.status === "completed" && build.apk_file_path && (
@@ -119,10 +128,31 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
               const url = await getApkDownloadUrl(build.apk_file_path!);
               if (url) window.open(url, "_blank");
             }}>
-              <Download size={17} /> Download APK
+              <Download size={17} /> APK ডাউনলোড করুন
             </button>
           )}
-          {terminal && <button className="btn-ghost" onClick={() => onNavigate("builder")}>Build another project</button>}
+          {terminal && (
+            <button className="btn-ghost" disabled={rerunning}
+              onClick={async () => {
+                setRerunning(true); setActionError("");
+                try { const newId = await rerunBuild(build); onNavigate("console", newId); }
+                catch (e) { setActionError(e instanceof Error ? e.message : "আবার বিল্ড শুরু করা যায়নি।"); setRerunning(false); }
+              }}>
+              {rerunning ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />} আবার বিল্ড করুন
+            </button>
+          )}
+          {terminal && <button className="btn-ghost" onClick={() => onNavigate("builder")}>আরেকটি প্রজেক্ট বিল্ড করুন</button>}
+          {terminal && (
+            <button className="btn-danger !px-4 !py-2.5 text-sm" disabled={deleting}
+              onClick={async () => {
+                if (!window.confirm("এই বিল্ডটি স্থায়ীভাবে মুছে ফেলবেন? এর APK ফাইল আর লগও মুছে যাবে।")) return;
+                setDeleting(true); setActionError("");
+                try { await deleteBuild(build); onNavigate("downloads"); }
+                catch (e) { setActionError(e instanceof Error ? e.message : "বিল্ড মোছা যায়নি।"); setDeleting(false); }
+              }}>
+              {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} বিল্ড মুছুন
+            </button>
+          )}
         </div>
       </div>
 
@@ -130,14 +160,14 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
       <div className="card mt-6 overflow-hidden">
         <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3 dark:border-white/10">
           <TerminalSquare size={17} className="text-accent-500" />
-          <h2 className="font-display text-sm font-semibold">Build logs</h2>
-          <span className="ml-auto text-xs text-slate-400">{logs.length} lines · live from the build job</span>
+          <h2 className="font-display text-sm font-semibold">বিল্ড লগ</h2>
+          <span className="ml-auto text-xs text-slate-400">{logs.length}টি লাইন · বিল্ড জব থেকে সরাসরি</span>
         </div>
         <div className="max-h-80 overflow-y-auto bg-navy-950 p-5 font-mono text-xs leading-relaxed text-slate-300 [background-image:radial-gradient(40rem_16rem_at_50%_-10%,rgba(99,102,241,.12),transparent)]">
-          {logs.length === 0 && <p className="text-slate-500">No logs yet. Log lines appear here as the build job reports them.</p>}
+          {logs.length === 0 && <p className="text-slate-500">এখনো কোনো লগ নেই। বিল্ড জব রিপোর্ট করলেই লগের লাইন এখানে আসবে।</p>}
           {logs.map((l) => (
             <p key={l.id} className={l.log_level === "error" ? "text-red-400" : l.log_level === "success" ? "text-emerald-400" : l.log_level === "warn" ? "text-amber-300" : ""}>
-              <span className="text-slate-500">{new Date(l.created_at).toLocaleTimeString("en-GB")} </span>{l.message}
+              <span className="text-slate-500">{new Date(l.created_at).toLocaleTimeString("bn-BD")} </span>{l.message}
             </p>
           ))}
         </div>

@@ -43,6 +43,57 @@ export async function cancelBuild(id: string): Promise<void> {
   if (error) throw error;
 }
 
+/**
+ * Re-run a build: creates a NEW build row for the same project with the same
+ * app settings, then asks the API to dispatch the runner — exactly like a
+ * fresh build from the Builder. The original ZIP is still in storage, so
+ * nothing needs to be uploaded again. Throws with the server's real message
+ * when dispatch fails, so the UI can show why.
+ */
+export async function rerunBuild(old: Build): Promise<string> {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  if (!old.project_id) throw new Error("এই বিল্ডের প্রজেক্ট খুঁজে পাওয়া যায়নি, তাই আবার চালানো যাচ্ছে না।");
+  const token = randomToken();
+  const tokenHash = await sha256Hex(token);
+  const { data, error } = await supabase.from("builds").insert({
+    user_id: old.user_id, project_id: old.project_id, status: "queued", progress: 5,
+    app_name: old.app_name, package_name: old.package_name,
+    version_name: old.version_name, version_code: old.version_code, build_type: old.build_type,
+    report_token_hash: tokenHash,
+  }).select("*").single();
+  if (error || !data) throw new Error(error?.message ?? "নতুন বিল্ড তৈরি করা যায়নি।");
+  const build = data as Build;
+
+  const session = await supabase.auth.getSession();
+  const resp = await fetch("/api/builds/create", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.data.session?.access_token ?? ""}`,
+    },
+    body: JSON.stringify({ build_id: build.id, token, icon_path: null }),
+  });
+  if (!resp.ok) {
+    const j = (await resp.json().catch(() => ({}))) as { error?: string; message?: string };
+    throw new Error(j.error || j.message || `বিল্ড সার্ভার অনুরোধটি ফিরিয়ে দিয়েছে (HTTP ${resp.status})।`);
+  }
+  return build.id;
+}
+
+/**
+ * Delete a build permanently: removes the APK file from storage (best
+ * effort) and deletes the build row — its logs are removed automatically
+ * by the database cascade. RLS ensures users can only delete their own.
+ */
+export async function deleteBuild(build: Build): Promise<void> {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  if (build.apk_file_path) {
+    try { await supabase.storage.from("apks").remove([build.apk_file_path]); } catch { /* file cleanup is best effort */ }
+  }
+  const { error } = await supabase.from("builds").delete().eq("id", build.id);
+  if (error) throw error;
+}
+
 export async function fetchWorkers(): Promise<BuildWorker[]> {
   if (!supabase) return [];
   const { data, error } = await supabase.from("build_workers").select("*").order("worker_name");

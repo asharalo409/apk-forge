@@ -3,6 +3,14 @@ import { AlertTriangle, CheckCircle2, Clock3, Loader2, XCircle } from "lucide-re
 import type { BuildStatus } from "../lib/types";
 import { isSupabaseConfigured } from "../lib/supabase";
 
+const STATUS_LABELS: Record<string, string> = {
+  queued: "অপেক্ষমাণ", uploading: "ZIP আপলোড হচ্ছে", inspecting: "যাচাই হচ্ছে",
+  detecting: "শনাক্ত হচ্ছে", preparing: "প্রস্তুত হচ্ছে", installing: "ইনস্টল হচ্ছে",
+  compiling: "কম্পাইল হচ্ছে", generating: "APK তৈরি হচ্ছে", validating: "APK যাচাই হচ্ছে",
+  storing: "APK আপলোড হচ্ছে", completed: "সম্পন্ন", failed: "ব্যর্থ",
+  cancelled: "বাতিল করা হয়েছে", unsupported: "সমর্থিত নয়",
+};
+
 export function StatusBadge({ status }: { status: BuildStatus }) {
   const styles: Record<string, string> = {
     completed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
@@ -19,7 +27,7 @@ export function StatusBadge({ status }: { status: BuildStatus }) {
   return (
     <span className={`badge ${cls}`}>
       <Icon size={13} className={spinning ? "animate-spin" : ""} />
-      {status}
+      {STATUS_LABELS[status] ?? status}
     </span>
   );
 }
@@ -30,14 +38,14 @@ export function SetupBanner() {
     <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300/80 bg-amber-50/90 p-4 text-sm text-amber-800 shadow-card dark:border-amber-500/25 dark:bg-amber-500/[.07] dark:text-amber-200">
       <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400/20"><AlertTriangle size={17} /></span>
       <div>
-        <p className="font-display font-semibold">Supabase is not configured yet</p>
+        <p className="font-display font-semibold">Supabase এখনো কনফিগার করা হয়নি</p>
         <p className="mt-1 leading-relaxed">
-          This preview is running without a backend, so sign-in, uploads and real builds are disabled.
-          Create a free Supabase project, run <code className="rounded bg-amber-100 px-1 dark:bg-white/10">supabase/migrations/0001_init.sql</code> and then{" "}
-          <code className="rounded bg-amber-100 px-1 dark:bg-white/10">0002_admin_controls.sql</code>,
-          then set <code className="rounded bg-amber-100 px-1 dark:bg-white/10">VITE_SUPABASE_URL</code> and{" "}
-          <code className="rounded bg-amber-100 px-1 dark:bg-white/10">VITE_SUPABASE_ANON_KEY</code> — see the README setup guide.
-          Nothing here is fake: no builds or downloads are shown until they really exist.
+          এই প্রিভিউ ব্যাকএন্ড ছাড়া চলছে, তাই সাইন ইন, আপলোড আর আসল বিল্ড বন্ধ আছে।
+          একটি ফ্রি Supabase প্রজেক্ট তৈরি করুন, <code className="rounded bg-amber-100 px-1 dark:bg-white/10">supabase/migrations/0001_init.sql</code> চালান, তারপর{" "}
+          <code className="rounded bg-amber-100 px-1 dark:bg-white/10">0002_admin_controls.sql</code> চালান,
+          এরপর <code className="rounded bg-amber-100 px-1 dark:bg-white/10">VITE_SUPABASE_URL</code> আর{" "}
+          <code className="rounded bg-amber-100 px-1 dark:bg-white/10">VITE_SUPABASE_ANON_KEY</code> সেট করুন — README-র সেটআপ গাইড দেখুন।
+          এখানে কিছুই ভুয়া নয়: আসল বিল্ড বা ডাউনলোড তৈরি না হলে কিছুই দেখানো হয় না।
         </p>
       </div>
     </div>

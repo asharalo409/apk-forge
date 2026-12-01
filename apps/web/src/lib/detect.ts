@@ -1,0 +1,78 @@
+import type { DetectionResult } from "./types";
+
+/**
+ * Light client-side detection used only for the instant "Project detected"
+ * preview in the Builder. It looks at the ZIP's file list (via JSZip) and
+ * applies the same multi-indicator rules as scripts/detect.mjs. The
+ * authoritative detection runs again inside the build job.
+ */
+export function detectFromFileList(rawFiles: string[]): DetectionResult {
+  const files = rawFiles.filter((f) => !f.endsWith("/")).map((f) => f.replace(/^\.\//, ""));
+  const lower = files.map((f) => f.toLowerCase());
+  const set = new Set(lower);
+
+  const dirs = new Set<string>(["."]);
+  for (const f of files) {
+    const parts = f.split("/");
+    if (parts.length > 1) dirs.add(parts.slice(0, -1).join("/"));
+  }
+  const inDir = (dir: string, name: string) =>
+    dir === "." ? set.has(name) : set.has(`${dir}/${name}`);
+
+  let best: DetectionResult | null = null;
+
+  for (const dir of dirs) {
+    const reasons: string[] = [];
+    const hasSettings = inDir(dir, "settings.gradle") || inDir(dir, "settings.gradle.kts");
+    const hasBuildGradle = inDir(dir, "build.gradle") || inDir(dir, "build.gradle.kts");
+    const manifestPath = dir === "." ? "app/src/main/androidmanifest.xml" : `${dir}/app/src/main/androidmanifest.xml`;
+    const hasManifest = set.has(manifestPath);
+    const hasGradlew = inDir(dir, "gradlew");
+    const hasIndex = inDir(dir, "index.html");
+    const hasPkg = inDir(dir, "package.json");
+    const hasVite = ["vite.config.js", "vite.config.ts", "vite.config.mjs"].some((n) => inDir(dir, n));
+    const hasCapacitor = inDir(dir, "capacitor.config.ts") || inDir(dir, "capacitor.config.json");
+
+    let nativeScore = 0;
+    if (hasSettings) { nativeScore += 30; reasons.push("settings.gradle found"); }
+    if (hasBuildGradle) { nativeScore += 25; reasons.push("build.gradle found"); }
+    if (hasManifest) { nativeScore += 30; reasons.push("AndroidManifest.xml found"); }
+    if (hasGradlew) { nativeScore += 15; reasons.push("Gradle wrapper found"); }
+
+    let webScore = 0;
+    if (hasIndex) { webScore += 30; reasons.push("index.html found"); }
+    if (hasPkg) { webScore += 20; reasons.push("package.json found"); }
+    if (hasVite) { webScore += 20; reasons.push("Vite config found"); }
+    if (hasCapacitor) { webScore += 15; reasons.push("Capacitor config found"); }
+
+    let candidate: DetectionResult | null = null;
+    if (nativeScore >= 55 && nativeScore >= webScore) {
+      candidate = { type: "native-android", framework: "Android (Gradle)", rootDir: dir, confidence: nativeScore, reasons };
+    } else if (webScore >= 30) {
+      // Note: without reading package.json contents we cannot confirm React;
+      // the preview stays honest and the build job makes the final call.
+      const type = hasCapacitor ? "hybrid" : hasVite ? "vite" : hasPkg ? "react" : "static";
+      const framework = hasCapacitor ? "Capacitor hybrid app" : hasVite ? "Vite web app" : hasPkg ? "JavaScript web app (package.json)" : "Static HTML/CSS/JS";
+      candidate = { type, framework, rootDir: dir, confidence: webScore, reasons };
+    }
+    if (candidate && (!best || candidate.confidence > best.confidence)) best = candidate;
+  }
+
+  return best ?? {
+    type: "unknown",
+    framework: "Unknown",
+    rootDir: ".",
+    confidence: 0,
+    reasons: ["No index.html, package.json or Android Gradle project found in this ZIP."],
+  };
+}
+
+const PACKAGE_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+export function isValidPackageName(name: string): boolean {
+  return PACKAGE_RE.test(name) && name.length <= 255;
+}
+
+export function suggestPackageName(appName: string): string {
+  const slug = appName.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 30) || "myapp";
+  return `com.apkforge.${slug}`;
+}

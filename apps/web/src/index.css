@@ -86,3 +86,65 @@ html.dark body {
     @apply flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition duration-200;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   3D / motion design system — animated mesh gradients, a CSS 3D phone,
+   scroll-reveal and shine effects. Transform/opacity only, so it stays
+   smooth on phones; disabled for reduced-motion users.
+--------------------------------------------------------------------------- */
+@keyframes mesh-pan {
+  0% { background-position: 0% 40%, 100% 60%, 50% 100%; }
+  50% { background-position: 30% 60%, 70% 30%, 40% 0%; }
+  100% { background-position: 0% 40%, 100% 60%, 50% 100%; }
+}
+.mesh-bg {
+  background-image:
+    radial-gradient(34rem 20rem at 15% 20%, rgba(59,130,246,.35), transparent 60%),
+    radial-gradient(30rem 18rem at 85% 30%, rgba(139,92,246,.35), transparent 60%),
+    radial-gradient(26rem 16rem at 50% 100%, rgba(16,185,129,.22), transparent 60%);
+  background-size: 160% 160%, 160% 160%, 160% 160%;
+  animation: mesh-pan 16s ease-in-out infinite;
+}
+
+@keyframes phone-sway {
+  0%, 100% { transform: rotateY(-13deg) rotateX(4deg) translateY(0); }
+  50% { transform: rotateY(-5deg) rotateX(1deg) translateY(-12px); }
+}
+.phone-scene { perspective: 1200px; }
+.phone-3d {
+  transform-style: preserve-3d;
+  animation: phone-sway 7s ease-in-out infinite;
+  box-shadow: 2.5rem 3rem 5rem -1.5rem rgba(2,6,23,.55), 0 0 0 1px rgba(255,255,255,.08) inset;
+}
+@keyframes bar-fill {
+  0% { width: 4%; }
+  55% { width: 86%; }
+  100% { width: 86%; }
+}
+.bar-fill { animation: bar-fill 3.2s cubic-bezier(.22,.8,.32,1) .3s both; }
+@keyframes chip-pop {
+  0% { opacity: 0; transform: scale(.6) translateY(10px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.chip-pop { animation: chip-pop .6s cubic-bezier(.22,.9,.3,1.4) both; }
+
+.reveal {
+  opacity: 0;
+  transform: translateY(26px) rotateX(7deg);
+  transform-origin: center top;
+  transition: opacity .8s cubic-bezier(.22,.8,.32,1), transform .8s cubic-bezier(.22,.8,.32,1);
+}
+.reveal-visible { opacity: 1; transform: translateY(0) rotateX(0); }
+
+@keyframes shine-slide { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+.gradient-text-animated {
+  background-size: 220% auto;
+  animation: shine-slide 5s ease-in-out infinite;
+}
+.btn-primary { background-size: 190% auto; }
+.btn-primary:hover { background-position: right center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-bg, .phone-3d, .bar-fill, .chip-pop, .gradient-text-animated { animation: none !important; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}

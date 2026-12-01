@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import {
-  Ban, CheckCircle2, FolderGit2, Gauge, Hammer, Loader2, Rocket, Save, Settings2, XCircle,
+  Ban, CheckCircle2, FolderGit2, Gauge, Hammer, Loader2, Rocket, Save, Settings2, Smartphone, XCircle,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { fetchMyBuilds, fetchMyProjects, fetchMyUsageLimits, updateProfile } from "../lib/data";
 import { formatDate, type Build, type Page, type Project, type UsageLimits } from "../lib/types";
-import { EmptyState, PageHeader, SetupBanner, StatCard, StatusBadge } from "../components/ui";
+import { EmptyState, Reveal, SetupBanner, StatCard, StatusBadge } from "../components/ui";
 import { L } from "../lib/lang";
 
 export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
@@ -50,14 +50,25 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader
-        title={<>{L("স্বাগতম", "Welcome")}{profile?.display_name ? `, ${profile.display_name}` : user?.email ? `, ${user.email}` : isGuest ? L(", অতিথি", ", Guest") : ""}</>}
-        sub={L("আপনার বিল্ড, প্রজেক্ট আর সাম্প্রতিক কার্যকলাপ এক নজরে।", "Your builds, projects and recent activity at a glance.")}
-      >
-        <button className="btn-primary !py-2.5" onClick={() => onNavigate("builder")}>
-          <Hammer size={16} /> {L("নতুন বিল্ড", "New build")}
-        </button>
-      </PageHeader>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-accent-600 to-violet-700 px-6 py-7 text-white shadow-glow-lg sm:px-8">
+        <div className="mesh-bg pointer-events-none absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-16 right-32 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+        <span className="pointer-events-none absolute right-24 top-6 hidden animate-float rounded-2xl bg-white/15 p-3 backdrop-blur sm:block">
+          <Smartphone size={22} />
+        </span>
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight sm:text-3xl">
+              {L("স্বাগতম", "Welcome")}{profile?.display_name ? `, ${profile.display_name}` : user?.email ? `, ${user.email}` : isGuest ? L(", অতিথি", ", Guest") : ""}
+            </h1>
+            <p className="mt-1.5 text-sm text-white/80">{L("আপনার বিল্ড, প্রজেক্ট আর সাম্প্রতিক কার্যকলাপ এক নজরে।", "Your builds, projects and recent activity at a glance.")}</p>
+          </div>
+          <button className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 font-display text-sm font-semibold text-accent-600 shadow-lift transition duration-300 hover:scale-[1.03] hover:bg-slate-50 active:scale-[.98]" onClick={() => onNavigate("builder")}>
+            <Hammer size={16} /> {L("নতুন বিল্ড", "New build")}
+          </button>
+        </div>
+      </div>
       <div className="mt-6"><SetupBanner /></div>
 
       {loading ? (
@@ -65,10 +76,10 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
       ) : (
         <>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label={L("মোট বিল্ড", "Total builds")} value={builds.length} icon={Hammer} sub={L("আপনার সব বিল্ড জব", "All your build jobs")} />
-            <StatCard label={L("সফল বিল্ড", "Successful builds")} value={successful} icon={CheckCircle2} accent="from-emerald-500 to-teal-600" sub={L("আসল, যাচাই করা APK ফাইল", "Real, validated APK files")} />
-            <StatCard label={L("ব্যর্থ বিল্ড", "Failed builds")} value={failed} icon={XCircle} accent="from-red-500 to-rose-600" sub={L("এররের বিবরণ কনসোলে দেখুন", "See the console for error details")} />
-            <StatCard label={L("চলমান", "In progress")} value={running} icon={Rocket} accent="from-amber-500 to-orange-600" sub={L("লাইনে আছে বা এখন বিল্ড হচ্ছে", "Queued or building now")} />
+            <Reveal delay={0}><StatCard label={L("মোট বিল্ড", "Total builds")} value={builds.length} icon={Hammer} sub={L("আপনার সব বিল্ড জব", "All your build jobs")} /></Reveal>
+            <Reveal delay={80}><StatCard label={L("সফল বিল্ড", "Successful builds")} value={successful} icon={CheckCircle2} accent="from-emerald-500 to-teal-600" sub={L("আসল, যাচাই করা APK ফাইল", "Real, validated APK files")} /></Reveal>
+            <Reveal delay={160}><StatCard label={L("ব্যর্থ বিল্ড", "Failed builds")} value={failed} icon={XCircle} accent="from-red-500 to-rose-600" sub={L("এররের বিবরণ কনসোলে দেখুন", "See the console for error details")} /></Reveal>
+            <Reveal delay={240}><StatCard label={L("চলমান", "In progress")} value={running} icon={Rocket} accent="from-amber-500 to-orange-600" sub={L("লাইনে আছে বা এখন বিল্ড হচ্ছে", "Queued or building now")} /></Reveal>
           </div>
 
           <h2 className="mt-10 font-display text-xl font-bold tracking-tight">{L("সাম্প্রতিক প্রজেক্ট", "Recent projects")}</h2>

@@ -97,7 +97,7 @@ if (icon && icon !== "null" && existsSync(icon)) {
     const p = join(resBase, "mipmap-anydpi-v26", f);
     if (existsSync(p)) rmSync(p);
   }
-  console.log("Custom icon applied.");
+  console.log("Custom icon applied (all densities, adaptive override removed).");
 }
 
 // 3) Gradle build.

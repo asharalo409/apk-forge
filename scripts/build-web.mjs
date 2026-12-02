@@ -9,8 +9,8 @@
 //
 // Prints the APK path on the last line as: APK_PATH=<path>
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import process from "node:process";
 
 function arg(name, fallback = undefined) {
@@ -31,12 +31,16 @@ function findApk(dir) {
   return null;
 }
 
-const root = arg("root");
+const rootArg = arg("root");
 const appName = arg("app-name", "My App");
 const appId = arg("app-id", "com.apkforge.app");
 const buildType = arg("build-type", "debug");
 const icon = arg("icon");
-if (!root || !existsSync(root)) { console.error("build-web.mjs: --root is required"); process.exit(2); }
+if (!rootArg || !existsSync(rootArg)) { console.error("build-web.mjs: --root is required"); process.exit(2); }
+// Always work with an absolute project root: later steps run commands from
+// the wrapper folder, and a relative path would resolve against that folder
+// instead of the extracted project (ENOENT on the copy step).
+const root = resolve(rootArg);
 
 // 1) Build the web app if it has a build script; otherwise treat it as static.
 let webDir = root;
@@ -66,10 +70,10 @@ run("npm", ["install", "@capacitor/core", "@capacitor/cli", "@capacitor/android"
 writeFileSync(join(work, "capacitor.config.json"), JSON.stringify({
   appId, appName, webDir: "www", backgroundColor: "#0a1128",
 }, null, 2));
-// Copy the built web output into www/
-run("node", ["-e",
-  `require('fs').cpSync(${JSON.stringify(webDir)}, ${JSON.stringify(join(work, "www"))}, { recursive: true })`,
-], work);
+// Copy the built web output into www/ — in-process, with absolute paths,
+// so the working directory can never change what gets copied.
+console.log(`$ copy ${webDir} -> ${join(work, "www")}`);
+cpSync(webDir, join(work, "www"), { recursive: true });
 run("npx", ["cap", "add", "android"], work);
 run("npx", ["cap", "sync", "android"], work);
 

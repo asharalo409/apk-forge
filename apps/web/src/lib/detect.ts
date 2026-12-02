@@ -18,7 +18,7 @@ export function detectFromFileList(rawFiles: string[]): DetectionResult {
     if (parts.length > 1) dirs.add(parts.slice(0, -1).join("/"));
   }
   const inDir = (dir: string, name: string) =>
-    dir === "." ? set.has(name) : set.has(`${dir}/${name}`);
+    set.has((dir === "." ? name : `${dir}/${name}`).toLowerCase());
 
   let best: DetectionResult | null = null;
 
@@ -27,7 +27,7 @@ export function detectFromFileList(rawFiles: string[]): DetectionResult {
     const hasSettings = inDir(dir, "settings.gradle") || inDir(dir, "settings.gradle.kts");
     const hasBuildGradle = inDir(dir, "build.gradle") || inDir(dir, "build.gradle.kts");
     const manifestPath = dir === "." ? "app/src/main/androidmanifest.xml" : `${dir}/app/src/main/androidmanifest.xml`;
-    const hasManifest = set.has(manifestPath);
+    const hasManifest = set.has(manifestPath.toLowerCase());
     const hasGradlew = inDir(dir, "gradlew");
     const hasIndex = inDir(dir, "index.html");
     const hasPkg = inDir(dir, "package.json");

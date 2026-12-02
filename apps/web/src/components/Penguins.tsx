@@ -76,6 +76,39 @@ export function WanderingPenguins({ busy = false, className = "" }: { busy?: boo
   );
 }
 
+const OVERLAY_CREW = [
+  { scarf: "#7C3AED", size: 58, duration: 46, delay: 0, hop: false },
+  { scarf: "#2563EB", size: 42, duration: 46, delay: -2.4, hop: false }, // walks together with the first
+  { scarf: "#059669", size: 50, duration: 34, delay: -14, hop: true },
+  { scarf: "#DC2626", size: 40, duration: 27, delay: -7, hop: false },
+  { scarf: "#D97706", size: 30, duration: 52, delay: -26, hop: true }, // the little one
+];
+
+/**
+ * The whole crew, always on screen: a fixed strip along the bottom edge of
+ * the viewport where the king penguins wander across the full width, walk
+ * together and hop as they play. Purely decorative — never blocks taps.
+ */
+export function PenguinOverlay() {
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-28 select-none overflow-hidden" aria-hidden="true">
+      {OVERLAY_CREW.map((p, i) => (
+        <span
+          key={i}
+          className="penguin-wander"
+          style={{ animationDuration: `${p.duration}s`, animationDelay: `${p.delay}s` }}
+        >
+          <span className={p.hop ? "penguin-hop" : undefined} style={{ display: "inline-block" }}>
+            <span className="penguin-waddle" style={{ display: "inline-block" }}>
+              <Penguin size={p.size} scarf={p.scarf} />
+            </span>
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** One hard-working penguin with a caption — shown while work runs. */
 export function BusyPenguin({ size = 46, caption }: { size?: number; caption?: string }) {
   return (

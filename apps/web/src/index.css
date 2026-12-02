@@ -235,6 +235,14 @@ html.dark .card { background-image: linear-gradient(180deg, rgba(255,255,255,.06
 }
 .penguin-bob { animation: penguin-bob 1.7s ease-in-out infinite; }
 
+@keyframes penguin-hop {
+  0%, 86%, 100% { transform: translateY(0); }
+  90% { transform: translateY(-16px); }
+  93% { transform: translateY(0); }
+  96% { transform: translateY(-9px); }
+}
+.penguin-hop { animation: penguin-hop 4.5s ease-in-out infinite; }
+
 .flipper-type-l, .flipper-type-r { transform-box: fill-box; transform-origin: 50% 12%; }
 .flipper-type-l { animation: flipper-type .18s ease-in-out infinite; }
 .flipper-type-r { animation: flipper-type .18s ease-in-out -.09s infinite; }
@@ -250,7 +258,7 @@ html.dark .card { background-image: linear-gradient(180deg, rgba(255,255,255,.06
 .penguin-sweat { animation: penguin-sweat 1.1s ease-in infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .penguin-wander, .penguin-waddle, .penguin-busy-waddle, .penguin-bob,
+  .penguin-wander, .penguin-waddle, .penguin-busy-waddle, .penguin-bob, .penguin-hop,
   .flipper-type-l, .flipper-type-r, .penguin-sweat { animation: none !important; }
 }
 

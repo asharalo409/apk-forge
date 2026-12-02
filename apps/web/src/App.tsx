@@ -6,7 +6,6 @@ import {
 import { useAuth } from "./lib/auth";
 import { getLang, setLang, L, type Lang } from "./lib/lang";
 import { fetchMyBuilds } from "./lib/data";
-import { BusyPenguin, PenguinOverlay } from "./components/Penguins";
 import { ThemeToggle } from "./components/ui";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
@@ -195,7 +194,6 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
             <Loader2 size={12} className="animate-spin" /> {stage}
           </span>
         </span>
-        <span className="hidden shrink-0 min-[420px]:block"><BusyPenguin size={34} /></span>
         <span className="font-display text-lg font-bold text-accent-300">{active.progress}%</span>
       </span>
       <span className="block h-1 w-full bg-white/10">
@@ -411,7 +409,6 @@ export default function App() {
         <main className="flex-1">{pageContent}</main>
 
         <LiveBuildBar currentBuildId={null} onOpen={(id) => navigate("console", id)} />
-        <PenguinOverlay />
         <footer className="border-t border-slate-200 bg-white dark:border-white/[.07] dark:bg-navy-925">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-3 sm:px-6">
             <div>
@@ -534,7 +531,6 @@ export default function App() {
 
       <main className="min-w-0 flex-1 animate-fade-in">{pageContent}</main>
       <LiveBuildBar currentBuildId={page === "console" ? buildId : null} onOpen={(id) => navigate("console", id)} />
-      <PenguinOverlay />
     </div>
   );
 }

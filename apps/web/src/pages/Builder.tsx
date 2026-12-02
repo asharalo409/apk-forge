@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
 import {
   AlertTriangle, Ban, CheckCircle2, ChevronDown, CloudUpload, FileArchive,
-  Hammer, ImagePlus, Loader2, ScanSearch, XCircle,
+  Hammer, ImagePlus, KeyRound, Loader2, Plus, ScanSearch, X, XCircle,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase, isSupabaseConfigured, dispatchBuildUrl, supabaseAnonKey } from "../lib/supabase";
-import { BusyPenguin } from "../components/Penguins";
 import { detectFromFileList, isValidPackageName, suggestPackageName } from "../lib/detect";
 import { fetchMyUsageLimits, fetchSystemSettings, randomToken, sha256Hex } from "../lib/data";
 import type { DetectionResult, Page } from "../lib/types";
@@ -32,6 +31,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
   const [versionName, setVersionName] = useState("1.0.0");
   const [versionCode, setVersionCode] = useState(1);
   const [buildType, setBuildType] = useState<"debug" | "release">("debug");
+  const [envVars, setEnvVars] = useState<{ key: string; value: string }[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -93,10 +93,36 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
     if (!supabase || !user) return; // guarded by the UI below
 
     try {
+      // Optional environment keys (e.g. Supabase URL + anon key) are written
+      // into a .env file at the project root inside the ZIP before upload,
+      // so the built app can reach its backend exactly like it does on the
+      // web. No keys are stored anywhere else.
+      let uploadBody: Blob = zipFile;
+      const envEntries = envVars.filter((r) => r.key.trim() && r.value.trim());
+      if (envEntries.length) {
+        const badKey = envEntries.find((r) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(r.key.trim()));
+        if (badKey) throw new Error(L(`চাবির নামটি সঠিক নয়: ${badKey.key}`, `Invalid key name: ${badKey.key}`));
+        setBusy(L("চাবিসহ ZIP তৈরি হচ্ছে...", "Preparing your ZIP with the keys..."));
+        const zip = await JSZip.loadAsync(zipFile);
+        const prefix = detection.rootDir === "." ? "" : `${detection.rootDir}/`;
+        const envPath = `${prefix}.env`;
+        let existing = "";
+        const existingFile = zip.file(envPath);
+        if (existingFile) existing = await existingFile.async("string");
+        const defined = new Set(existing.split(/\r?\n/).map((l) => l.split("=")[0]?.trim()).filter(Boolean));
+        const additions = envEntries
+          .filter((r) => !defined.has(r.key.trim()))
+          .map((r) => `${r.key.trim()}=${r.value.trim()}`);
+        if (additions.length) {
+          zip.file(envPath, (existing && !existing.endsWith("\n") ? existing + "\n" : existing) + additions.join("\n") + "\n");
+          uploadBody = await zip.generateAsync({ type: "blob", mimeType: "application/zip" });
+        }
+      }
+
       setBusy(L("আপনার ZIP নিরাপদে আপলোড হচ্ছে...", "Uploading your ZIP securely..."));
       const projectId = crypto.randomUUID();
       const zipPath = `${user.id}/${projectId}.zip`;
-      const { error: upErr } = await supabase.storage.from("uploads").upload(zipPath, zipFile, { contentType: "application/zip" });
+      const { error: upErr } = await supabase.storage.from("uploads").upload(zipPath, uploadBody, { contentType: "application/zip" });
       if (upErr) throw new Error(`Upload failed: ${upErr.message}`);
 
       let iconPath: string | null = null;
@@ -285,6 +311,36 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
               </div>
               <p className="mt-1 text-xs text-slate-400">{L("Debug যেকোনো জায়গায় ইনস্টল হয়। Release সাইনবিহীন থাকে, যদি না পরে নিজের signing key সেট করেন।", "Debug installs anywhere. Release is unsigned unless you configure your own signing key later.")}</p>
             </div>
+            <div className="sm:col-span-2">
+              <label className="label"><KeyRound size={13} className="mr-1 inline" />{L("এনভায়রনমেন্ট চাবি (ঐচ্ছিক)", "Environment keys (optional)")}</label>
+              <p className="mb-2 text-xs leading-relaxed text-slate-400">
+                {L("আপনার অ্যাপে লগইন বা ডেটার জন্য Supabase-এর মতো সার্ভিস লাগলে তার চাবি এখানে বসান। চাবিগুলো বিল্ডের আগে আপনার ZIP-এর ভেতরে .env ফাইল হিসেবে ঢুকিয়ে দেওয়া হয়, তাই APK-তেও লগইন চলবে। শুধু পাবলিক চাবি (anon key) বসাবেন — service_role গোপন চাবি কখনোই নয়, কারণ APK থেকে যে কেউ তা বের করে ফেলতে পারে।", "If your app needs a backend such as Supabase for login or data, put its keys here. They are written into a .env file inside your ZIP before the build, so login works in the APK too. Only use public keys (the anon key) — never the service_role secret, because anyone can extract keys from an APK.")}
+              </p>
+              <div className="mb-2 flex flex-wrap gap-2">
+                <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => setEnvVars((rows) => [...rows, { key: "VITE_SUPABASE_URL", value: "" }])}>
+                  <Plus size={13} /> Supabase URL
+                </button>
+                <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => setEnvVars((rows) => [...rows, { key: "VITE_SUPABASE_ANON_KEY", value: "" }])}>
+                  <Plus size={13} /> Supabase Anon Key
+                </button>
+              </div>
+              {envVars.map((row, i) => (
+                <div key={i} className="mb-2 flex gap-2">
+                  <input className="input !w-2/5 font-mono text-xs" value={row.key} placeholder="VITE_SUPABASE_URL"
+                    onChange={(e) => setEnvVars((rows) => rows.map((r, j) => (j === i ? { ...r, key: e.target.value } : r)))} />
+                  <input className="input flex-1 font-mono text-xs" value={row.value} placeholder={L("মানটি বসান", "Paste the value")}
+                    onChange={(e) => setEnvVars((rows) => rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))} />
+                  <button type="button" className="btn-ghost !px-2.5" aria-label={L("মুছুন", "Remove")}
+                    onClick={() => setEnvVars((rows) => rows.filter((_, j) => j !== i))}>
+                    <X size={15} />
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-accent-500"
+                onClick={() => setEnvVars((rows) => [...rows, { key: "", value: "" }])}>
+                <Plus size={13} /> {L("আরেকটি চাবি যোগ করুন", "Add another key")}
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -301,10 +357,9 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
         {buildBlock ? L("এখন বিল্ড বন্ধ আছে", "Builds are stopped right now") : canBuildReal ? L("APK বানান", "Build APK") : isSupabaseConfigured ? L("APK বানাতে সাইন ইন করুন", "Sign in to build your APK") : L("APK বানান (ব্যাকএন্ড সেটআপ লাগবে)", "Build APK (backend setup required)")}
       </button>
       {busy && (
-        <div className="mt-5 flex items-end justify-center gap-4">
-          <BusyPenguin size={46} caption={L("পেঙ্গুইন দল ব্যস্ত আছে — কাজ চলছে...", "The penguin crew is busy — working on it...")} />
-          <span className="penguin-busy-waddle hidden pb-0.5 sm:inline-block"><BusyPenguin size={36} /></span>
-        </div>
+        <p className="mt-5 flex items-center justify-center gap-2 text-sm text-accent-500">
+          <Loader2 size={16} className="animate-spin" /> {busy}
+        </p>
       )}
       {detection && detection.type !== "unknown" && (
         <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-emerald-600 dark:text-emerald-400">

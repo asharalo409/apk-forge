@@ -4,7 +4,6 @@ import {
   LogIn, Mail, ShieldCheck, Smartphone, Sparkles, User, UserPlus, UserRound, Zap,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import { Penguin, WanderingPenguins } from "../components/Penguins";
 import { useAuth } from "../lib/auth";
 import type { Page } from "../lib/types";
 import { BackButton, SetupBanner } from "../components/ui";
@@ -113,7 +112,6 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
                 </li>
               ))}
             </ul>
-            <div className="relative z-10 mt-4 hidden lg:block"><WanderingPenguins /></div>
             <div className="mt-9 hidden flex-wrap items-center gap-2 lg:flex">
               {flowSteps().map((f, i) => (
                 <span key={f.label} className="flex items-center gap-2">
@@ -129,7 +127,6 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
         {/* ---------- Form panel ---------- */}
         <div className="relative px-6 py-9 sm:px-10 lg:py-12">
-          <div className="penguin-bob mx-auto w-fit" aria-hidden="true"><Penguin size={58} scarf="#2563EB" /></div>
           <h2 className="mt-2 text-center font-display text-2xl font-bold tracking-tight">
             <span className="gradient-text gradient-text-animated">{mode === "login" ? L("স্বাগতম ফিরে আসায়", "Welcome back") : L("ফ্রি অ্যাকাউন্ট খুলুন", "Create your free account")}</span>
           </h2>

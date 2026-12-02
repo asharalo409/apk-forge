@@ -3,6 +3,7 @@
  * wander around decorative areas, and while a build is running they switch
  * to "busy mode": fast waddling, typing flippers and a little sweat drop.
  */
+import { PENGUIN_PARADE_SRC } from "../assets/paradeData";
 
 export function Penguin({ size = 54, scarf = "#7C3AED", busy = false }: { size?: number; scarf?: string; busy?: boolean }) {
   return (
@@ -87,7 +88,7 @@ export function PenguinOverlay() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[104px] select-none overflow-hidden" aria-hidden="true">
       <video
         className="h-full w-full object-cover [mask-image:linear-gradient(to_top,black_70%,transparent)] [-webkit-mask-image:linear-gradient(to_top,black_70%,transparent)]"
-        src="/penguin-parade.mp4"
+        src={PENGUIN_PARADE_SRC}
         autoPlay
         muted
         loop

@@ -4,7 +4,7 @@
  * to "busy mode": fast waddling, typing flippers and a little sweat drop.
  */
 import { useEffect, useRef } from "react";
-import { PENGUIN_PARADE_SRC } from "../assets/paradeData";
+import { PENGUIN_SLIDE, PENGUIN_STAND, PENGUIN_WALK } from "../assets/penguinSprites";
 
 export function Penguin({ size = 54, scarf = "#7C3AED", busy = false }: { size?: number; scarf?: string; busy?: boolean }) {
   return (
@@ -79,26 +79,26 @@ export function WanderingPenguins({ busy = false, className = "" }: { busy?: boo
 }
 
 const ROAMERS = [
-  { scarf: "#7C3AED", size: 46 },
-  { scarf: "#2563EB", size: 38 },
-  { scarf: "#059669", size: 42 },
-  { scarf: "#D97706", size: 32 }, // the little one
+  { height: 104 },
+  { height: 88 },
+  { height: 96 },
+  { height: 74 }, // the little one
 ];
 
 type Roamer = {
   x: number; y: number; tx: number; ty: number;
   speed: number; pauseUntil: number; mode: "wander" | "gather";
-  hopUntil: number; nextHop: number;
+  hopUntil: number; nextHop: number; facing: 1 | -1; frame: string;
 };
 
 /**
- * Always on screen, on every page:
- * 1) the owner's real king-penguin parade video looping along the bottom
- *    edge, its top fading into the page, and
- * 2) a little crew that roams the WHOLE screen on its own — waddling from
- *    place to place, pausing, hopping as it plays — and whenever the owner
- *    touches or clicks anywhere, the whole crew hurries over and gathers
- *    around that spot. Purely decorative — never blocks taps.
+ * Always on screen, on every page: a crew of photorealistic king penguins
+ * (photo sprites, like the owner's parade video — not cartoons) roaming
+ * the WHOLE screen on their own: walking from place to place, pausing,
+ * hopping as they play. Whenever the owner touches or clicks anywhere,
+ * the whole crew hurries over — belly-sliding when the spot is far, just
+ * like in the video — and gathers around that spot. Purely decorative:
+ * never blocks taps.
  */
 export function PenguinOverlay() {
   const layerRef = useRef<HTMLDivElement>(null);
@@ -110,19 +110,19 @@ export function PenguinOverlay() {
     const nodes = Array.from(layer.querySelectorAll<HTMLElement>("[data-roamer]"));
     const W = () => window.innerWidth;
     const H = () => window.innerHeight;
-    const maxY = (size: number) => Math.max(70, H() - 150 - size * 1.1);
-    const randTarget = (size: number) => ({
-      x: 8 + Math.random() * Math.max(10, W() - size - 16),
-      y: 64 + Math.random() * Math.max(10, maxY(size) - 64),
+    const maxY = (h: number) => Math.max(70, H() - h - 14);
+    const randTarget = (h: number) => ({
+      x: 6 + Math.random() * Math.max(10, W() - h * 0.9 - 12),
+      y: 60 + Math.random() * Math.max(10, maxY(h) - 60),
     });
 
     const crew: Roamer[] = ROAMERS.map((p, i) => {
-      const start = randTarget(p.size);
+      const start = randTarget(p.height);
       return {
         x: start.x, y: start.y, tx: start.x, ty: start.y,
-        speed: 26 + Math.random() * 16,
+        speed: 30 + Math.random() * 18,
         pauseUntil: performance.now() + 600 + i * 500,
-        mode: "wander", hopUntil: 0,
+        mode: "wander", hopUntil: 0, facing: 1, frame: "stand",
         nextHop: performance.now() + 2500 + Math.random() * 5000,
       };
     });
@@ -131,11 +131,11 @@ export function PenguinOverlay() {
     const onTap = (e: PointerEvent) => {
       gatherUntil = performance.now() + 4200;
       crew.forEach((r, i) => {
-        const size = ROAMERS[i].size;
+        const h = ROAMERS[i].height;
         const angle = (i / crew.length) * Math.PI * 2 + 0.5;
-        const radius = 30 + (i % 2) * 18;
-        r.tx = Math.min(Math.max(8, e.clientX + Math.cos(angle) * radius - size / 2), W() - size - 8);
-        r.ty = Math.min(Math.max(56, e.clientY + Math.sin(angle) * radius - size * 0.55), maxY(size));
+        const radius = 40 + (i % 2) * 22;
+        r.tx = Math.min(Math.max(6, e.clientX + Math.cos(angle) * radius - h * 0.3), W() - h * 0.9 - 6);
+        r.ty = Math.min(Math.max(52, e.clientY + Math.sin(angle) * radius - h * 0.5), maxY(h));
         r.mode = "gather";
         r.pauseUntil = 0;
       });
@@ -150,24 +150,29 @@ export function PenguinOverlay() {
       crew.forEach((r, i) => {
         const node = nodes[i];
         if (!node) return;
-        const size = ROAMERS[i].size;
-        const inner = node.firstElementChild as HTMLElement | null;
+        const h = ROAMERS[i].height;
+        const img = node.querySelector("img") as HTMLImageElement | null;
+        const wrap = node.firstElementChild as HTMLElement | null;
         if (r.mode === "gather" && now > gatherUntil) {
           r.mode = "wander";
           r.pauseUntil = now + 400 + Math.random() * 800;
         }
         let moving = false;
+        let dist = 0;
         if (now >= r.pauseUntil) {
           const dx = r.tx - r.x;
           const dy = r.ty - r.y;
-          const dist = Math.hypot(dx, dy);
-          const speed = r.mode === "gather" ? 120 : r.speed;
-          if (dist < 3) {
+          dist = Math.hypot(dx, dy);
+          if (dx < -2) r.facing = -1;
+          else if (dx > 2) r.facing = 1;
+          const sliding = r.mode === "gather" && dist > 150;
+          const speed = r.mode === "gather" ? (sliding ? 210 : 120) : r.speed;
+          if (dist < 4) {
             if (r.mode === "gather") {
               r.pauseUntil = now + 300;
               if (now > r.nextHop) { r.hopUntil = now + 480; r.nextHop = now + 3000 + Math.random() * 4000; }
             } else {
-              const t = randTarget(size);
+              const t = randTarget(h);
               r.tx = t.x; r.ty = t.y;
               r.pauseUntil = now + 900 + Math.random() * 2400;
               if (Math.random() < 0.35) r.hopUntil = now + 480;
@@ -179,13 +184,27 @@ export function PenguinOverlay() {
             moving = true;
           }
         }
-        const tilt = moving ? Math.max(-8, Math.min(8, (r.tx - r.x) * 0.06)) : 0;
-        node.style.transform = `translate(${r.x}px, ${r.y}px) rotate(${tilt}deg)`;
-        if (inner) {
-          const cls = now < r.hopUntil ? "penguin-hop" : moving ? "penguin-waddle" : "";
-          if (inner.dataset.state !== cls) {
-            inner.dataset.state = cls;
-            inner.className = cls ? `${cls} block` : "block";
+        node.style.transform = `translate(${r.x}px, ${r.y}px)`;
+        // Photo-sprite frame: belly-slide when hurrying from far away,
+        // walk/stand steps alternating while walking, stand when resting.
+        const sliding = moving && r.mode === "gather" && dist > 150;
+        const frame = sliding
+          ? "slide"
+          : moving
+            ? Math.floor(now / 170 + i) % 2 === 0 ? "walk" : "stand"
+            : "stand";
+        if (img && frame !== r.frame) {
+          r.frame = frame;
+          img.src = frame === "slide" ? PENGUIN_SLIDE : frame === "walk" ? PENGUIN_WALK : PENGUIN_STAND;
+          img.style.height = frame === "slide" ? `${Math.round(h * 0.44)}px` : `${h}px`;
+        }
+        if (wrap) {
+          const cls = now < r.hopUntil ? "penguin-hop" : "";
+          const key = `${cls}|${r.facing}`;
+          if (wrap.dataset.state !== key) {
+            wrap.dataset.state = key;
+            wrap.className = cls ? `${cls} block` : "block";
+            wrap.style.transform = `scaleX(${r.facing})`;
           }
         }
       });
@@ -199,27 +218,20 @@ export function PenguinOverlay() {
   }, []);
 
   return (
-    <>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[104px] select-none overflow-hidden" aria-hidden="true">
-        <video
-          className="h-full w-full object-cover [mask-image:linear-gradient(to_top,black_70%,transparent)] [-webkit-mask-image:linear-gradient(to_top,black_70%,transparent)]"
-          src={PENGUIN_PARADE_SRC}
-          autoPlay
-          muted
-          loop
-          playsInline
-        />
-      </div>
-      <div ref={layerRef} className="pointer-events-none fixed inset-0 z-30 select-none" aria-hidden="true">
-        {ROAMERS.map((p, i) => (
-          <span key={i} data-roamer={i} className="absolute left-0 top-0 will-change-transform">
-            <span className="block">
-              <Penguin size={p.size} scarf={p.scarf} />
-            </span>
+    <div ref={layerRef} className="pointer-events-none fixed inset-0 z-30 select-none" aria-hidden="true">
+      {ROAMERS.map((p, i) => (
+        <span key={i} data-roamer={i} className="absolute left-0 top-0 will-change-transform">
+          <span className="block">
+            <img
+              src={PENGUIN_STAND}
+              alt=""
+              draggable={false}
+              style={{ height: `${p.height}px`, width: "auto", filter: "drop-shadow(0 6px 8px rgba(2,6,23,.35))" }}
+            />
           </span>
-        ))}
-      </div>
-    </>
+        </span>
+      ))}
+    </div>
   );
 }
 

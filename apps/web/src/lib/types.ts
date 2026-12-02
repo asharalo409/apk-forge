@@ -1,4 +1,4 @@
-export type Page = "home" | "builder" | "console" | "downloads" | "dashboard" | "docs" | "tools" | "admin" | "auth";
+export type Page = "home" | "builder" | "console" | "downloads" | "gallery" | "dashboard" | "docs" | "tools" | "admin" | "auth";
 
 export type ProjectType = "static" | "react" | "vite" | "native-android" | "hybrid" | "unknown";
 
@@ -39,12 +39,18 @@ export interface Build {
   version_code: number;
   build_type: "debug" | "release";
   apk_file_path: string | null;
+  is_public: boolean;
   apk_size: number | null;
   checksum: string | null;
   error_message: string | null;
   worker_name: string | null;
   created_at: string;
   completed_at: string | null;
+}
+
+/** A public build as shown in the gallery, with its builder's display name. */
+export interface PublicBuild extends Build {
+  builder_name: string;
 }
 
 export interface BuildLog {

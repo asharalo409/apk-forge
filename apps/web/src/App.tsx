@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  BookOpen, Download, Hammer, Home as HomeIcon, LayoutDashboard, Loader2, LogOut,
+  BookOpen, Download, Globe, Hammer, Home as HomeIcon, LayoutDashboard, Loader2, LogOut,
   Menu, ShieldCheck, Smartphone, UserRound, Wrench, X,
 } from "lucide-react";
 import { useAuth } from "./lib/auth";
@@ -14,6 +14,7 @@ import Home from "./pages/Home";
 import Builder from "./pages/Builder";
 import ConsolePage from "./pages/Console";
 import Downloads from "./pages/Downloads";
+import Gallery from "./pages/Gallery";
 import Dashboard from "./pages/Dashboard";
 import Docs from "./pages/Docs";
 import Admin from "./pages/Admin";
@@ -24,6 +25,7 @@ const MARKETING_NAV: { key: Page; bn: string; en: string }[] = [
   { key: "home", bn: "হোম", en: "Home" },
   { key: "builder", bn: "বিল্ডার", en: "Builder" },
   { key: "downloads", bn: "ডাউনলোড", en: "Downloads" },
+  { key: "gallery", bn: "গ্যালারি", en: "Gallery" },
   { key: "dashboard", bn: "ড্যাশবোর্ড", en: "Dashboard" },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs" },
   { key: "tools", bn: "টুলস", en: "Tools" },
@@ -33,6 +35,7 @@ const APP_NAV: { key: Page; bn: string; en: string; icon: typeof HomeIcon }[] = 
   { key: "dashboard", bn: "ড্যাশবোর্ড", en: "Dashboard", icon: LayoutDashboard },
   { key: "builder", bn: "বিল্ডার", en: "Builder", icon: Hammer },
   { key: "downloads", bn: "ডাউনলোড", en: "Downloads", icon: Download },
+  { key: "gallery", bn: "গ্যালারি", en: "Gallery", icon: Globe },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs", icon: BookOpen },
   { key: "tools", bn: "টুলস", en: "Tools", icon: Wrench },
 ];
@@ -43,6 +46,7 @@ const MARKETING_DRAWER_NAV: { key: Page; bn: string; en: string; icon: typeof Ho
   { key: "dashboard", bn: "ড্যাশবোর্ড", en: "Dashboard", icon: LayoutDashboard },
   { key: "builder", bn: "বিল্ডার", en: "Builder", icon: Hammer },
   { key: "downloads", bn: "ডাউনলোড", en: "Downloads", icon: Download },
+  { key: "gallery", bn: "গ্যালারি", en: "Gallery", icon: Globe },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs", icon: BookOpen },
   { key: "tools", bn: "টুলস", en: "Tools", icon: Wrench },
 ];
@@ -357,6 +361,7 @@ export default function App() {
       {page === "builder" && <Builder onNavigate={navigate} />}
       {page === "console" && <ConsolePage buildId={buildId} onNavigate={navigate} />}
       {page === "downloads" && <Downloads onNavigate={navigate} />}
+      {page === "gallery" && <Gallery />}
       {page === "dashboard" && <Dashboard onNavigate={navigate} />}
       {page === "docs" && <Docs />}
       {page === "tools" && <Tools />}

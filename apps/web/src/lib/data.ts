@@ -1,6 +1,6 @@
 import { supabase, dispatchBuildUrl, supabaseAnonKey } from "./supabase";
 import { L } from "./lang";
-import type { Build, BuildLog, BuildWorker, Profile, Project, UsageLimits } from "./types";
+import type { Build, BuildLog, BuildWorker, Profile, Project, PublicBuild, UsageLimits } from "./types";
 
 /**
  * Data access layer. Every function talks to the real Supabase backend and
@@ -10,7 +10,12 @@ import type { Build, BuildLog, BuildWorker, Profile, Project, UsageLimits } from
 
 export async function fetchMyBuilds(): Promise<Build[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase.from("builds").select("*").order("created_at", { ascending: false }).limit(100);
+  // Filter to the signed-in user's own builds explicitly: RLS also returns
+  // other users' PUBLIC builds, and those belong in the gallery, not here.
+  const { data: userData } = await supabase.auth.getUser();
+  const uid = userData.user?.id;
+  if (!uid) return [];
+  const { data, error } = await supabase.from("builds").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
   return (data as Build[]) ?? [];
 }
@@ -171,7 +176,38 @@ export async function updateSystemSetting(key: string, value: string): Promise<v
   if (error) throw error;
 }
 
-/** Creates a short-lived signed download URL for a finished APK (owner only, via RLS). */
+/**
+ * Public gallery: completed builds their owners chose to share. RLS only
+ * returns public rows to other users (admins and owners also see their own),
+ * so this filters to is_public rows with a real APK and attaches the
+ * builder's display name from their profile.
+ */
+export async function fetchPublicBuilds(): Promise<PublicBuild[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("builds")
+    .select("*, profiles(display_name, email)")
+    .eq("is_public", true)
+    .eq("status", "completed")
+    .not("apk_file_path", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) return [];
+  return (data ?? []).map((row) => {
+    const r = row as Build & { profiles?: { display_name: string | null; email: string | null } | null };
+    const builder_name = r.profiles?.display_name || r.profiles?.email || L("একজন ব্যবহারকারী", "A user");
+    return { ...r, builder_name } as PublicBuild;
+  });
+}
+
+/** Owner (or admin) flips a build between private and public. */
+export async function setBuildPublic(id: string, value: boolean): Promise<void> {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const { error } = await supabase.from("builds").update({ is_public: value }).eq("id", id);
+  if (error) throw error;
+}
+
+/** Creates a short-lived signed download URL for a finished APK (owner, admin, or anyone for a public build — via RLS). */
 export async function getApkDownloadUrl(apkPath: string): Promise<string | null> {
   if (!supabase) return null;
   const { data, error } = await supabase.storage.from("apks").createSignedUrl(apkPath, 600);

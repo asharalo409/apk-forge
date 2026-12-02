@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { CheckCircle2, Download, FileDown, Loader2, RotateCcw, Smartphone, Trash2 } from "lucide-react";
-import { deleteBuild, fetchMyBuilds, getApkDownloadUrl, rerunBuild } from "../lib/data";
+import { CheckCircle2, Download, FileDown, Globe, Loader2, Lock, RotateCcw, Smartphone, Trash2 } from "lucide-react";
+import { deleteBuild, fetchMyBuilds, getApkDownloadUrl, rerunBuild, setBuildPublic } from "../lib/data";
 import { formatBytes, formatDate, isTerminal, type Build, type Page } from "../lib/types";
-import { EmptyState, PageHeader, SetupBanner, StatusBadge } from "../components/ui";
+import { EmptyState, PageHeader, SetupBanner, StatusBadge, Toggle } from "../components/ui";
 import { L } from "../lib/lang";
 
 export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
@@ -37,6 +37,17 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
     try { await deleteBuild(b); setBuilds((prev) => prev.filter((x) => x.id !== b.id)); }
     catch (e) { setActionMsg(e instanceof Error ? e.message : L("বিল্ড মোছা যায়নি।", "Could not delete the build.")); }
     finally { setBusyId(""); }
+  }
+
+  async function togglePublic(b: Build, next: boolean) {
+    setBusyId(b.id); setActionMsg("");
+    // Optimistic flip; rolled back if the database refuses.
+    setBuilds((prev) => prev.map((x) => (x.id === b.id ? { ...x, is_public: next } : x)));
+    try { await setBuildPublic(b.id, next); }
+    catch (e) {
+      setBuilds((prev) => prev.map((x) => (x.id === b.id ? { ...x, is_public: !next } : x)));
+      setActionMsg(e instanceof Error ? e.message : L("পাবলিক সেটিং বদলানো যায়নি।", "Could not change the public setting."));
+    } finally { setBusyId(""); }
   }
 
   async function showQr(build: Build) {
@@ -80,6 +91,17 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
               </div>
               {b.error_message && (b.status === "failed" || b.status === "unsupported") && (
                 <p className="mt-3 rounded-lg bg-red-500/10 p-2.5 text-xs text-red-600 dark:text-red-300">{b.error_message}</p>
+              )}
+              {b.status === "completed" && b.apk_file_path && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-500/5 px-3.5 py-2.5">
+                  <span className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    {b.is_public ? <Globe size={14} className="text-emerald-500" /> : <Lock size={14} className="text-slate-400" />}
+                    {b.is_public
+                      ? L("পাবলিক — সবাই গ্যালারিতে দেখতে ও ডাউনলোড করতে পারবে", "Public — everyone can see and download it in the gallery")
+                      : L("প্রাইভেট — শুধু আপনিই দেখতে পারবেন", "Private — only you can see it")}
+                  </span>
+                  <Toggle checked={b.is_public} disabled={busyId === b.id} label={L("পাবলিক", "Public")} onChange={(next) => void togglePublic(b, next)} />
+                </div>
               )}
               <div className="mt-4 flex flex-wrap gap-2">
                 <button className="btn-primary !px-4 !py-2 text-xs" disabled={!b.apk_file_path || busyId === b.id} onClick={() => void download(b)}>

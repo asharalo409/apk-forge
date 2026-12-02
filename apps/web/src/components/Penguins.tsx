@@ -4,7 +4,7 @@
  * to "busy mode": fast waddling, typing flippers and a little sweat drop.
  */
 import { useEffect, useRef } from "react";
-import { PENGUIN_SLIDE, PENGUIN_STAND, PENGUIN_WALK } from "../assets/penguinSprites";
+import { PENGUIN_SLIDE, PENGUIN_STAND, PENGUIN_WALK, PENGUIN_WALKB } from "../assets/penguinSprites";
 
 export function Penguin({ size = 54, scarf = "#7C3AED", busy = false }: { size?: number; scarf?: string; busy?: boolean }) {
   return (
@@ -79,11 +79,14 @@ export function WanderingPenguins({ busy = false, className = "" }: { busy?: boo
 }
 
 const ROAMERS = [
-  { height: 104 },
-  { height: 88 },
-  { height: 96 },
-  { height: 74 }, // the little one
+  { height: 92 },
+  { height: 78 },
+  { height: 84 },
+  { height: 66 }, // the little one
 ];
+
+// One full step: stride, pass through standing, opposite stride, stand.
+const WALK_CYCLE = ["walk", "stand", "walkb", "stand"];
 
 type Roamer = {
   x: number; y: number; tx: number; ty: number;
@@ -133,9 +136,9 @@ export function PenguinOverlay() {
       crew.forEach((r, i) => {
         const h = ROAMERS[i].height;
         const angle = (i / crew.length) * Math.PI * 2 + 0.5;
-        const radius = 40 + (i % 2) * 22;
+        const radius = 52 + (i % 2) * 26;
         r.tx = Math.min(Math.max(6, e.clientX + Math.cos(angle) * radius - h * 0.3), W() - h * 0.9 - 6);
-        r.ty = Math.min(Math.max(52, e.clientY + Math.sin(angle) * radius - h * 0.5), maxY(h));
+        r.ty = Math.min(Math.max(52, e.clientY + Math.sin(angle) * radius - h * 0.5 + (i - 1.5) * 12), maxY(h));
         r.mode = "gather";
         r.pauseUntil = 0;
       });
@@ -184,18 +187,23 @@ export function PenguinOverlay() {
             moving = true;
           }
         }
-        node.style.transform = `translate(${r.x}px, ${r.y}px)`;
-        // Photo-sprite frame: belly-slide when hurrying from far away,
-        // walk/stand steps alternating while walking, stand when resting.
+        // A soft bob while walking, so the steps feel like real waddling.
+        const bob = moving && !(r.mode === "gather" && dist > 150) ? Math.abs(Math.sin(now / 110 + i * 1.7)) * 2.2 : 0;
+        node.style.transform = `translate(${r.x}px, ${r.y - bob}px)`;
+        // Photo-sprite frame: belly-slide when hurrying from far away, a
+        // full two-step walk cycle while walking, stand when resting.
         const sliding = moving && r.mode === "gather" && dist > 150;
         const frame = sliding
           ? "slide"
           : moving
-            ? Math.floor(now / 170 + i) % 2 === 0 ? "walk" : "stand"
+            ? WALK_CYCLE[Math.floor(now / 150 + i) % WALK_CYCLE.length]
             : "stand";
         if (img && frame !== r.frame) {
           r.frame = frame;
-          img.src = frame === "slide" ? PENGUIN_SLIDE : frame === "walk" ? PENGUIN_WALK : PENGUIN_STAND;
+          img.src = frame === "slide" ? PENGUIN_SLIDE
+            : frame === "walk" ? PENGUIN_WALK
+            : frame === "walkb" ? PENGUIN_WALKB
+            : PENGUIN_STAND;
           img.style.height = frame === "slide" ? `${Math.round(h * 0.44)}px` : `${h}px`;
         }
         if (wrap) {
@@ -226,7 +234,7 @@ export function PenguinOverlay() {
               src={PENGUIN_STAND}
               alt=""
               draggable={false}
-              style={{ height: `${p.height}px`, width: "auto", filter: "drop-shadow(0 6px 8px rgba(2,6,23,.35))" }}
+              style={{ height: `${p.height}px`, width: "auto", filter: "drop-shadow(0 10px 10px rgba(2,6,23,.28))" }}
             />
           </span>
         </span>

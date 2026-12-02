@@ -9,7 +9,7 @@
 //
 // Prints the APK path on the last line as: APK_PATH=<path>
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import process from "node:process";
 
@@ -81,10 +81,22 @@ run("npx", ["cap", "add", "android"], work);
 run("npx", ["cap", "sync", "android"], work);
 
 if (icon && icon !== "null" && existsSync(icon)) {
-  const resDir = join(work, "android/app/src/main/res/mipmap-xxxhdpi");
-  mkdirSync(resDir, { recursive: true });
-  copyFileSync(icon, join(resDir, "ic_launcher.png"));
-  copyFileSync(icon, join(resDir, "ic_launcher_round.png"));
+  // Apply the custom icon at every density. Capacitor's template also ships
+  // adaptive-icon XMLs (mipmap-anydpi-v26) that override ic_launcher.png on
+  // Android 8+ — with those in place the phone keeps showing the default
+  // Capacitor logo no matter what PNG is copied in, so they are removed and
+  // the system falls back to these PNGs on every Android version.
+  const resBase = join(work, "android/app/src/main/res");
+  for (const density of ["mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]) {
+    const dir = join(resBase, density);
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(icon, join(dir, "ic_launcher.png"));
+    copyFileSync(icon, join(dir, "ic_launcher_round.png"));
+  }
+  for (const f of ["ic_launcher.xml", "ic_launcher_round.xml"]) {
+    const p = join(resBase, "mipmap-anydpi-v26", f);
+    if (existsSync(p)) rmSync(p);
+  }
   console.log("Custom icon applied.");
 }
 

@@ -66,7 +66,10 @@ if (!existsSync(join(webDir, "index.html"))) {
 const work = join(process.cwd(), "apk-forge-work");
 mkdirSync(work, { recursive: true });
 run("npm", ["init", "-y"], work);
-run("npm", ["install", "@capacitor/core", "@capacitor/cli", "@capacitor/android"], work);
+// Capacitor is pinned to v6 on purpose: v7+ projects declare Java 21 as the
+// source level, but the build runner uses JDK 17, so Gradle dies with
+// "invalid source release: 21". Capacitor 6 targets JDK 17.
+run("npm", ["install", "@capacitor/core@6", "@capacitor/cli@6", "@capacitor/android@6"], work);
 writeFileSync(join(work, "capacitor.config.json"), JSON.stringify({
   appId, appName, webDir: "www", backgroundColor: "#0a1128",
 }, null, 2));

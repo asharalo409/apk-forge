@@ -3,6 +3,7 @@
  * wander around decorative areas, and while a build is running they switch
  * to "busy mode": fast waddling, typing flippers and a little sweat drop.
  */
+import { useEffect, useRef } from "react";
 import { PENGUIN_PARADE_SRC } from "../assets/paradeData";
 
 export function Penguin({ size = 54, scarf = "#7C3AED", busy = false }: { size?: number; scarf?: string; busy?: boolean }) {
@@ -77,24 +78,148 @@ export function WanderingPenguins({ busy = false, className = "" }: { busy?: boo
   );
 }
 
+const ROAMERS = [
+  { scarf: "#7C3AED", size: 46 },
+  { scarf: "#2563EB", size: 38 },
+  { scarf: "#059669", size: 42 },
+  { scarf: "#D97706", size: 32 }, // the little one
+];
+
+type Roamer = {
+  x: number; y: number; tx: number; ty: number;
+  speed: number; pauseUntil: number; mode: "wander" | "gather";
+  hopUntil: number; nextHop: number;
+};
+
 /**
- * The real king-penguin parade, always on screen: the owner's own video of
- * king penguins walking together, looping in a fixed strip along the bottom
- * edge of every page. The top edge fades into the page so the parade melts
- * into the site's own background. Purely decorative — never blocks taps.
+ * Always on screen, on every page:
+ * 1) the owner's real king-penguin parade video looping along the bottom
+ *    edge, its top fading into the page, and
+ * 2) a little crew that roams the WHOLE screen on its own — waddling from
+ *    place to place, pausing, hopping as it plays — and whenever the owner
+ *    touches or clicks anywhere, the whole crew hurries over and gathers
+ *    around that spot. Purely decorative — never blocks taps.
  */
 export function PenguinOverlay() {
+  const layerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!layer) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const nodes = Array.from(layer.querySelectorAll<HTMLElement>("[data-roamer]"));
+    const W = () => window.innerWidth;
+    const H = () => window.innerHeight;
+    const maxY = (size: number) => Math.max(70, H() - 150 - size * 1.1);
+    const randTarget = (size: number) => ({
+      x: 8 + Math.random() * Math.max(10, W() - size - 16),
+      y: 64 + Math.random() * Math.max(10, maxY(size) - 64),
+    });
+
+    const crew: Roamer[] = ROAMERS.map((p, i) => {
+      const start = randTarget(p.size);
+      return {
+        x: start.x, y: start.y, tx: start.x, ty: start.y,
+        speed: 26 + Math.random() * 16,
+        pauseUntil: performance.now() + 600 + i * 500,
+        mode: "wander", hopUntil: 0,
+        nextHop: performance.now() + 2500 + Math.random() * 5000,
+      };
+    });
+    let gatherUntil = 0;
+
+    const onTap = (e: PointerEvent) => {
+      gatherUntil = performance.now() + 4200;
+      crew.forEach((r, i) => {
+        const size = ROAMERS[i].size;
+        const angle = (i / crew.length) * Math.PI * 2 + 0.5;
+        const radius = 30 + (i % 2) * 18;
+        r.tx = Math.min(Math.max(8, e.clientX + Math.cos(angle) * radius - size / 2), W() - size - 8);
+        r.ty = Math.min(Math.max(56, e.clientY + Math.sin(angle) * radius - size * 0.55), maxY(size));
+        r.mode = "gather";
+        r.pauseUntil = 0;
+      });
+    };
+    window.addEventListener("pointerdown", onTap);
+
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      crew.forEach((r, i) => {
+        const node = nodes[i];
+        if (!node) return;
+        const size = ROAMERS[i].size;
+        const inner = node.firstElementChild as HTMLElement | null;
+        if (r.mode === "gather" && now > gatherUntil) {
+          r.mode = "wander";
+          r.pauseUntil = now + 400 + Math.random() * 800;
+        }
+        let moving = false;
+        if (now >= r.pauseUntil) {
+          const dx = r.tx - r.x;
+          const dy = r.ty - r.y;
+          const dist = Math.hypot(dx, dy);
+          const speed = r.mode === "gather" ? 120 : r.speed;
+          if (dist < 3) {
+            if (r.mode === "gather") {
+              r.pauseUntil = now + 300;
+              if (now > r.nextHop) { r.hopUntil = now + 480; r.nextHop = now + 3000 + Math.random() * 4000; }
+            } else {
+              const t = randTarget(size);
+              r.tx = t.x; r.ty = t.y;
+              r.pauseUntil = now + 900 + Math.random() * 2400;
+              if (Math.random() < 0.35) r.hopUntil = now + 480;
+            }
+          } else {
+            const step = Math.min(dist, speed * dt);
+            r.x += (dx / dist) * step;
+            r.y += (dy / dist) * step;
+            moving = true;
+          }
+        }
+        const tilt = moving ? Math.max(-8, Math.min(8, (r.tx - r.x) * 0.06)) : 0;
+        node.style.transform = `translate(${r.x}px, ${r.y}px) rotate(${tilt}deg)`;
+        if (inner) {
+          const cls = now < r.hopUntil ? "penguin-hop" : moving ? "penguin-waddle" : "";
+          if (inner.dataset.state !== cls) {
+            inner.dataset.state = cls;
+            inner.className = cls ? `${cls} block` : "block";
+          }
+        }
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointerdown", onTap);
+    };
+  }, []);
+
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[104px] select-none overflow-hidden" aria-hidden="true">
-      <video
-        className="h-full w-full object-cover [mask-image:linear-gradient(to_top,black_70%,transparent)] [-webkit-mask-image:linear-gradient(to_top,black_70%,transparent)]"
-        src={PENGUIN_PARADE_SRC}
-        autoPlay
-        muted
-        loop
-        playsInline
-      />
-    </div>
+    <>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[104px] select-none overflow-hidden" aria-hidden="true">
+        <video
+          className="h-full w-full object-cover [mask-image:linear-gradient(to_top,black_70%,transparent)] [-webkit-mask-image:linear-gradient(to_top,black_70%,transparent)]"
+          src={PENGUIN_PARADE_SRC}
+          autoPlay
+          muted
+          loop
+          playsInline
+        />
+      </div>
+      <div ref={layerRef} className="pointer-events-none fixed inset-0 z-30 select-none" aria-hidden="true">
+        {ROAMERS.map((p, i) => (
+          <span key={i} data-roamer={i} className="absolute left-0 top-0 will-change-transform">
+            <span className="block">
+              <Penguin size={p.size} scarf={p.scarf} />
+            </span>
+          </span>
+        ))}
+      </div>
+    </>
   );
 }
 

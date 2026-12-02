@@ -7,6 +7,13 @@
 export function Penguin({ size = 54, scarf = "#7C3AED", busy = false }: { size?: number; scarf?: string; busy?: boolean }) {
   return (
     <svg width={size} height={size * 1.1} viewBox="0 0 100 110" fill="none" aria-hidden="true" className="drop-shadow-sm">
+      <defs>
+        <linearGradient id="kingGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#F97316" />
+          <stop offset="55%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#FDE68A" />
+        </linearGradient>
+      </defs>
       {/* feet */}
       <ellipse cx="36" cy="103" rx="11" ry="4.5" fill="#F59E0B" />
       <ellipse cx="64" cy="103" rx="11" ry="4.5" fill="#F59E0B" />
@@ -17,8 +24,14 @@ export function Penguin({ size = 54, scarf = "#7C3AED", busy = false }: { size?:
         className={busy ? "flipper-type-r" : undefined} />
       {/* body */}
       <ellipse cx="50" cy="58" rx="35" ry="46" fill="#1E293B" />
+      {/* king-penguin golden neck patches, sweeping from the cheeks down
+          both sides of the chest like the real bird */}
+      <path d="M30 25 C21 40 21 59 29 77 C25 59 25 41 30 25 Z" fill="url(#kingGold)" />
+      <path d="M70 25 C79 40 79 59 71 77 C75 59 75 41 70 25 Z" fill="url(#kingGold)" />
       {/* belly */}
       <ellipse cx="50" cy="68" rx="22.5" ry="32" fill="#F8FAFC" />
+      {/* soft golden glow at the top of the chest */}
+      <ellipse cx="50" cy="43" rx="12" ry="6" fill="#FBBF24" opacity="0.45" />
       {/* eyes */}
       <circle cx="39" cy="33" r="7" fill="#fff" />
       <circle cx="61" cy="33" r="7" fill="#fff" />

@@ -277,6 +277,16 @@ export async function sendSupportMessage(input: {
   }).catch(() => undefined);
 }
 
+/** One public build by id, read through the public_builds view — used by
+ *  the Preview page when the build belongs to someone else (the builds
+ *  table itself stays closed to non-owners). */
+export async function fetchPublicBuildById(id: string): Promise<PublicBuild | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("public_builds").select("*").eq("id", id).single();
+  if (error) return null;
+  return data as PublicBuild;
+}
+
 /** Admin: all support messages, newest first (RLS: admins only). */
 export async function fetchSupportMessages(): Promise<SupportMessage[]> {
   if (!supabase) return [];

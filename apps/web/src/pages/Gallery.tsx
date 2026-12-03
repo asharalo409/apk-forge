@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, Crown, Download, Globe, Loader2, Lock, Smartphone, Star, Trash2 } from "lucide-react";
+import { ChevronDown, Crown, Download, Globe, Loader2, Lock, MonitorSmartphone, Smartphone, Star, Trash2 } from "lucide-react";
 import { deleteMyReview, fetchPublicBuilds, fetchReviews, getApkDownloadUrl, upsertReview } from "../lib/data";
 import { formatBytes, formatDate, type BuildReview, type Page, type PublicBuild } from "../lib/types";
 import { EmptyState, PageHeader, SetupBanner } from "../components/ui";
@@ -131,7 +131,7 @@ function ReviewBox({ build, reviews, signedIn, userId, onNavigate, onChanged }: 
   );
 }
 
-export default function Gallery({ signedIn, userId, onNavigate }: { signedIn: boolean; userId: string | null; onNavigate: (p: Page) => void }) {
+export default function Gallery({ signedIn, userId, onNavigate }: { signedIn: boolean; userId: string | null; onNavigate: (p: Page, id?: string) => void }) {
   const [builds, setBuilds] = useState<PublicBuild[]>([]);
   const [reviews, setReviews] = useState<BuildReview[]>([]);
   const [loading, setLoading] = useState(true);
@@ -244,6 +244,15 @@ export default function Gallery({ signedIn, userId, onNavigate }: { signedIn: bo
                         <Lock size={13} /> {L("ডাউনলোড করতে সাইন ইন করুন", "Sign in to download")}
                       </button>
                     )}
+                    {b.preview_file_path && (signedIn ? (
+                      <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("preview", b.id)}>
+                        <MonitorSmartphone size={13} /> {L("প্রিভিউ", "Preview")}
+                      </button>
+                    ) : (
+                      <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("auth")}>
+                        <Lock size={13} /> {L("প্রিভিউ দেখতে সাইন ইন করুন", "Sign in to preview")}
+                      </button>
+                    ))}
                     <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => setOpenId(open ? "" : b.id)} aria-expanded={open}>
                       {rs.length > 0 ? <><Stars value={avg} /> <span>{avg.toFixed(1)} · {rs.length}{L("টি রিভিউ", " reviews")}</span></> : <span>{L("রিভিউ", "Reviews")}</span>}
                       <ChevronDown size={13} className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download, Loader2, MonitorSmartphone, RotateCw, TriangleAlert } from "lucide-react";
-import { fetchBuild, getApkDownloadUrl, getPreviewDownloadUrl } from "../lib/data";
+import { fetchBuild, fetchPublicBuildById, getApkDownloadUrl, getPreviewDownloadUrl } from "../lib/data";
+import { useAuth } from "../lib/auth";
 import { preparePreview } from "../lib/preview";
 import type { Build, Page } from "../lib/types";
 import { BackButton } from "../components/ui";
@@ -14,6 +15,8 @@ type Stage = "loading" | "download" | "unzip" | "store" | "ready" | "error";
  * preview ZIP is produced by the build pipeline (migration 0008).
  */
 export default function Preview({ buildId, onNavigate }: { buildId: string; onNavigate: (p: Page, id?: string) => void }) {
+  const { user, profile } = useAuth();
+  const [own, setOwn] = useState(true);
   const [build, setBuild] = useState<Build | null>(null);
   const [stage, setStage] = useState<Stage>("loading");
   const [src, setSrc] = useState("");
@@ -24,8 +27,16 @@ export default function Preview({ buildId, onNavigate }: { buildId: string; onNa
     let stop = false;
     (async () => {
       setStage("loading");
-      const b = buildId ? await fetchBuild(buildId) : null;
+      let b = buildId ? await fetchBuild(buildId) : null;
+      let isOwn = Boolean(b) && (b!.user_id === user?.id || profile?.role === "admin");
+      if (!b && buildId) {
+        // Someone else's public build (from the Gallery): the builds table
+        // is closed to non-owners, so read it through the public view.
+        b = await fetchPublicBuildById(buildId);
+        isOwn = Boolean(b) && b!.user_id === user?.id;
+      }
       if (stop) return;
+      setOwn(isOwn);
       setBuild(b);
       if (!b) { setError(L("বিল্ডটি পাওয়া যায়নি।", "The build was not found.")); setStage("error"); return; }
       if (!b.preview_file_path) {
@@ -47,7 +58,7 @@ export default function Preview({ buildId, onNavigate }: { buildId: string; onNa
       }
     })();
     return () => { stop = true; };
-  }, [buildId, reloadKey]);
+  }, [buildId, reloadKey, user?.id, profile?.role]);
 
   const stageText: Record<string, string> = {
     loading: L("তৈরি হচ্ছে…", "Preparing…"),
@@ -106,12 +117,15 @@ export default function Preview({ buildId, onNavigate }: { buildId: string; onNa
                 title={L("অ্যাপ প্রিভিউ", "App preview")}
                 src={src}
                 className="h-[min(720px,78vh)] w-full bg-white"
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"
+                sandbox={own
+                  ? "allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"
+                  : "allow-scripts allow-forms allow-popups allow-modals"}
               />
             </div>
           </div>
           <p className="mx-auto mt-4 max-w-md text-center text-[11px] leading-relaxed text-slate-400">
             {L("এটা অ্যাপের ওয়েব সংস্করণের প্রিভিউ — ক্যামেরা/সেন্সরের মতো ফোনের নেটিভ ফিচার এখানে কাজ নাও করতে পারে। আসল অভিজ্ঞতার জন্য APK ইনস্টল করে দেখুন।", "This previews the app's web version — native phone features like the camera or sensors may not work here. For the real experience, install the APK.")}
+            {!own && <> {L("নিরাপত্তার জন্য অন্যের অ্যাপ সীমিত মোডে চলছে — ব্রাউজারে সেভ করা তথ্যভিত্তিক কিছু ফিচার কাজ নাও করতে পারে।", "For safety, someone else's app runs in a restricted mode — features based on browser-saved data may not work.")}</>}
           </p>
         </>
       )}

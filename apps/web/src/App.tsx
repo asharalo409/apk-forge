@@ -406,7 +406,7 @@ export default function App() {
       {page === "builder" && <Builder onNavigate={navigate} />}
       {page === "console" && <ConsolePage buildId={buildId} onNavigate={navigate} />}
       {page === "downloads" && <Downloads onNavigate={navigate} />}
-      {page === "gallery" && <Gallery signedIn={!!user} onNavigate={navigate} />}
+      {page === "gallery" && <Gallery signedIn={!!user} userId={user?.id ?? null} onNavigate={navigate} />}
       {page === "dashboard" && <Dashboard onNavigate={navigate} />}
       {page === "settings" && (
         <SettingsPage

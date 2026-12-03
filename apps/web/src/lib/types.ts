@@ -57,6 +57,17 @@ export interface PublicBuild extends Build {
   builder_name: string;
 }
 
+/** One user's review of a public build (star rating + comment). */
+export interface BuildReview {
+  id: string;
+  build_id: string;
+  user_id: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+  reviewer_name: string;
+}
+
 export interface BuildLog {
   id: number;
   build_id: string;

@@ -1,26 +1,167 @@
 import { useEffect, useMemo, useState } from "react";
-import { Crown, Download, Globe, Loader2, Lock, Smartphone } from "lucide-react";
-import { fetchPublicBuilds, getApkDownloadUrl } from "../lib/data";
-import { formatBytes, formatDate, type Page, type PublicBuild } from "../lib/types";
+import { ChevronDown, Crown, Download, Globe, Loader2, Lock, Smartphone, Star, Trash2 } from "lucide-react";
+import { deleteMyReview, fetchPublicBuilds, fetchReviews, getApkDownloadUrl, upsertReview } from "../lib/data";
+import { formatBytes, formatDate, type BuildReview, type Page, type PublicBuild } from "../lib/types";
 import { EmptyState, PageHeader, SetupBanner } from "../components/ui";
 import { BuildListSkeleton } from "../components/skeletons";
 import { L } from "../lib/lang";
 
 /**
  * Public gallery: builds whose owners chose to share them. Anyone — even
- * logged-out visitors — can browse who built what and how many public
- * builds each builder has shared. Downloading needs a signed-in account:
- * guests get a sign-in prompt instead, and storage itself stays closed
- * to anonymous users. Private builds never appear here.
+ * logged-out visitors — can browse who built what, how many public builds
+ * each builder has shared, and read every build's reviews. Downloading and
+ * writing reviews need a signed-in account. Private builds never appear.
  */
-export default function Gallery({ signedIn, onNavigate }: { signedIn: boolean; onNavigate: (p: Page) => void }) {
+
+function Stars({ value, size = 13 }: { value: number; size?: number }) {
+  return (
+    <span className="inline-flex items-center gap-px">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star key={i} size={size} className={i <= Math.round(value) ? "fill-amber-400 text-amber-400" : "text-slate-300 dark:text-slate-600"} />
+      ))}
+    </span>
+  );
+}
+
+function StarsInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const [hover, setHover] = useState(0);
+  const shown = hover || value;
+  return (
+    <span className="inline-flex items-center gap-1" onMouseLeave={() => setHover(0)}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <button key={i} type="button" aria-label={`${i} ★`}
+          onMouseEnter={() => setHover(i)} onClick={() => onChange(i)}
+          className="p-0.5 transition hover:scale-125">
+          <Star size={21} className={i <= shown ? "fill-amber-400 text-amber-400" : "text-slate-300 dark:text-slate-600"} />
+        </button>
+      ))}
+    </span>
+  );
+}
+
+function ReviewBox({ build, reviews, signedIn, userId, onNavigate, onChanged }: {
+  build: PublicBuild;
+  reviews: BuildReview[];
+  signedIn: boolean;
+  userId: string | null;
+  onNavigate: (p: Page) => void;
+  onChanged: () => void;
+}) {
+  const mine = reviews.find((r) => r.user_id === userId) ?? null;
+  const [rating, setRating] = useState(mine?.rating ?? 0);
+  const [comment, setComment] = useState(mine?.comment ?? "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => { setRating(mine?.rating ?? 0); setComment(mine?.comment ?? ""); }, [mine?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function submit() {
+    if (!userId || rating < 1) { setMsg(L("আগে তারা (★) বেছে নিন।", "Pick a star rating first.")); return; }
+    setBusy(true);
+    const ok = await upsertReview(build.id, userId, rating, comment.trim().slice(0, 500));
+    setBusy(false);
+    if (ok) { setMsg(L("রিভিউ দেওয়া হয়েছে, ধন্যবাদ!", "Review saved, thank you!")); onChanged(); }
+    else setMsg(L("রিভিউ দেওয়া যায়নি, আবার চেষ্টা করুন।", "Could not save the review, please try again."));
+  }
+
+  async function remove() {
+    if (!userId) return;
+    setBusy(true);
+    const ok = await deleteMyReview(build.id, userId);
+    setBusy(false);
+    if (ok) { setRating(0); setComment(""); setMsg(L("আপনার রিভিউ মোছা হয়েছে।", "Your review was deleted.")); onChanged(); }
+  }
+
+  return (
+    <div className="mt-2.5 rounded-xl bg-slate-500/5 p-3">
+      {reviews.length === 0 ? (
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">{L("এখনো কোনো রিভিউ নেই — প্রথম রিভিউটা আপনিই দিন!", "No reviews yet — be the first to review!")}</p>
+      ) : (
+        <ul className="space-y-2.5">
+          {reviews.slice(0, 20).map((r) => (
+            <li key={r.id} className="flex gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600 text-[11px] font-bold text-white">
+                {(r.reviewer_name || "?").slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-x-2 text-[11px]">
+                  <strong className="text-slate-700 dark:text-slate-200">{r.reviewer_name}</strong>
+                  <Stars value={r.rating} size={11} />
+                  <span className="text-slate-400">{formatDate(r.created_at)}</span>
+                </p>
+                {r.comment && <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{r.comment}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-3 border-t border-slate-500/10 pt-3">
+        {signedIn ? (
+          <>
+            <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300">{mine ? L("আপনার রিভিউ (বদলাতে পারেন)", "Your review (you can update it)") : L("আপনার রিভিউ দিন", "Write your review")}</p>
+            <div className="mt-1.5"><StarsInput value={rating} onChange={setRating} /></div>
+            <textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              rows={2}
+              maxLength={500}
+              placeholder={L("অ্যাপটা কেমন লাগলো? (ঐচ্ছিক)", "How was the app? (optional)")}
+              className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs outline-none transition focus:border-accent-400 focus:ring-2 focus:ring-accent-500/20 dark:border-white/10 dark:bg-white/[.04]"
+            />
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <button className="btn-primary !px-3 !py-1.5 text-[11px]" disabled={busy} onClick={() => void submit()}>
+                {busy ? <Loader2 size={13} className="animate-spin" /> : <Star size={13} />} {mine ? L("রিভিউ আপডেট করুন", "Update review") : L("রিভিউ দিন", "Post review")}
+              </button>
+              {mine && (
+                <button className="btn-ghost !px-2.5 !py-1.5 text-[11px]" disabled={busy} onClick={() => void remove()} aria-label={L("আমার রিভিউ মুছুন", "Delete my review")}>
+                  <Trash2 size={13} /> {L("মুছুন", "Delete")}
+                </button>
+              )}
+              {msg && <span className="text-[11px] text-slate-500 dark:text-slate-400">{msg}</span>}
+            </div>
+          </>
+        ) : (
+          <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("auth")}>
+            <Lock size={13} /> {L("রিভিউ লিখতে সাইন ইন করুন", "Sign in to write a review")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function Gallery({ signedIn, userId, onNavigate }: { signedIn: boolean; userId: string | null; onNavigate: (p: Page) => void }) {
   const [builds, setBuilds] = useState<PublicBuild[]>([]);
+  const [reviews, setReviews] = useState<BuildReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
+  const [openId, setOpenId] = useState("");
 
   useEffect(() => {
     fetchPublicBuilds().then(setBuilds).catch(() => setBuilds([])).finally(() => setLoading(false));
   }, []);
+
+  const buildIds = useMemo(() => builds.map((b) => b.id).join(","), [builds]);
+  useEffect(() => {
+    if (!buildIds) return;
+    fetchReviews(buildIds.split(",")).then(setReviews).catch(() => setReviews([]));
+  }, [buildIds]);
+
+  const reviewsByBuild = useMemo(() => {
+    const map = new Map<string, BuildReview[]>();
+    for (const r of reviews) {
+      const arr = map.get(r.build_id) ?? [];
+      arr.push(r);
+      map.set(r.build_id, arr);
+    }
+    return map;
+  }, [reviews]);
+
+  function refreshReviews() {
+    if (!buildIds) return;
+    fetchReviews(buildIds.split(",")).then(setReviews).catch(() => undefined);
+  }
 
   const topBuilders = useMemo(() => {
     const counts = new Map<string, number>();
@@ -40,7 +181,7 @@ export default function Gallery({ signedIn, onNavigate }: { signedIn: boolean; o
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <PageHeader
         title={L("পাবলিক গ্যালারি", "Public Gallery")}
-        sub={L("লগইন ছাড়াই সবাই দেখতে পারবে — কে কী বানিয়েছে, কে কয়টা শেয়ার করেছে। ডাউনলোড করতে হলে সাইন ইন করতে হবে। প্রাইভেট বিল্ড এখানে কখনো দেখায় না।", "Everyone can browse without signing in — who built what, and how many builds each person shared. Downloading needs a signed-in account. Private builds never appear here.")}
+        sub={L("লগইন ছাড়াই সবাই দেখতে পারবে — কে কী বানিয়েছে, কে কয়টা শেয়ার করেছে, আর প্রতিটা অ্যাপের রিভিউ। ডাউনলোড আর রিভিউ লিখতে সাইন ইন লাগবে। প্রাইভেট বিল্ড এখানে কখনো দেখায় না।", "Everyone can browse without signing in — who built what, how many builds each person shared, and every app's reviews. Downloading and writing reviews need a signed-in account. Private builds never appear here.")}
       />
       <div className="mt-6"><SetupBanner /></div>
 
@@ -69,39 +210,51 @@ export default function Gallery({ signedIn, onNavigate }: { signedIn: boolean; o
           )}
 
           <div className="mt-4 space-y-2.5 reveal-list">
-            {builds.map((b) => (
-              <div key={b.id} className="card card-hover p-3.5 sm:p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-emerald-500 to-teal-600 text-white"><Smartphone size={18} /></div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-sm font-semibold leading-tight">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
-                    <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                      {L("বানিয়েছেন", "Built by")} <strong className="text-slate-600 dark:text-slate-300">{b.builder_name}</strong> · {formatDate(b.created_at)}
-                    </p>
+            {builds.map((b) => {
+              const rs = reviewsByBuild.get(b.id) ?? [];
+              const avg = rs.length ? rs.reduce((s, r) => s + r.rating, 0) / rs.length : 0;
+              const open = openId === b.id;
+              return (
+                <div key={b.id} className="card card-hover p-3.5 sm:p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-emerald-500 to-teal-600 text-white"><Smartphone size={18} /></div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-sm font-semibold leading-tight">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        {L("বানিয়েছেন", "Built by")} <strong className="text-slate-600 dark:text-slate-300">{b.builder_name}</strong> · {formatDate(b.created_at)}
+                      </p>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                      <Globe size={11} /> {L("পাবলিক", "Public")}
+                    </span>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
-                    <Globe size={11} /> {L("পাবলিক", "Public")}
-                  </span>
-                </div>
-                <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>APK · {formatBytes(b.apk_size)}</span>
-                  {b.aab_file_path && (<><span aria-hidden>·</span><span>AAB · {formatBytes(b.aab_size)}</span></>)}
-                  <span aria-hidden>·</span>
-                  <span>v{b.version_name} ({b.version_code}) · {b.build_type}</span>
-                </p>
-                <div className="mt-2.5">
-                  {signedIn ? (
-                    <button className="btn-primary !px-3 !py-1.5 text-[11px]" disabled={busyId === b.id} onClick={() => void download(b)}>
-                      {busyId === b.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} {L("APK ডাউনলোড", "Download APK")}
+                  <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span>APK · {formatBytes(b.apk_size)}</span>
+                    {b.aab_file_path && (<><span aria-hidden>·</span><span>AAB · {formatBytes(b.aab_size)}</span></>)}
+                    <span aria-hidden>·</span>
+                    <span>v{b.version_name} ({b.version_code}) · {b.build_type}</span>
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    {signedIn ? (
+                      <button className="btn-primary !px-3 !py-1.5 text-[11px]" disabled={busyId === b.id} onClick={() => void download(b)}>
+                        {busyId === b.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} {L("APK ডাউনলোড", "Download APK")}
+                      </button>
+                    ) : (
+                      <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("auth")}>
+                        <Lock size={13} /> {L("ডাউনলোড করতে সাইন ইন করুন", "Sign in to download")}
+                      </button>
+                    )}
+                    <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => setOpenId(open ? "" : b.id)} aria-expanded={open}>
+                      {rs.length > 0 ? <><Stars value={avg} /> <span>{avg.toFixed(1)} · {rs.length}{L("টি রিভিউ", " reviews")}</span></> : <span>{L("রিভিউ", "Reviews")}</span>}
+                      <ChevronDown size={13} className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
                     </button>
-                  ) : (
-                    <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("auth")}>
-                      <Lock size={13} /> {L("ডাউনলোড করতে সাইন ইন করুন", "Sign in to download")}
-                    </button>
+                  </div>
+                  {open && (
+                    <ReviewBox build={b} reviews={rs} signedIn={signedIn} userId={userId} onNavigate={onNavigate} onChanged={refreshReviews} />
                   )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}

@@ -1,6 +1,6 @@
 import { supabase, dispatchBuildUrl, supabaseAnonKey } from "./supabase";
 import { L } from "./lang";
-import type { Build, BuildLog, BuildWorker, Profile, Project, PublicBuild, UsageLimits } from "./types";
+import type { Build, BuildLog, BuildReview, BuildWorker, Profile, Project, PublicBuild, UsageLimits } from "./types";
 
 /**
  * Data access layer. Every function talks to the real Supabase backend and
@@ -206,6 +206,39 @@ export async function fetchPublicBuilds(): Promise<PublicBuild[]> {
     const r = row as Build & { builder_name?: string | null };
     return { ...r, builder_name: r.builder_name || L("একজন ব্যবহারকারী", "A user") } as PublicBuild;
   });
+}
+
+/** All reviews for the given builds, newest first (public_reviews view —
+ *  readable by everyone, guests included). */
+export async function fetchReviews(buildIds: string[]): Promise<BuildReview[]> {
+  if (!supabase || buildIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from("public_reviews")
+    .select("*")
+    .in("build_id", buildIds)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) return [];
+  return (data ?? []).map((row) => {
+    const r = row as BuildReview & { reviewer_name?: string | null };
+    return { ...r, reviewer_name: r.reviewer_name || L("একজন ব্যবহারকারী", "A user") } as BuildReview;
+  });
+}
+
+/** Create or update the signed-in user's own review of a build. */
+export async function upsertReview(buildId: string, userId: string, rating: number, comment: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase
+    .from("build_reviews")
+    .upsert({ build_id: buildId, user_id: userId, rating, comment }, { onConflict: "build_id,user_id" });
+  return !error;
+}
+
+/** Delete the signed-in user's own review of a build. */
+export async function deleteMyReview(buildId: string, userId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.from("build_reviews").delete().eq("build_id", buildId).eq("user_id", userId);
+  return !error;
 }
 
 /** Owner (or admin) flips a build between private and public. */

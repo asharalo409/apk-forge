@@ -72,6 +72,16 @@ on:
         required: false
         type: string
         default: ""
+      preview_upload_signed_url:
+        description: "Short-lived signed upload URL for the preview ZIP (compiled web app)"
+        required: false
+        type: string
+        default: ""
+      preview_storage_path:
+        description: "Path inside the previews bucket, e.g. <user_id>/<build_id>.zip"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -167,7 +177,9 @@ jobs:
             --icon "$ICON" | tee build-output.txt
           grep '^APK_PATH=' build-output.txt | tail -1 | cut -d= -f2- > apk-path.txt || true
           grep '^AAB_PATH=' build-output.txt | tail -1 | cut -d= -f2- > aab-path.txt || true
-          touch apk-path.txt aab-path.txt
+          grep '^PREVIEW_PATH=' build-output.txt | tail -1 | cut -d= -f2- > preview-path.txt || true
+          touch apk-path.txt aab-path.txt preview-path.txt
+          if [ -s preview-path.txt ] && [ -f "$(cat preview-path.txt)" ]; then cp "$(cat preview-path.txt)" preview.zip; fi
 
       - name: Build native Android project with Gradle
         if: steps.detect.outputs.type == 'native-android'
@@ -200,6 +212,9 @@ jobs:
             echo "APK_SIZE=$SIZE" >> "$GITHUB_ENV"
             echo "APK_SHA256=$SHA" >> "$GITHUB_ENV"
             cp "$APK" app.apk
+          fi
+          if [ -f preview.zip ]; then
+            echo "PREVIEW_SIZE=$(stat -c%s preview.zip)" >> "$GITHUB_ENV"
           fi
           if [ -n "$AAB" ]; then
             test -f "$AAB"
@@ -237,6 +252,11 @@ jobs:
               -H "Content-Type: application/octet-stream" \
               --data-binary @app.aab
           fi
+          if [ -f preview.zip ] && [ -n "${{ inputs.preview_upload_signed_url }}" ]; then
+            curl -f -X PUT "${{ inputs.preview_upload_signed_url }}" \
+              -H "Content-Type: application/zip" \
+              --data-binary @preview.zip || true
+          fi
 
       - name: Report — completed
         run: |
@@ -246,6 +266,9 @@ jobs:
           fi
           if [ -f app.aab ]; then
             ARGS+=(--aab-path "${{ inputs.aab_storage_path }}" --aab-size "$AAB_SIZE" --aab-checksum "$AAB_SHA256")
+          fi
+          if [ -f preview.zip ] && [ -n "${{ inputs.preview_storage_path }}" ]; then
+            ARGS+=(--preview-path "${{ inputs.preview_storage_path }}" --preview-size "$PREVIEW_SIZE")
           fi
           node scripts/report.mjs "${ARGS[@]}"
 

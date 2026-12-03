@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
-  CheckCircle2, Chrome, Eye, EyeOff, FileArchive, Hammer, Loader2, Lock,
-  LogIn, Mail, ShieldCheck, Smartphone, Sparkles, User, UserPlus, UserRound, Zap,
+  CheckCircle2, Eye, EyeOff, FileArchive, Hammer, Loader2, Lock,
+  LogIn, Mail, ShieldCheck, Smartphone, Sparkles, User, UserPlus, Zap,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
@@ -27,7 +27,7 @@ function flowSteps() {
 }
 
 export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) {
-  const { user, enterGuestMode } = useAuth();
+  const { user } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -70,16 +70,6 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
     } catch (err) {
       setError(err instanceof Error ? err.message : L("সাইন ইন ব্যর্থ হয়েছে।", "Authentication failed."));
     } finally { setBusy(false); }
-  }
-
-  async function google() {
-    if (!supabase) return;
-    setError("");
-    const { error: err } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin },
-    });
-    if (err) setError(err.message);
   }
 
   return (
@@ -196,18 +186,18 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
           </form>
 
           <div className="mx-auto max-w-sm">
-            <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-              <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" /> {L("অথবা", "or")} <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
-            </div>
-            <button className="btn-ghost w-full" disabled={!isSupabaseConfigured} onClick={() => void google()}>
-              <Chrome size={17} /> {L("Google দিয়ে চালিয়ে যান", "Continue with Google")}
-            </button>
-            <button className="btn-ghost mt-3 w-full" onClick={() => { enterGuestMode(); onNavigate("builder"); }}>
-              <UserRound size={17} /> {L("অতিথি হিসেবে দেখুন (শুধু প্রিভিউ)", "Continue as guest (preview only)")}
-            </button>
             <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
               <ShieldCheck size={14} /> {L("আপনার প্রজেক্ট আর APK শুধু আপনিই দেখতে পাবেন।", "Your projects and APKs are visible only to you.")}
             </p>
+            {/* Digital process readout — the four build stages, mono style. */}
+            <div className="mt-6 grid grid-cols-4 divide-x divide-slate-200 overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50/70 dark:divide-white/[.07] dark:border-white/[.08] dark:bg-white/[.03]">
+              {flowSteps().map((f, i) => (
+                <div key={f.label} className="chip-pop flex flex-col items-center gap-1.5 px-1 py-3 text-center" style={{ animationDelay: `${0.15 + i * 0.12}s` }}>
+                  <f.icon size={16} className="text-accent-500" />
+                  <span className="font-mono text-[9px] font-semibold uppercase tracking-[.08em] text-slate-500 dark:text-slate-400">{f.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

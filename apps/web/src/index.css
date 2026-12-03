@@ -305,3 +305,48 @@ html.dark .card { background-image: linear-gradient(180deg, rgba(255,255,255,.06
 @media (prefers-reduced-motion: reduce) {
   .btn-danger:hover svg, .tilt-3d, .auth-frame::before { animation: none !important; }
 }
+
+/* ---------------------------------------------------------------------------
+   Design pass 4 — "digital": a fine blueprint grid over the whole page
+   backdrop, monospace micro-labels and badges (terminal/readout feel), and
+   a light-sweep shine across primary buttons. Unlayered rules, so they win
+   over the @layer component bases above.
+--------------------------------------------------------------------------- */
+body {
+  background-image:
+    linear-gradient(to right, rgba(100,116,139,.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(100,116,139,.05) 1px, transparent 1px),
+    radial-gradient(60rem 30rem at 85% -10%, rgba(99,102,241,.06), transparent 60%),
+    radial-gradient(50rem 26rem at -10% 0%, rgba(59,130,246,.05), transparent 55%);
+  background-size: 44px 44px, 44px 44px, auto, auto;
+}
+html.dark body {
+  background-image:
+    linear-gradient(to right, rgba(148,163,184,.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148,163,184,.05) 1px, transparent 1px),
+    radial-gradient(60rem 30rem at 85% -10%, rgba(99,102,241,.14), transparent 60%),
+    radial-gradient(50rem 26rem at -10% 0%, rgba(59,130,246,.10), transparent 55%),
+    radial-gradient(40rem 24rem at 50% 115%, rgba(139,92,246,.08), transparent 60%);
+  background-size: 44px 44px, 44px 44px, auto, auto, auto;
+}
+
+.label, .badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.badge { letter-spacing: .03em; }
+
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.35) 50%, transparent 68%);
+  transform: translateX(-130%);
+  transition: transform .7s ease;
+  pointer-events: none;
+}
+.btn-primary:hover::after { transform: translateX(130%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary::after { display: none; }
+}

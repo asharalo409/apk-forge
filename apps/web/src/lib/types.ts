@@ -59,6 +59,16 @@ export interface PublicBuild extends Build {
   builder_name: string;
 }
 
+/** A report about a public build in the gallery (moderation). */
+export interface BuildReport {
+  id: string;
+  build_id: string;
+  reporter_id: string;
+  reason: "malware" | "inappropriate" | "copied" | "other";
+  status: "open" | "resolved";
+  created_at: string;
+}
+
 /** A help message sent to the admin from the Help page, with an optional
  *  screenshot stored in the private support-images bucket. */
 export interface SupportMessage {

@@ -1,6 +1,6 @@
 import { supabase, dispatchBuildUrl, supabaseAnonKey } from "./supabase";
 import { L } from "./lang";
-import type { Build, BuildLog, BuildReview, BuildWorker, DownloadEvent, Profile, Project, PublicBuild, SupportMessage, SupportReply, UsageLimits } from "./types";
+import type { Build, BuildLog, BuildReport, BuildReview, BuildWorker, DownloadEvent, Profile, Project, PublicBuild, SupportMessage, SupportReply, UsageLimits } from "./types";
 
 /**
  * Data access layer. Every function talks to the real Supabase backend and
@@ -293,6 +293,29 @@ export async function fetchSupportMessages(): Promise<SupportMessage[]> {
   const { data, error } = await supabase.from("support_messages").select("*").order("created_at", { ascending: false }).limit(200);
   if (error) return [];
   return (data as SupportMessage[]) ?? [];
+}
+
+/** Report a public build (signed-in users). Returns false when the table is not set up yet. */
+export async function submitBuildReport(buildId: string, reason: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { error } = await supabase.from("build_reports").insert({ build_id: buildId, reporter_id: user.id, reason });
+  return !error;
+}
+
+/** Admin: list all build reports, newest first. */
+export async function fetchBuildReports(): Promise<BuildReport[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("build_reports").select("*").order("created_at", { ascending: false }).limit(200);
+  if (error) return [];
+  return (data as BuildReport[]) ?? [];
+}
+
+/** Admin: mark a report resolved. */
+export async function setReportStatus(id: string, status: "open" | "resolved"): Promise<void> {
+  if (!supabase) return;
+  await supabase.from("build_reports").update({ status }).eq("id", id);
 }
 
 /** Admin: mark a support message open/resolved. */

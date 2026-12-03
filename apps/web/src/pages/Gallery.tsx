@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, Crown, Download, Globe, Loader2, Lock, MonitorSmartphone, Smartphone, Star, Trash2 } from "lucide-react";
-import { deleteMyReview, fetchPublicBuilds, fetchReviews, getApkDownloadUrl, upsertReview } from "../lib/data";
+import { deleteMyReview, fetchPublicBuilds, fetchReviews, getApkDownloadUrl, submitBuildReport, upsertReview } from "../lib/data";
 import { formatBytes, formatDate, type BuildReview, type Page, type PublicBuild } from "../lib/types";
+import { Flag } from "lucide-react";
 import { EmptyState, PageHeader, SetupBanner } from "../components/ui";
 import { BuildListSkeleton } from "../components/skeletons";
 import { L } from "../lib/lang";
@@ -257,11 +258,61 @@ export default function Gallery({ signedIn, userId, onNavigate }: { signedIn: bo
                   {open && (
                     <ReviewBox build={b} reviews={rs} signedIn={signedIn} userId={userId} onNavigate={onNavigate} onChanged={refreshReviews} />
                   )}
+                  <ReportBuild build={b} signedIn={signedIn} onNavigate={onNavigate} />
                 </div>
               );
             })}
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+const REPORT_REASONS: { key: string; bn: string; en: string }[] = [
+  { key: "malware", bn: "ম্যালওয়্যার / ক্ষতিকর", en: "Malware / harmful" },
+  { key: "inappropriate", bn: "অনুপযুক্ত কনটেন্ট", en: "Inappropriate content" },
+  { key: "copied", bn: "অন্যের কাজ কপি করা", en: "Copied from someone else" },
+  { key: "other", bn: "অন্য কিছু", en: "Something else" },
+];
+
+function ReportBuild({ build, signedIn, onNavigate }: { build: PublicBuild; signedIn: boolean; onNavigate: (p: Page) => void }) {
+  const [openForm, setOpenForm] = useState(false);
+  const [reason, setReason] = useState("malware");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [err, setErr] = useState("");
+
+  if (sent) {
+    return <p className="mt-2.5 text-[11px] text-emerald-600 dark:text-emerald-300">{L("রিপোর্ট পাঠানো হয়েছে — অ্যাডমিন দেখে ব্যবস্থা নেবেন। ধন্যবাদ!", "Report sent — the admin will review it. Thank you!")}</p>;
+  }
+  return (
+    <div className="mt-2.5">
+      {!openForm ? (
+        <button type="button" className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 transition hover:text-red-500"
+          onClick={() => { if (!signedIn) { onNavigate("auth"); return; } setOpenForm(true); }}>
+          <Flag size={12} /> {L("রিপোর্ট করুন", "Report")}
+        </button>
+      ) : (
+        <div className="rounded-xl bg-slate-100/80 p-3 dark:bg-white/[.04]">
+          <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">{L("এই বিল্ডে সমস্যা কী?", "What's wrong with this build?")}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {REPORT_REASONS.map((r) => (
+              <button key={r.key} type="button" onClick={() => setReason(r.key)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${reason === r.key ? "bg-accent-500 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-white/[.06] dark:text-slate-300 dark:ring-white/10"}`}>
+                {L(r.bn, r.en)}
+              </button>
+            ))}
+          </div>
+          {err && <p className="mt-2 text-[11px] text-red-500">{err}</p>}
+          <div className="mt-2.5 flex gap-2">
+            <button type="button" className="btn-primary !px-3 !py-1.5 text-[11px]" disabled={busy}
+              onClick={() => { setBusy(true); setErr(""); void submitBuildReport(build.id, reason).then((ok) => { setBusy(false); if (ok) setSent(true); else setErr(L("রিপোর্ট পাঠানো যায়নি — আবার চেষ্টা করুন।", "Could not send the report — please try again.")); }); }}>
+              {busy ? L("পাঠানো হচ্ছে…", "Sending…") : L("রিপোর্ট পাঠান", "Send report")}
+            </button>
+            <button type="button" className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => setOpenForm(false)}>{L("বাতিল", "Cancel")}</button>
+          </div>
+        </div>
       )}
     </div>
   );

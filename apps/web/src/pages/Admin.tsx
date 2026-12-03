@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Ban, BarChart3, CheckCheck, CheckCircle2, Cpu, Database, Download, Globe2, HardDrive,
+  Ban, BarChart3, CheckCheck, CheckCircle2, Cpu, Database, Download, Flag, Globe2, HardDrive,
   ImagePlus, LifeBuoy, Loader2, Mail, Reply, Save, ShieldAlert, ShieldCheck, Trash2, Users, X,
 } from "lucide-react";
 import ChatImage from "../components/ChatImage";
 import { useAuth } from "../lib/auth";
 import {
-  addSupportReply, deleteSupportMessage, deleteSupportReply, fetchAllBuilds, fetchAllProfiles, fetchAllUsageLimits,
-  fetchDownloadEvents, fetchSupportMessages, fetchSupportReplies, fetchSystemSettings, fetchWorkers,
+  addSupportReply, deleteSupportMessage, deleteSupportReply, fetchAllBuilds, fetchAllProfiles, fetchAllUsageLimits, fetchBuildReports,
+  fetchDownloadEvents, fetchSupportMessages, fetchSupportReplies, fetchSystemSettings, fetchWorkers, setBuildPublic, setReportStatus,
   getSupportImageUrl, markSupportRead, setSupportStatus, updateProfile, updateSystemSetting, updateUsageLimits,
 } from "../lib/data";
 import Ticks from "../components/Ticks";
 import {
   formatBytes, formatDate, type Build, type BuildWorker, type DownloadEvent,
-  type Profile, type SupportMessage, type SupportReply, type UsageLimits,
+  type BuildReport, type Profile, type SupportMessage, type SupportReply, type UsageLimits,
 } from "../lib/types";
 import { EmptyState, SetupBanner, StatCard, StatusBadge, Toggle } from "../components/ui";
 import { L } from "../lib/lang";
@@ -53,6 +53,7 @@ export default function Admin() {
   const [workers, setWorkers] = useState<BuildWorker[]>([]);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [support, setSupport] = useState<SupportMessage[]>([]);
+  const [reports, setReports] = useState<BuildReport[]>([]);
   const [supportImgs, setSupportImgs] = useState<Record<string, string>>({});
   const [downloads, setDownloads] = useState<DownloadEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,9 +65,9 @@ export default function Admin() {
   const [rowMsg, setRowMsg] = useState("");
 
   function reload() {
-    return Promise.all([fetchAllBuilds(), fetchAllProfiles(), fetchAllUsageLimits(), fetchWorkers(), fetchSystemSettings(), fetchSupportMessages(), fetchDownloadEvents()])
-      .then(([b, p, l, w, s, sup, dl]) => {
-        setBuilds(b); setProfiles(p); setLimits(l); setWorkers(w); setSettings(s); setSupport(sup); setDownloads(dl);
+    return Promise.all([fetchAllBuilds(), fetchAllProfiles(), fetchAllUsageLimits(), fetchWorkers(), fetchSystemSettings(), fetchSupportMessages(), fetchDownloadEvents(), fetchBuildReports()])
+      .then(([b, p, l, w, s, sup, dl, rep]) => {
+        setBuilds(b); setProfiles(p); setLimits(l); setWorkers(w); setSettings(s); setSupport(sup); setDownloads(dl); setReports(rep);
         void fetchSupportReplies(sup.map((m) => m.id)).then(setThreads);
         void markSupportRead(sup.map((m) => m.id), "admin");
         setSettingsDraft((prev) => ({ ...s, ...prev }));
@@ -318,6 +319,32 @@ export default function Admin() {
 
           {/* Support inbox */}
           <div className="card mt-4 p-5 sm:p-6">
+            <SectionTitle icon={Flag} title={L("গ্যালারি রিপোর্ট", "Gallery reports")} badge={reports.filter((r) => r.status === "open").length > 0 ? `${reports.filter((r) => r.status === "open").length}` : undefined} />
+            {reports.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-400">{L("কোনো রিপোর্ট আসেনি। কেউ গ্যালারির বিল্ড রিপোর্ট করলে এখানে আসবে।", "No reports yet. When someone reports a gallery build, it appears here.")}</p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {reports.map((r) => {
+                  const b = builds.find((x) => x.id === r.build_id);
+                  const reporter = profiles.find((p) => p.id === r.reporter_id);
+                  const reasonLabel = { malware: L("ম্যালওয়্যার / ক্ষতিকর", "Malware / harmful"), inappropriate: L("অনুপযুক্ত কনটেন্ট", "Inappropriate content"), copied: L("অন্যের কাজ কপি করা", "Copied from someone else"), other: L("অন্য কিছু", "Something else") }[r.reason] ?? r.reason;
+                  return (
+                    <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-100/80 p-3 dark:bg-white/[.04]">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{b?.app_name ?? L("মুছে ফেলা বিল্ড", "Deleted build")} <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${r.status === "open" ? "bg-amber-500/15 text-amber-600 dark:text-amber-300" : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"}`}>{r.status === "open" ? L("খোলা", "Open") : L("সমাধান হয়েছে", "Resolved")}</span></p>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{reasonLabel} · {L("রিপোর্ট করেছেন", "Reported by")} {reporter?.display_name || reporter?.email || "?"} · {new Date(r.created_at).toLocaleDateString()}</p>
+                      </div>
+                      {r.status === "open" && (
+                        <div className="flex gap-2">
+                          <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => { void setReportStatus(r.id, "resolved").then(() => void reload()); }}>{L("সমাধান হয়েছে", "Mark resolved")}</button>
+                          <button type="button" className="btn-danger !px-3 !py-1.5 text-xs" onClick={() => { void setBuildPublic(r.build_id, false).then(() => setReportStatus(r.id, "resolved")).then(() => void reload()); }}>{L("গ্যালারি থেকে সরান", "Take down")}</button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <SectionTitle icon={LifeBuoy} title={L("সাহায্য ইনবক্স", "Help inbox")} badge={openSupport > 0 ? `${openSupport}` : undefined} />
             {support.length === 0 ? (
               <p className="mt-3 text-sm text-slate-400">{L("এখনো কোনো সাহায্যের বার্তা আসেনি। কেউ সাহায্য পেজ থেকে লিখলে এখানে, বেল আইকনে আর আপনার ইমেইলে আসবে।", "No help messages yet. When someone writes from the Help page it lands here, on your bell, and in your email.")}</p>

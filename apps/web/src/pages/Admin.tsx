@@ -8,8 +8,9 @@ import { useAuth } from "../lib/auth";
 import {
   addSupportReply, deleteSupportMessage, deleteSupportReply, fetchAllBuilds, fetchAllProfiles, fetchAllUsageLimits,
   fetchDownloadEvents, fetchSupportMessages, fetchSupportReplies, fetchSystemSettings, fetchWorkers,
-  getSupportImageUrl, setSupportStatus, updateProfile, updateSystemSetting, updateUsageLimits,
+  getSupportImageUrl, markSupportRead, setSupportStatus, updateProfile, updateSystemSetting, updateUsageLimits,
 } from "../lib/data";
+import Ticks from "../components/Ticks";
 import {
   formatBytes, formatDate, type Build, type BuildWorker, type DownloadEvent,
   type Profile, type SupportMessage, type SupportReply, type UsageLimits,
@@ -67,6 +68,7 @@ export default function Admin() {
       .then(([b, p, l, w, s, sup, dl]) => {
         setBuilds(b); setProfiles(p); setLimits(l); setWorkers(w); setSettings(s); setSupport(sup); setDownloads(dl);
         void fetchSupportReplies(sup.map((m) => m.id)).then(setThreads);
+        void markSupportRead(sup.map((m) => m.id), "admin");
         setSettingsDraft((prev) => ({ ...s, ...prev }));
         for (const m of sup) {
           if (m.image_path) {
@@ -357,7 +359,7 @@ export default function Admin() {
                         {(threads[m.id] ?? []).map((r) => (
                           <div key={r.id} className={`group flex items-start gap-1.5 ${r.is_admin ? "flex-row-reverse" : ""}`}>
                             <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${r.is_admin ? "rounded-br-md bg-accent-500/12 dark:bg-accent-500/15" : "rounded-bl-md bg-slate-500/[.07] dark:bg-white/[.06]"}`}>
-                              <p className="text-[10px] font-bold text-slate-400">{r.is_admin ? L("আপনি (অ্যাডমিন)", "You (admin)") : (m.name || L("ব্যবহারকারী", "User"))} · {formatDate(r.created_at)}</p>
+                              <p className="text-[10px] font-bold text-slate-400">{r.is_admin ? L("আপনি (অ্যাডমিন)", "You (admin)") : (m.name || L("ব্যবহারকারী", "User"))} · {formatDate(r.created_at)}{r.is_admin && <Ticks seen={Boolean(m.user_last_read_at && m.user_last_read_at >= r.created_at)} />}</p>
                               {r.body && <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{r.body}</p>}
                               {r.image_path && <ChatImage path={r.image_path} />}
                             </div>

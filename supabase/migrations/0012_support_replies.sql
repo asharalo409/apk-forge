@@ -11,6 +11,18 @@ create policy "support_select_own" on public.support_messages
   for select to authenticated
   using (user_id = auth.uid());
 
+-- Read receipts (WhatsApp-style ticks): each side's last-read moment on
+-- the thread. A sender may stamp their own read time.
+alter table public.support_messages
+  add column if not exists admin_last_read_at timestamptz,
+  add column if not exists user_last_read_at timestamptz;
+
+drop policy if exists "support_update_own" on public.support_messages;
+create policy "support_update_own" on public.support_messages
+  for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
 -- Admin may delete screenshot files (delete frees the space for real).
 drop policy if exists "support_images_delete_admin" on storage.objects;
 create policy "support_images_delete_admin" on storage.objects

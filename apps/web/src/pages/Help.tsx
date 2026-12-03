@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ImagePlus, LifeBuoy, Loader2, MessagesSquare, Reply, Send, Trash2, X } from "lucide-react";
 import ChatImage from "../components/ChatImage";
 import { useAuth } from "../lib/auth";
-import { addSupportReply, deleteSupportReply, fetchMySupportMessages, fetchSupportReplies, sendSupportMessage } from "../lib/data";
+import { addSupportReply, deleteSupportReply, fetchMySupportMessages, fetchSupportReplies, markSupportRead, sendSupportMessage } from "../lib/data";
+import Ticks from "../components/Ticks";
 import type { SupportMessage, SupportReply } from "../lib/types";
 import { formatDate } from "../lib/types";
 import { PageHeader, SetupBanner } from "../components/ui";
@@ -36,6 +37,7 @@ export default function Help() {
       const list = await fetchMySupportMessages(user.id);
       setMine(list);
       setThreads(await fetchSupportReplies(list.map((m) => m.id)));
+      void markSupportRead(list.map((m) => m.id), "user");
     })();
   }, [user, sent]);
 
@@ -179,12 +181,17 @@ export default function Help() {
                   </span>
                 </div>
                 <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{m.message}</p>
+                <p className="mt-1 text-[10px] font-semibold text-slate-400">
+                  {m.admin_last_read_at && m.admin_last_read_at >= m.created_at
+                    ? <>{L("অ্যাডমিন দেখেছেন", "Seen by the admin")}<Ticks seen /></>
+                    : <>{L("পাঠানো হয়েছে", "Sent")}<Ticks seen={false} /></>}
+                </p>
                 {(threads[m.id] ?? []).length > 0 ? (
                   <div className="mt-2.5 space-y-1.5">
                     {(threads[m.id] ?? []).map((r) => (
                       <div key={r.id} className={`group flex items-start gap-1.5 ${!r.is_admin ? "flex-row-reverse" : ""}`}>
                         <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${r.is_admin ? "rounded-bl-md bg-slate-500/[.07] dark:bg-white/[.06]" : "rounded-br-md bg-accent-500/12 dark:bg-accent-500/15"}`}>
-                          <p className="text-[10px] font-bold text-slate-400">{r.is_admin ? L("অ্যাডমিন", "Admin") : L("আপনি", "You")} · {formatDate(r.created_at)}</p>
+                          <p className="text-[10px] font-bold text-slate-400">{r.is_admin ? L("অ্যাডমিন", "Admin") : L("আপনি", "You")} · {formatDate(r.created_at)}{!r.is_admin && <Ticks seen={Boolean(m.admin_last_read_at && m.admin_last_read_at >= r.created_at)} />}</p>
                           {r.body && <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{r.body}</p>}
                           {r.image_path && <ChatImage path={r.image_path} />}
                         </div>

@@ -362,6 +362,16 @@ export async function deleteSupportReply(id: string): Promise<boolean> {
   return !error;
 }
 
+/** Stamp "this side has now read the thread" (WhatsApp-style blue ticks
+ *  for the other side). Fire-and-forget. */
+export async function markSupportRead(messageIds: string[], side: "admin" | "user"): Promise<void> {
+  if (!supabase || messageIds.length === 0) return;
+  const patch = side === "admin"
+    ? { admin_last_read_at: new Date().toISOString() }
+    : { user_last_read_at: new Date().toISOString() };
+  await supabase.from("support_messages").update(patch).in("id", messageIds).then(() => undefined, () => undefined);
+}
+
 /** The signed-in user's own support messages (with admin replies), newest first. */
 export async function fetchMySupportMessages(userId: string): Promise<SupportMessage[]> {
   if (!supabase) return [];

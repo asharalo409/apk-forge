@@ -45,6 +45,19 @@ export async function preparePreview(
   }
   await navigator.serviceWorker.register("/preview-sw.js");
   await navigator.serviceWorker.ready;
+  // First visit in a fresh browser/account: the worker can be ACTIVE yet
+  // not yet CONTROLLING this page — an iframe navigation then escapes to
+  // the network and Vercel answers its own 404 (seen 2026-12-03 when the
+  // owner tested from his second account). Wait for control to arrive.
+  if (!navigator.serviceWorker.controller) {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 3000);
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        clearTimeout(timer);
+        resolve();
+      }, { once: true });
+    });
+  }
 
   const cacheName = `app-preview-${buildId}-${size ?? 0}`;
   const cache = await caches.open(cacheName);

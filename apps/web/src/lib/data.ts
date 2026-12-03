@@ -67,12 +67,20 @@ export async function rerunBuild(old: Build): Promise<string> {
   if (!uid) throw new Error(L("আবার বিল্ড করতে সাইন ইন করা থাকতে হবে।", "You must be signed in to build again."));
   const token = randomToken();
   const tokenHash = await sha256Hex(token);
-  const { data, error } = await supabase.from("builds").insert({
+  const row: Record<string, unknown> = {
     user_id: uid, project_id: old.project_id, status: "queued", progress: 5,
     app_name: old.app_name, package_name: old.package_name,
     version_name: old.version_name, version_code: old.version_code, build_type: old.build_type,
+    output_format: old.output_format ?? "apk",
     report_token_hash: tokenHash,
-  }).select("*").single();
+  };
+  let { data, error } = await supabase.from("builds").insert(row).select("*").single();
+  // Migration 0004 adds output_format; if the live database does not have the
+  // column yet, retry without it so re-runs keep working in the meantime.
+  if (error && /output_format/.test(error.message)) {
+    delete row.output_format;
+    ({ data, error } = await supabase.from("builds").insert(row).select("*").single());
+  }
   if (error || !data) throw new Error(error?.message ?? L("নতুন বিল্ড তৈরি করা যায়নি।", "Could not create the new build."));
   const build = data as Build;
 
@@ -100,8 +108,9 @@ export async function rerunBuild(old: Build): Promise<string> {
  */
 export async function deleteBuild(build: Build): Promise<void> {
   if (!supabase) throw new Error("Supabase is not configured.");
-  if (build.apk_file_path) {
-    try { await supabase.storage.from("apks").remove([build.apk_file_path]); } catch { /* file cleanup is best effort */ }
+  const files = [build.apk_file_path, build.aab_file_path].filter((p): p is string => Boolean(p));
+  if (files.length) {
+    try { await supabase.storage.from("apks").remove(files); } catch { /* file cleanup is best effort */ }
   }
   const { error } = await supabase.from("builds").delete().eq("id", build.id);
   if (error) throw error;

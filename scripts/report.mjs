@@ -23,6 +23,9 @@ const errorMessage = arg("error");
 const apkPath = arg("apk-path");
 const apkSize = arg("apk-size");
 const checksum = arg("checksum");
+const aabPath = arg("aab-path");
+const aabSize = arg("aab-size");
+const aabChecksum = arg("aab-checksum");
 
 const { REPORT_URL, BUILD_ID, BUILD_TOKEN, WORKER_NAME } = process.env;
 if (!REPORT_URL || !BUILD_ID || !BUILD_TOKEN) {
@@ -37,6 +40,9 @@ if (errorMessage) body.error_message = errorMessage;
 if (apkPath) body.apk_file_path = apkPath;
 if (apkSize !== undefined) body.apk_size = Number(apkSize);
 if (checksum) body.checksum = checksum;
+if (aabPath) body.aab_file_path = aabPath;
+if (aabSize !== undefined) body.aab_size = Number(aabSize);
+if (aabChecksum) body.aab_checksum = aabChecksum;
 if (log) body.logs = [{ level, message: log }];
 
 const res = await fetch(REPORT_URL, {

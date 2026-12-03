@@ -85,11 +85,21 @@ Deno.serve(async (req: Request) => {
     const zipPath = (build.projects as { original_file_path?: string } | null)?.original_file_path;
     if (!zipPath) return json(400, { error: "The project has no uploaded ZIP." });
     const apkPath = `${build.user_id}/${build.id}.apk`;
+    const aabPath = `${build.user_id}/${build.id}.aab`;
+    // output_format exists after migration 0004; older rows simply lack it.
+    const outputFormat = ["apk", "aab", "both"].includes(build.output_format) ? build.output_format : "apk";
+    const wantsAab = outputFormat === "aab" || outputFormat === "both";
 
     const { data: zipUrl, error: zipErr } = await admin.storage.from("uploads").createSignedUrl(zipPath, 3600);
     if (zipErr || !zipUrl) return json(500, { error: "Could not sign the ZIP download URL." });
     const { data: apkUpload, error: apkErr } = await admin.storage.from("apks").createSignedUploadUrl(apkPath);
     if (apkErr || !apkUpload) return json(500, { error: "Could not sign the APK upload URL." });
+    let aabUploadUrl = "";
+    if (wantsAab) {
+      const { data: aabUpload, error: aabErr } = await admin.storage.from("apks").createSignedUploadUrl(aabPath);
+      if (aabErr || !aabUpload) return json(500, { error: "Could not sign the AAB upload URL." });
+      aabUploadUrl = aabUpload.signedUrl;
+    }
 
     let iconUrl = "";
     if (icon_path) {
@@ -107,31 +117,49 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const dispatch = await fetch(
-      `https://api.github.com/repos/${ghOwner}/${ghRepo}/actions/workflows/apk-build.yml/dispatches`,
-      {
+    const legacyInputs = {
+      build_id: build.id,
+      zip_signed_url: zipUrl.signedUrl,
+      apk_upload_signed_url: apkUpload.signedUrl,
+      apk_storage_path: apkPath,
+      build_token: token,
+      app_name: build.app_name || "My App",
+      package_name: build.package_name || "com.apkforge.app",
+      build_type: build.build_type || "debug",
+      icon_signed_url: iconUrl,
+    };
+    const dispatchInputs = {
+      ...legacyInputs,
+      output_format: outputFormat,
+      aab_upload_signed_url: aabUploadUrl,
+      aab_storage_path: wantsAab ? aabPath : "",
+    };
+
+    const dispatchUrl = `https://api.github.com/repos/${ghOwner}/${ghRepo}/actions/workflows/apk-build.yml/dispatches`;
+    const dispatchHeaders = {
+      Authorization: `Bearer ${ghToken}`,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+    };
+    let dispatch = await fetch(dispatchUrl, {
+      method: "POST",
+      headers: dispatchHeaders,
+      body: JSON.stringify({ ref: "main", inputs: dispatchInputs }),
+    });
+
+    // Safety net: a workflow file that does not yet declare the AAB inputs
+    // makes GitHub reject the dispatch outright (422). Retry once with the
+    // legacy input set so ordinary APK builds keep working even if the
+    // workflow update has not been applied yet.
+    if (!dispatch.ok && wantsAab) {
+      const firstText = await dispatch.text();
+      console.warn(`Full-input dispatch failed (${dispatch.status}), retrying legacy inputs: ${firstText.slice(0, 200)}`);
+      dispatch = await fetch(dispatchUrl, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${ghToken}`,
-          Accept: "application/vnd.github+json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ref: "main",
-          inputs: {
-            build_id: build.id,
-            zip_signed_url: zipUrl.signedUrl,
-            apk_upload_signed_url: apkUpload.signedUrl,
-            apk_storage_path: apkPath,
-            build_token: token,
-            app_name: build.app_name || "My App",
-            package_name: build.package_name || "com.apkforge.app",
-            build_type: build.build_type || "debug",
-            icon_signed_url: iconUrl,
-          },
-        }),
-      },
-    );
+        headers: dispatchHeaders,
+        body: JSON.stringify({ ref: "main", inputs: legacyInputs }),
+      });
+    }
 
     if (!dispatch.ok) {
       const text = await dispatch.text();

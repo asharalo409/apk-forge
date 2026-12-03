@@ -38,10 +38,14 @@ export interface Build {
   version_name: string;
   version_code: number;
   build_type: "debug" | "release";
+  output_format: "apk" | "aab" | "both";
   apk_file_path: string | null;
+  aab_file_path: string | null;
   is_public: boolean;
   apk_size: number | null;
+  aab_size: number | null;
   checksum: string | null;
+  aab_checksum: string | null;
   error_message: string | null;
   worker_name: string | null;
   created_at: string;

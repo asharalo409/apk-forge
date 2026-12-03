@@ -103,12 +103,15 @@ Deno.serve(async (req: Request) => {
   if (typeof body.apk_file_path === "string") update.apk_file_path = body.apk_file_path;
   if (typeof body.apk_size === "number") update.apk_size = body.apk_size;
   if (typeof body.checksum === "string") update.checksum = body.checksum;
+  if (typeof body.aab_file_path === "string") update.aab_file_path = body.aab_file_path;
+  if (typeof body.aab_size === "number") update.aab_size = body.aab_size;
+  if (typeof body.aab_checksum === "string") update.aab_checksum = body.aab_checksum;
   if (typeof body.worker_name === "string") update.worker_name = body.worker_name.slice(0, 80);
 
-  // An APK path may only be recorded together with a completed status, so the
-  // UI can never offer a download for a build that did not really finish.
-  if (update.apk_file_path && update.status !== "completed") {
-    return new Response(JSON.stringify({ error: "apk_file_path requires status=completed" }), { status: 400 });
+  // An artifact path may only be recorded together with a completed status,
+  // so the UI can never offer a download for a build that did not really finish.
+  if ((update.apk_file_path || update.aab_file_path) && update.status !== "completed") {
+    return new Response(JSON.stringify({ error: "artifact paths require status=completed" }), { status: 400 });
   }
 
   if (Object.keys(update).length > 0) {

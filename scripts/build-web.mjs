@@ -5,9 +5,10 @@
 //
 // Usage:
 //   node scripts/build-web.mjs --root <projectRoot> --app-name "My App" \
-//     --app-id com.example.myapp --build-type debug --icon <icon.png|null>
+//     --app-id com.example.myapp --build-type debug --icon <icon.png|null> \
+//     --format apk|aab|both
 //
-// Prints the APK path on the last line as: APK_PATH=<path>
+// Prints one line per produced artifact: APK_PATH=<path> and/or AAB_PATH=<path>
 import { execFileSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -21,12 +22,12 @@ function run(cmd, args, cwd) {
   console.log(`$ ${cmd} ${args.join(" ")}`);
   execFileSync(cmd, args, { cwd, stdio: "inherit", shell: process.platform === "win32" });
 }
-function findApk(dir) {
+function findArtifact(dir, ext) {
   if (!existsSync(dir)) return null;
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, e.name);
-    if (e.isDirectory()) { const r = findApk(full); if (r) return r; }
-    else if (e.name.endsWith(".apk")) return full;
+    if (e.isDirectory()) { const r = findArtifact(full, ext); if (r) return r; }
+    else if (e.name.endsWith(ext)) return full;
   }
   return null;
 }
@@ -35,7 +36,14 @@ const rootArg = arg("root");
 const appName = arg("app-name", "My App");
 const appId = arg("app-id", "com.apkforge.app");
 const buildType = arg("build-type", "debug");
+const format = arg("format", "apk");
 const icon = arg("icon");
+if (!["apk", "aab", "both"].includes(format)) {
+  console.error(`build-web.mjs: unknown --format "${format}" (expected apk, aab or both)`);
+  process.exit(2);
+}
+const wantApk = format === "apk" || format === "both";
+const wantAab = format === "aab" || format === "both";
 if (!rootArg || !existsSync(rootArg)) { console.error("build-web.mjs: --root is required"); process.exit(2); }
 // Always work with an absolute project root: later steps run commands from
 // the wrapper folder, and a relative path would resolve against that folder
@@ -100,13 +108,27 @@ if (icon && icon !== "null" && existsSync(icon)) {
   console.log("Custom icon applied (all densities, adaptive override removed).");
 }
 
-// 3) Gradle build.
+// 3) Gradle build — assemble (APK) and/or bundle (AAB) in one invocation.
 const gradlew = join(work, "android", process.platform === "win32" ? "gradlew.bat" : "gradlew");
-run(gradlew, [buildType === "release" ? "assembleRelease" : "assembleDebug"], join(work, "android"));
+const variant = buildType === "release" ? "Release" : "Debug";
+const tasks = [];
+if (wantApk) tasks.push(`assemble${variant}`);
+if (wantAab) tasks.push(`bundle${variant}`);
+run(gradlew, tasks, join(work, "android"));
 
-const apk = findApk(join(work, "android/app/build/outputs/apk"));
-if (!apk || statSync(apk).size < 50_000) {
-  console.error("build-web.mjs: Gradle finished but no valid APK was produced.");
-  process.exit(4);
+if (wantApk) {
+  const apk = findArtifact(join(work, "android/app/build/outputs/apk"), ".apk");
+  if (!apk || statSync(apk).size < 50_000) {
+    console.error("build-web.mjs: Gradle finished but no valid APK was produced.");
+    process.exit(4);
+  }
+  console.log(`APK_PATH=${apk}`);
 }
-console.log(`APK_PATH=${apk}`);
+if (wantAab) {
+  const aab = findArtifact(join(work, "android/app/build/outputs/bundle"), ".aab");
+  if (!aab || statSync(aab).size < 50_000) {
+    console.error("build-web.mjs: Gradle finished but no valid AAB was produced.");
+    process.exit(4);
+  }
+  console.log(`AAB_PATH=${aab}`);
+}

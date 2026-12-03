@@ -60,7 +60,7 @@ export default function Admin() {
   const failed = builds.filter((b) => b.status === "failed" || b.status === "unsupported").length;
   const queued = builds.filter((b) => b.status === "queued").length;
   const active = builds.filter((b) => !["queued", "completed", "failed", "cancelled", "unsupported"].includes(b.status)).length;
-  const storageBytes = builds.reduce((sum, b) => sum + (b.apk_size ?? 0), 0);
+  const storageBytes = builds.reduce((sum, b) => sum + (b.apk_size ?? 0) + (b.aab_size ?? 0), 0);
   const buildsGloballyOn = (settingsDraft["builds_enabled_globally"] ?? settings["builds_enabled_globally"] ?? "true") !== "false";
 
   const limitsByUser = useMemo(() => {

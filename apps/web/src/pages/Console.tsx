@@ -135,6 +135,14 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
               <Download size={17} /> {L("APK ডাউনলোড করুন", "Download APK")}
             </button>
           )}
+          {build.status === "completed" && build.aab_file_path && (
+            <button className="btn-ghost" onClick={async () => {
+              const url = await getApkDownloadUrl(build.aab_file_path!);
+              if (url) window.open(url, "_blank");
+            }}>
+              <Download size={17} /> {L("AAB ডাউনলোড করুন (Play Store)", "Download AAB (Play Store)")}
+            </button>
+          )}
           {terminal && (
             <button className="btn-ghost" disabled={rerunning}
               onClick={async () => {

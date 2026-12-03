@@ -25,6 +25,14 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
     if (url) window.open(url, "_blank");
   }
 
+  async function downloadAab(build: Build) {
+    if (!build.aab_file_path) return; // never offer a download without a real AAB
+    setBusyId(build.id);
+    const url = await getApkDownloadUrl(build.aab_file_path);
+    setBusyId("");
+    if (url) window.open(url, "_blank");
+  }
+
   async function rerun(b: Build) {
     setBusyId(b.id); setActionMsg("");
     try { const newId = await rerunBuild(b); onNavigate("console", newId); }
@@ -74,11 +82,14 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
             <div key={b.id} className="card card-hover p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-glow ${b.apk_file_path ? "bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"}`}><Smartphone size={21} /></div>
+                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-glow ${b.apk_file_path || b.aab_file_path ? "bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"}`}><Smartphone size={21} /></div>
                   <div>
                     <p className="font-display font-semibold">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {b.apk_file_path ? `${b.app_name || "app"}-${b.version_name}.apk` : L("কোনো APK ফাইল নেই", "No APK file")} · {formatBytes(b.apk_size)} · {b.package_name}
+                      {[
+                        b.apk_file_path ? `${b.app_name || "app"}-${b.version_name}.apk · ${formatBytes(b.apk_size)}` : null,
+                        b.aab_file_path ? `${b.app_name || "app"}-${b.version_name}.aab · ${formatBytes(b.aab_size)}` : null,
+                      ].filter(Boolean).join("  +  ") || L("কোনো ফাইল নেই", "No file")} · {b.package_name}
                     </p>
                   </div>
                 </div>
@@ -92,7 +103,7 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
               {b.error_message && (b.status === "failed" || b.status === "unsupported") && (
                 <p className="mt-3 rounded-lg bg-red-500/10 p-2.5 text-xs text-red-600 dark:text-red-300">{b.error_message}</p>
               )}
-              {b.status === "completed" && b.apk_file_path && (
+              {b.status === "completed" && (b.apk_file_path || b.aab_file_path) && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-500/5 px-3.5 py-2.5">
                   <span className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                     {b.is_public ? <Globe size={14} className="text-emerald-500" /> : <Lock size={14} className="text-slate-400" />}
@@ -107,6 +118,11 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
                 <button className="btn-primary !px-4 !py-2 text-xs" disabled={!b.apk_file_path || busyId === b.id} onClick={() => void download(b)}>
                   {busyId === b.id ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {L("APK ডাউনলোড", "Download APK")}
                 </button>
+                {b.aab_file_path && (
+                  <button className="btn-ghost !px-4 !py-2 text-xs" disabled={busyId === b.id} onClick={() => void downloadAab(b)}>
+                    <Download size={15} /> {L("AAB ডাউনলোড (Play Store)", "Download AAB (Play Store)")}
+                  </button>
+                )}
                 <button className="btn-ghost !px-4 !py-2 text-xs" disabled={!b.apk_file_path || busyId === b.id} onClick={() => void showQr(b)}>
                   <FileDown size={15} /> {L("QR কোড", "QR code")}
                 </button>

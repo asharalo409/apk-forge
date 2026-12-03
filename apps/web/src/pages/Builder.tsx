@@ -31,6 +31,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
   const [versionName, setVersionName] = useState("1.0.0");
   const [versionCode, setVersionCode] = useState(1);
   const [buildType, setBuildType] = useState<"debug" | "release">("debug");
+  const [outputFormat, setOutputFormat] = useState<"apk" | "aab" | "both">("apk");
   const [envVars, setEnvVars] = useState<{ key: string; value: string }[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [busy, setBusy] = useState("");
@@ -144,12 +145,20 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       setBusy(L("আপনার বিল্ড তৈরি হচ্ছে...", "Creating your build..."));
       const token = randomToken();
       const tokenHash = await sha256Hex(token);
-      const { data: build, error: buildErr } = await supabase.from("builds").insert({
+      const buildRow: Record<string, unknown> = {
         user_id: user.id, project_id: projectId, status: "queued", progress: 5,
         app_name: appName || "My App", package_name: effectivePackage,
         version_name: versionName, version_code: versionCode, build_type: buildType,
+        output_format: outputFormat,
         report_token_hash: tokenHash,
-      }).select("*").single();
+      };
+      let { data: build, error: buildErr } = await supabase.from("builds").insert(buildRow).select("*").single();
+      // Migration 0004 adds output_format; if the live database does not have
+      // the column yet, retry without it so builds keep working meanwhile.
+      if (buildErr && /output_format/.test(buildErr.message)) {
+        delete buildRow.output_format;
+        ({ data: build, error: buildErr } = await supabase.from("builds").insert(buildRow).select("*").single());
+      }
       if (buildErr || !build) throw new Error(buildErr?.message ?? L("বিল্ড তৈরি করা যায়নি।", "Could not create the build."));
 
       // Ask the API to dispatch the GitHub Actions runner. If dispatch fails,
@@ -277,6 +286,27 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
           </div>
         </div>
 
+        <div className="mt-5">
+          <label className="label">{L("আউটপুট ফরম্যাট", "Output format")}</label>
+          <div className="flex flex-wrap gap-2">
+            {([
+              { key: "apk", label: "APK" },
+              { key: "aab", label: "AAB" },
+              { key: "both", label: L("APK + AAB দুটোই", "APK + AAB both") },
+            ] as const).map((o) => (
+              <button key={o.key} type="button" onClick={() => setOutputFormat(o.key)}
+                className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${outputFormat === o.key ? "bg-accent-500 text-white" : "border border-slate-300 dark:border-white/15"}`}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-slate-400">
+            {outputFormat === "apk" && L("APK সরাসরি ফোনে ইনস্টল করা যায় — বন্ধুদের পাঠানো বা নিজে পরীক্ষার জন্য।", "An APK installs directly on a phone — for testing or sharing with friends.")}
+            {outputFormat === "aab" && L("AAB হলো Google Play Store-এ আপলোডের ফরম্যাট। এটি সরাসরি ফোনে ইনস্টল করা যায় না।", "An AAB is the format Google Play Store accepts for uploads. It cannot be installed on a phone directly.")}
+            {outputFormat === "both" && L("দুটোই তৈরি হবে — APK নিজে ইনস্টলের জন্য, AAB Play Store-এ আপলোডের জন্য। বিল্ডে একটু বেশি সময় লাগতে পারে।", "Both will be built — the APK for installing yourself, the AAB for uploading to the Play Store. The build may take a little longer.")}
+          </p>
+        </div>
+
         <button type="button" className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-accent-500"
           onClick={() => setShowAdvanced((v) => !v)}>
           {L("উন্নত সেটিংস", "Advanced settings")} <ChevronDown size={16} className={showAdvanced ? "rotate-180 transition" : "transition"} />
@@ -305,7 +335,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
                 {(["debug", "release"] as const).map((t) => (
                   <button key={t} type="button" onClick={() => setBuildType(t)}
                     className={`rounded-xl px-4 py-2.5 text-sm font-semibold capitalize transition ${buildType === t ? "bg-accent-500 text-white" : "border border-slate-300 dark:border-white/15"}`}>
-                    {t} APK
+                    {t}
                   </button>
                 ))}
               </div>
@@ -354,7 +384,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       <button className="btn-primary mt-6 w-full py-4 text-base" disabled={!zipFile || !detection || detection.type === "unknown" || Boolean(busy) || !canBuildReal || Boolean(buildBlock)}
         onClick={() => void startBuild()}>
         {busy ? <Loader2 size={19} className="animate-spin" /> : buildBlock ? <Ban size={19} /> : <Hammer size={19} />}
-        {buildBlock ? L("এখন বিল্ড বন্ধ আছে", "Builds are stopped right now") : canBuildReal ? L("APK বানান", "Build APK") : isSupabaseConfigured ? L("APK বানাতে সাইন ইন করুন", "Sign in to build your APK") : L("APK বানান (ব্যাকএন্ড সেটআপ লাগবে)", "Build APK (backend setup required)")}
+        {buildBlock ? L("এখন বিল্ড বন্ধ আছে", "Builds are stopped right now") : canBuildReal ? L("বিল্ড করুন", "Build") : isSupabaseConfigured ? L("বিল্ড করতে সাইন ইন করুন", "Sign in to build") : L("বিল্ড করুন (ব্যাকএন্ড সেটআপ লাগবে)", "Build (backend setup required)")}
       </button>
       {busy && (
         <p className="mt-5 flex items-center justify-center gap-2 text-sm text-accent-500">

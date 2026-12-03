@@ -9,11 +9,19 @@ import { fetchMyBuilds, fetchMyProjects, fetchMyUsageLimits, updateProfile } fro
 import { formatBytes, formatDate, type Build, type Page, type Project, type UsageLimits } from "../lib/types";
 import { EmptyState, Reveal, SetupBanner, StatusBadge } from "../components/ui";
 import { BuildListSkeleton, StatSkeleton } from "../components/skeletons";
-import { L } from "../lib/lang";
+import { AppearancePanel, type AccentKey, type BgKey } from "../components/shell";
+import { L, type Lang } from "../lib/lang";
 
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 
-export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
+export type AppearanceProps = {
+  dark: boolean; onToggleDark: () => void;
+  lang: Lang; onLang: (l: Lang) => void;
+  accent: AccentKey; onAccent: (a: AccentKey) => void;
+  bg: BgKey; onBg: (b: BgKey) => void;
+};
+
+export default function Dashboard({ onNavigate, appearance }: { onNavigate: (p: Page, buildId?: string) => void; appearance: AppearanceProps }) {
   const { profile, user, isGuest } = useAuth();
   const [builds, setBuilds] = useState<Build[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -388,6 +396,11 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
                     )}
                   </div>
                 </div>
+              </div>
+
+              {/* Appearance — theme, language, design theme, background */}
+              <div className="mt-5">
+                <AppearancePanel {...appearance} />
               </div>
             </>
           )}

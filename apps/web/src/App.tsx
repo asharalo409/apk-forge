@@ -9,7 +9,7 @@ import { fetchMyBuilds } from "./lib/data";
 import { ThemeToggle } from "./components/ui";
 import Toasts from "./components/Toasts";
 import { fireConfetti, toast } from "./components/celebrate";
-import { AppearancePanel, MobileBottomNav, ScrollProgress, type AccentKey, type BgKey } from "./components/shell";
+import { MobileBottomNav, ScrollProgress, type AccentKey, type BgKey } from "./components/shell";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
 import Home from "./pages/Home";
@@ -392,9 +392,6 @@ export default function App() {
           <UserRound size={15} /> {isGuest ? L("অতিথি — সাইন ইন করুন", "Guest — Sign in") : L("সাইন ইন", "Sign in")}
         </button>
       )}
-      <div className="mt-3.5">
-        <AppearancePanel dark={dark} onToggleDark={() => setDark((d) => !d)} lang={lang} onLang={switchLang} accent={accent} onAccent={setAccent} bg={bgTheme} onBg={setBgTheme} />
-      </div>
     </>
   );
 
@@ -405,7 +402,17 @@ export default function App() {
       {page === "console" && <ConsolePage buildId={buildId} onNavigate={navigate} />}
       {page === "downloads" && <Downloads onNavigate={navigate} />}
       {page === "gallery" && <Gallery />}
-      {page === "dashboard" && <Dashboard onNavigate={navigate} />}
+      {page === "dashboard" && (
+        <Dashboard
+          onNavigate={navigate}
+          appearance={{
+            dark, onToggleDark: () => setDark((d) => !d),
+            lang, onLang: switchLang,
+            accent, onAccent: setAccent,
+            bg: bgTheme, onBg: setBgTheme,
+          }}
+        />
+      )}
       {page === "docs" && <Docs />}
       {page === "tools" && <Tools />}
       {page === "admin" && <Admin />}
@@ -549,9 +556,6 @@ export default function App() {
               <UserRound size={15} /> {isGuest ? L("অতিথি — সাইন ইন করুন", "Guest — Sign in") : L("সাইন ইন", "Sign in")}
             </button>
           )}
-          <div className="mt-3.5">
-            <AppearancePanel dark={dark} onToggleDark={() => setDark((d) => !d)} lang={lang} onLang={switchLang} accent={accent} onAccent={setAccent} bg={bgTheme} onBg={setBgTheme} />
-          </div>
         </div>
         </div>
       </aside>

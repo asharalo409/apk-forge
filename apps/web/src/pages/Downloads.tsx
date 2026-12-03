@@ -4,6 +4,7 @@ import { CheckCircle2, Download, FileDown, Globe, Loader2, Lock, RotateCcw, Smar
 import { deleteBuild, fetchMyBuilds, getApkDownloadUrl, rerunBuild, setBuildPublic } from "../lib/data";
 import { formatBytes, formatDate, isTerminal, type Build, type Page } from "../lib/types";
 import { EmptyState, PageHeader, SetupBanner, StatusBadge, Toggle } from "../components/ui";
+import { BuildListSkeleton } from "../components/skeletons";
 import { L } from "../lib/lang";
 
 export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
@@ -73,7 +74,7 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
       {actionMsg && <p className="mt-4 rounded-xl bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-300">{actionMsg}</p>}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-16 text-slate-400"><Loader2 className="animate-spin" /> {L("আপনার বিল্ড লোড হচ্ছে...", "Loading your builds...")}</div>
+        <BuildListSkeleton rows={3} />
       ) : builds.length === 0 ? (
         <EmptyState title={L("এখনো কোনো বিল্ড নেই", "No builds yet")} hint={L("প্রথম প্রজেক্টের ZIP আপলোড করুন, আপনার APK এখানে আসবে।", "Upload your first project ZIP and your APKs will appear here.")} />
       ) : (

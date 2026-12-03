@@ -3,6 +3,7 @@ import {
   Layers, Loader2, ScanSearch, ShieldCheck, Smartphone, Sparkles, Zap,
 } from "lucide-react";
 import { CountUp, Reveal } from "../components/ui";
+import { ParticleField, PipelineDiagram, TechMarquee, TerminalHero } from "../components/showcase";
 import type { Page } from "../lib/types";
 import { L } from "../lib/lang";
 
@@ -63,6 +64,7 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0">
+          <ParticleField />
           <div className="absolute -top-40 left-1/2 h-[28rem] w-[54rem] -translate-x-1/2 rounded-full bg-accent-500/20 blur-3xl dark:bg-accent-500/25" />
           <div className="absolute -left-32 top-24 h-72 w-72 animate-drift rounded-full bg-blue-500/15 blur-3xl" />
           <div className="absolute -right-32 top-40 h-72 w-72 animate-drift rounded-full bg-violet-500/15 blur-3xl" />
@@ -173,8 +175,16 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
               ))}
             </div>
           </div>
+
+          {/* Live terminal + pipeline */}
+          <div className="mx-auto mt-12 grid max-w-5xl items-stretch gap-6 animate-fade-up [animation-delay:480ms] lg:grid-cols-2">
+            <TerminalHero />
+            <PipelineDiagram />
+          </div>
         </div>
       </section>
+
+      <TechMarquee />
 
       {/* Features */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">

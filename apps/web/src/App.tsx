@@ -7,6 +7,9 @@ import { useAuth } from "./lib/auth";
 import { getLang, setLang, L, type Lang } from "./lib/lang";
 import { fetchMyBuilds } from "./lib/data";
 import { ThemeToggle } from "./components/ui";
+import Toasts from "./components/Toasts";
+import { fireConfetti, toast } from "./components/celebrate";
+import { MobileBottomNav, ScrollProgress, ThemeControls, type AccentKey, type BgKey } from "./components/shell";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
 import Home from "./pages/Home";
@@ -155,6 +158,8 @@ function MobileDrawer({
 function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | null; onOpen: (id: string) => void }) {
   const { user, isGuest } = useAuth();
   const [active, setActive] = useState<Build | null>(null);
+  const prevActive = useRef<Build | null>(null);
+  const fired = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!user || isGuest) { setActive(null); return; }
@@ -163,7 +168,23 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
       try {
         const builds = await fetchMyBuilds();
         if (!alive) return;
-        setActive(builds.find((b) => !isTerminal(b.status)) ?? null);
+        /* A build we were watching just finished → celebrate + toast once. */
+        const prev = prevActive.current;
+        if (prev && !fired.current.has(prev.id)) {
+          const now = builds.find((b) => b.id === prev.id);
+          if (now && isTerminal(now.status)) {
+            fired.current.add(prev.id);
+            if (now.status === "completed") {
+              fireConfetti();
+              toast(L("বিল্ড সম্পন্ন হয়েছে!", "Build completed!"), now.app_name || undefined, "success");
+            } else if (now.status === "failed" || now.status === "unsupported") {
+              toast(L("বিল্ড ব্যর্থ হয়েছে", "Build failed"), now.error_message || now.app_name || undefined, "error");
+            }
+          }
+        }
+        const act = builds.find((b) => !isTerminal(b.status)) ?? null;
+        prevActive.current = act;
+        setActive(act);
       } catch { /* keep the last known state */ }
     }
     void check();
@@ -179,7 +200,7 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
     <button
       type="button"
       onClick={() => onOpen(active.id)}
-      className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 overflow-hidden rounded-2xl border border-white/25 bg-navy-950/90 text-left text-white shadow-glow-lg backdrop-blur-xl transition duration-300 hover:scale-[1.01] active:scale-[.99]"
+      className="fixed bottom-[86px] left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 overflow-hidden rounded-2xl border border-white/25 bg-navy-950/90 text-left text-white shadow-glow-lg backdrop-blur-xl transition duration-300 hover:scale-[1.01] active:scale-[.99] lg:bottom-4"
     >
       <span className="flex items-center gap-3 px-4 pb-3 pt-3.5">
         <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600">
@@ -208,6 +229,8 @@ export default function App() {
   const [page, setPage] = useState<Page>("home");
   const [buildId, setBuildId] = useState<string | null>(null);
   const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme") !== "light");
+  const [accent, setAccent] = useState<AccentKey>(() => (localStorage.getItem("apkforge_accent") as AccentKey) || "violet");
+  const [bgTheme, setBgTheme] = useState<BgKey>(() => (localStorage.getItem("apkforge_bg") as BgKey) || "aurora");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lang, setLangState] = useState<Lang>(() => getLang());
   const edgeTouch = useRef<{ x: number; y: number } | null>(null);
@@ -216,6 +239,31 @@ export default function App() {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.setItem("apkforge_theme", dark ? "dark" : "light");
   }, [dark]);
+
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent;
+    localStorage.setItem("apkforge_accent", accent);
+  }, [accent]);
+
+  useEffect(() => {
+    document.documentElement.dataset.bg = bgTheme;
+    localStorage.setItem("apkforge_bg", bgTheme);
+  }, [bgTheme]);
+
+  /* Spotlight: cards get --mx/--my vars so a soft glow follows the pointer. */
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    function onMove(e: PointerEvent) {
+      const card = (e.target as HTMLElement).closest?.(".card") as HTMLElement | null;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      if (r.width === 0) return;
+      card.style.setProperty("--mx", `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+      card.style.setProperty("--my", `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+    }
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
 
   useEffect(() => { window.scrollTo({ top: 0 }); }, [page]);
 
@@ -350,6 +398,9 @@ export default function App() {
         <span className="text-xs text-slate-400">{L("ভাষা", "Language")}</span>
         {langToggle}
       </div>
+      <div className="mt-3.5 border-t border-slate-200/70 pt-3.5 dark:border-white/[.06]">
+        <ThemeControls accent={accent} onAccent={setAccent} bg={bgTheme} onBg={setBgTheme} />
+      </div>
     </>
   );
 
@@ -371,6 +422,8 @@ export default function App() {
   if (isMarketing) {
     return (
       <div key={lang} className="flex min-h-screen flex-col" {...edgeSwipe}>
+        <ScrollProgress />
+        <Toasts />
         <MobileDrawer
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
@@ -437,6 +490,8 @@ export default function App() {
             © {new Date().getFullYear()} APK Forge — {L("আপনার ZIP থেকে Android অ্যাপ বানান।", "Turn your ZIP into an Android app.")}
           </div>
         </footer>
+        <div className="h-[62px] lg:hidden" />
+        <MobileBottomNav page={page} onNavigate={navigate} />
       </div>
     );
   }
@@ -444,6 +499,8 @@ export default function App() {
   /* ------- App shell (sidebar) for Builder / Console / Downloads / Dashboard / Docs / Admin ------- */
   return (
     <div key={lang} className="min-h-screen lg:flex" {...edgeSwipe}>
+      <ScrollProgress />
+      <Toasts />
       <MobileDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
@@ -505,6 +562,9 @@ export default function App() {
             <span className="text-xs text-slate-400">{L("ভাষা", "Language")}</span>
             {langToggle}
           </div>
+          <div className="mt-3.5 border-t border-slate-200/70 pt-3.5 dark:border-white/[.06]">
+            <ThemeControls accent={accent} onAccent={setAccent} bg={bgTheme} onBg={setBgTheme} />
+          </div>
         </div>
       </aside>
 
@@ -530,6 +590,8 @@ export default function App() {
       </div>
 
       <main className="min-w-0 flex-1 animate-fade-in">{pageContent}</main>
+      <div className="h-[62px] lg:hidden" />
+      <MobileBottomNav page={page} onNavigate={navigate} />
       <LiveBuildBar currentBuildId={page === "console" ? buildId : null} onOpen={(id) => navigate("console", id)} />
     </div>
   );

@@ -350,3 +350,145 @@ html.dark body {
 @media (prefers-reduced-motion: reduce) {
   .btn-primary::after { display: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   Design pass 5 — templates & scenes:
+   • Accent templates: --acc-* variables feed the Tailwind accent palette, so
+     one attribute on <html> recolours the whole site (html[data-accent]).
+   • Background themes: html[data-bg] restyles the page backdrop + aurora
+     blobs — premium looks (midnight, royal, ocean, sunset, carbon).
+   • Marquee, terminal caret, skeleton shimmer, auth scene transitions,
+     pipeline flow line and pointer spotlight on cards.
+--------------------------------------------------------------------------- */
+:root, html[data-accent="violet"] { --acc-300: 165 180 252; --acc-400: 129 140 248; --acc-500: 99 102 241; --acc-600: 84 87 232; }
+html[data-accent="ocean"]   { --acc-300: 125 211 252; --acc-400: 56 189 248;  --acc-500: 14 165 233;  --acc-600: 2 132 199; }
+html[data-accent="sunset"]  { --acc-300: 253 186 116; --acc-400: 251 146 60;  --acc-500: 249 115 22;  --acc-600: 234 88 12; }
+html[data-accent="emerald"] { --acc-300: 110 231 183; --acc-400: 52 211 153;  --acc-500: 16 185 129;  --acc-600: 5 150 105; }
+
+html[data-accent="ocean"] .auth-frame::before   { background: conic-gradient(from var(--auth-angle), #0284C7, #06B6D4, #059669, #2563EB, #0284C7); }
+html[data-accent="sunset"] .auth-frame::before  { background: conic-gradient(from var(--auth-angle), #EA580C, #EC4899, #F59E0B, #7C3AED, #EA580C); }
+html[data-accent="emerald"] .auth-frame::before { background: conic-gradient(from var(--auth-angle), #059669, #10B981, #2563EB, #7C3AED, #059669); }
+
+/* --- Background themes (premium looks) --- */
+html[data-bg="royal"] body { background-color: #F4F0FE; }
+html[data-bg="ocean"] body { background-color: #EFFAFA; }
+html[data-bg="sunset"] body { background-color: #FDF6EC; }
+html[data-bg="carbon"] body { background-color: #F1F2F4; }
+html[data-bg="midnight"] body { background-color: #EEF1F8; }
+
+html.dark[data-bg="midnight"] body {
+  background-color: #05070F;
+  background-image:
+    radial-gradient(rgba(255,255,255,.55) 1px, transparent 1.4px),
+    radial-gradient(rgba(255,255,255,.35) 1px, transparent 1.4px),
+    linear-gradient(to right, rgba(148,163,184,.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148,163,184,.04) 1px, transparent 1px),
+    radial-gradient(50rem 26rem at 80% -10%, rgba(99,102,241,.16), transparent 60%);
+  background-size: 110px 110px, 170px 170px, 44px 44px, 44px 44px, auto;
+  background-position: 0 0, 40px 60px, 0 0, 0 0, 0 0;
+}
+html.dark[data-bg="royal"] body {
+  background-color: #120826;
+  background-image:
+    linear-gradient(to right, rgba(216,180,254,.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(216,180,254,.05) 1px, transparent 1px),
+    radial-gradient(55rem 28rem at 85% -10%, rgba(168,85,247,.20), transparent 60%),
+    radial-gradient(45rem 24rem at -10% 0%, rgba(236,72,153,.10), transparent 55%);
+  background-size: 44px 44px, 44px 44px, auto, auto;
+}
+html.dark[data-bg="ocean"] body {
+  background-color: #04141F;
+  background-image:
+    linear-gradient(to right, rgba(103,232,249,.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(103,232,249,.05) 1px, transparent 1px),
+    radial-gradient(55rem 28rem at 85% -10%, rgba(6,182,212,.18), transparent 60%),
+    radial-gradient(45rem 24rem at -10% 0%, rgba(16,185,129,.10), transparent 55%);
+  background-size: 44px 44px, 44px 44px, auto, auto;
+}
+html.dark[data-bg="sunset"] body {
+  background-color: #180C07;
+  background-image:
+    linear-gradient(to right, rgba(253,186,116,.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(253,186,116,.05) 1px, transparent 1px),
+    radial-gradient(55rem 28rem at 85% -10%, rgba(249,115,22,.18), transparent 60%),
+    radial-gradient(45rem 24rem at -10% 0%, rgba(236,72,153,.10), transparent 55%);
+  background-size: 44px 44px, 44px 44px, auto, auto;
+}
+html.dark[data-bg="carbon"] body {
+  background-color: #0A0A0C;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 34px 34px, 34px 34px;
+}
+html.dark[data-bg="royal"] body::before { background: radial-gradient(circle, rgba(168,85,247,.22), transparent 65%); }
+html.dark[data-bg="royal"] body::after { background: radial-gradient(circle, rgba(236,72,153,.14), transparent 65%); }
+html.dark[data-bg="ocean"] body::before { background: radial-gradient(circle, rgba(6,182,212,.20), transparent 65%); }
+html.dark[data-bg="ocean"] body::after { background: radial-gradient(circle, rgba(16,185,129,.12), transparent 65%); }
+html.dark[data-bg="sunset"] body::before { background: radial-gradient(circle, rgba(249,115,22,.20), transparent 65%); }
+html.dark[data-bg="sunset"] body::after { background: radial-gradient(circle, rgba(236,72,153,.12), transparent 65%); }
+html.dark[data-bg="carbon"] body::before, html.dark[data-bg="carbon"] body::after { background: radial-gradient(circle, rgba(255,255,255,.05), transparent 65%); }
+html.dark[data-bg="midnight"] body::before { background: radial-gradient(circle, rgba(99,102,241,.20), transparent 65%); }
+html.dark[data-bg="midnight"] body::after { background: radial-gradient(circle, rgba(56,189,248,.10), transparent 65%); }
+
+/* --- Spotlight cards: a soft glow follows the pointer (vars set from JS) --- */
+.card {
+  background-image:
+    radial-gradient(340px circle at var(--mx, 50%) var(--my, -30%), rgba(99,102,241,.10), transparent 55%),
+    linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 38%);
+}
+html.dark .card {
+  background-image:
+    radial-gradient(340px circle at var(--mx, 50%) var(--my, -30%), rgba(129,140,248,.13), transparent 55%),
+    linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 42%);
+}
+
+/* --- Tech marquee --- */
+@keyframes marquee-x { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee-track { animation: marquee-x 30s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+/* --- Terminal caret --- */
+@keyframes caret-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.term-caret {
+  display: inline-block; width: 8px; height: 15px; vertical-align: -2px;
+  background: #34D399; animation: caret-blink 1.05s steps(1) infinite;
+}
+
+/* --- Skeleton shimmer --- */
+@keyframes skeleton-wave {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background-color: rgba(100,116,139,.14);
+  background-image: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+  background-size: 800px 100%;
+  animation: skeleton-wave 1.5s linear infinite;
+}
+html.dark .skeleton {
+  background-color: rgba(148,163,184,.10);
+  background-image: linear-gradient(90deg, transparent, rgba(255,255,255,.07), transparent);
+  background-size: 800px 100%;
+}
+
+/* --- Auth scene transitions --- */
+@keyframes scene-in {
+  0% { opacity: 0; transform: translateX(16px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+.scene-in { animation: scene-in .45s cubic-bezier(.22,.8,.32,1) both; }
+
+/* --- Pipeline flow line (marching dashes) --- */
+@keyframes dash-move { to { background-position-x: 24px; } }
+.pipeline-line {
+  background-image: linear-gradient(to right, rgb(var(--acc-500) / .55) 55%, transparent 45%);
+  background-size: 24px 2px;
+  background-repeat: repeat-x;
+  background-position: 0 center;
+  animation: dash-move 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track, .term-caret, .skeleton, .scene-in, .pipeline-line { animation: none !important; }
+}

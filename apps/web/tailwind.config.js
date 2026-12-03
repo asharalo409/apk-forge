@@ -19,10 +19,10 @@ export default {
           600: "#27395F",
         },
         accent: {
-          300: "#A5B4FC",
-          400: "#818CF8",
-          500: "#6366F1",
-          600: "#5457E8",
+          300: "rgb(var(--acc-300) / <alpha-value>)",
+          400: "rgb(var(--acc-400) / <alpha-value>)",
+          500: "rgb(var(--acc-500) / <alpha-value>)",
+          600: "rgb(var(--acc-600) / <alpha-value>)",
         },
       },
       boxShadow: {

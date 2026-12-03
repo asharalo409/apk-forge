@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   CheckCircle2, Eye, EyeOff, FileArchive, Hammer, Loader2, Lock,
-  LogIn, Mail, ShieldCheck, Smartphone, Sparkles, User, UserPlus, Zap,
+  LogIn, LogOut, Mail, ShieldCheck, Smartphone, Sparkles, User, UserPlus, Zap,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
@@ -27,8 +27,9 @@ function flowSteps() {
 }
 
 export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [accountView, setAccountView] = useState<"account" | "signout">("account");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -37,15 +38,44 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  /* Signed in: two separate scenes — the account scene, and its own
+     sign-out confirmation scene. */
   if (user) {
     return (
-      <div className="mx-auto max-w-md px-4 py-16 text-center">
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
-          <CheckCircle2 size={32} />
-        </span>
-        <h1 className="mt-5 font-display text-2xl font-bold">{L("আপনি সাইন ইন করেছেন", "You are signed in")}</h1>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{user.email}</p>
-        <button className="btn-primary mt-6" onClick={() => onNavigate("builder")}>{L("বিল্ডারে যান", "Go to the Builder")}</button>
+      <div className="mx-auto max-w-md px-4 py-16">
+        {accountView === "account" ? (
+          <div key="account" className="scene-in text-center">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-accent-500">Scene · {L("অ্যাকাউন্ট", "Account")}</p>
+            <span className="mx-auto mt-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
+              <CheckCircle2 size={32} />
+            </span>
+            <h1 className="mt-5 font-display text-2xl font-bold">{L("আপনি সাইন ইন করেছেন", "You are signed in")}</h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{user.email}</p>
+            <div className="mt-7 flex flex-col gap-2.5">
+              <button className="btn-primary w-full" onClick={() => onNavigate("builder")}>{L("বিল্ডারে যান", "Go to the Builder")}</button>
+              <button className="btn-ghost w-full" onClick={() => setAccountView("signout")}>
+                <LogOut size={16} /> {L("সাইন আউট", "Sign out")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div key="signout" className="scene-in text-center">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-red-500">Scene · {L("সাইন আউট", "Sign out")}</p>
+            <span className="mx-auto mt-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/12 text-red-500">
+              <LogOut size={30} />
+            </span>
+            <h1 className="mt-5 font-display text-2xl font-bold">{L("সাইন আউট করবেন?", "Sign out?")}</h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              {L("সাইন আউট করলে আবার বিল্ড করতে সাইন ইন করতে হবে। আপনার বিল্ড আর ডাউনলোড আগের মতোই থাকবে।", "After signing out you will need to sign in again to build. Your builds and downloads stay exactly as they are.")}
+            </p>
+            <div className="mt-7 flex flex-col gap-2.5">
+              <button className="btn-danger w-full !py-3" onClick={async () => { await signOut(); onNavigate("home"); }}>
+                <LogOut size={16} /> {L("হ্যাঁ, সাইন আউট করুন", "Yes, sign me out")}
+              </button>
+              <button className="btn-ghost w-full" onClick={() => setAccountView("account")}>{L("না, থাকুন", "No, stay")}</button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -115,9 +145,17 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
           </div>
         </div>
 
-        {/* ---------- Form panel ---------- */}
+        {/* ---------- Form panel: sign-in and create-account are separate
+             scenes inside this one view; switching replays the scene-in
+             animation so each feels like its own screen. ---------- */}
         <div className="relative px-6 py-9 sm:px-10 lg:py-12">
-          <h2 className="mt-2 text-center font-display text-2xl font-bold tracking-tight">
+          <div key={mode} className="scene-in">
+          <div className="flex items-center justify-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[.16em]">
+            <span className={mode === "login" ? "text-accent-500" : "text-slate-400 dark:text-slate-500"}>Scene 01 · {L("সাইন ইন", "Sign in")}</span>
+            <span className="h-px w-6 bg-slate-300 dark:bg-white/15" />
+            <span className={mode === "register" ? "text-accent-500" : "text-slate-400 dark:text-slate-500"}>Scene 02 · {L("অ্যাকাউন্ট খুলুন", "Create account")}</span>
+          </div>
+          <h2 className="mt-3 text-center font-display text-2xl font-bold tracking-tight">
             <span className="gradient-text gradient-text-animated">{mode === "login" ? L("স্বাগতম ফিরে আসায়", "Welcome back") : L("ফ্রি অ্যাকাউন্ট খুলুন", "Create your free account")}</span>
           </h2>
           <p className="mt-1.5 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -183,7 +221,24 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
               {busy ? <Loader2 size={18} className="animate-spin" /> : mode === "login" ? <LogIn size={18} /> : <UserPlus size={18} />}
               {mode === "login" ? L("সাইন ইন করুন", "Sign in") : L("অ্যাকাউন্ট খুলুন", "Create account")}
             </button>
+
+            <p className="pt-1 text-center text-sm text-slate-500 dark:text-slate-400">
+              {mode === "login" ? (
+                <>{L("এখানে নতুন?", "New here?")}{" "}
+                  <button type="button" className="font-semibold text-accent-600 hover:underline dark:text-accent-300" onClick={() => { setMode("register"); setError(""); setMessage(""); }}>
+                    {L("অ্যাকাউন্ট খুলুন →", "Create an account →")}
+                  </button>
+                </>
+              ) : (
+                <>{L("ইতিমধ্যে অ্যাকাউন্ট আছে?", "Already have an account?")}{" "}
+                  <button type="button" className="font-semibold text-accent-600 hover:underline dark:text-accent-300" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>
+                    {L("সাইন ইন করুন →", "Sign in →")}
+                  </button>
+                </>
+              )}
+            </p>
           </form>
+          </div>
 
           <div className="mx-auto max-w-sm">
             <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">

@@ -168,12 +168,15 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
         </div>
       </div>
 
-      {/* Logs */}
+      {/* Logs — styled as a real terminal window */}
       <div className="card mt-6 overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-slate-200 px-5 py-3 dark:border-white/10">
-          <TerminalSquare size={17} className="text-accent-500" />
-          <h2 className="font-display text-sm font-semibold">{L("বিল্ড লগ", "Build logs")}</h2>
-          <span className="ml-auto text-xs text-slate-400">{L(`${logs.length}টি লাইন · বিল্ড জব থেকে সরাসরি`, `${logs.length} lines · live from the build job`)}</span>
+        <div className="flex items-center gap-2 bg-navy-950 px-5 py-3">
+          <span className="h-3 w-3 rounded-full bg-[#FF5F57]" />
+          <span className="h-3 w-3 rounded-full bg-[#FEBC2E]" />
+          <span className="h-3 w-3 rounded-full bg-[#28C840]" />
+          <TerminalSquare size={15} className="ml-2 text-accent-300" />
+          <h2 className="font-mono text-xs font-semibold uppercase tracking-[.14em] text-slate-200">build.log — {L("বিল্ড লগ", "Build logs")}</h2>
+          <span className="ml-auto font-mono text-[11px] text-slate-500">{L(`${logs.length}টি লাইন · লাইভ`, `${logs.length} lines · live`)}</span>
         </div>
         <div className="max-h-80 overflow-y-auto bg-navy-950 p-5 font-mono text-xs leading-relaxed text-slate-300 [background-image:radial-gradient(40rem_16rem_at_50%_-10%,rgba(99,102,241,.12),transparent)]">
           {logs.length === 0 && <p className="text-slate-500">{L("এখনো কোনো লগ নেই। বিল্ড জব রিপোর্ট করলেই লগের লাইন এখানে আসবে।", "No logs yet. Log lines appear here as the build job reports them.")}</p>}
@@ -182,6 +185,7 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
               <span className="text-slate-500">{new Date(l.created_at).toLocaleTimeString(dateLocale())} </span>{l.message}
             </p>
           ))}
+          {!terminal && <p className="mt-1"><span className="term-caret" /></p>}
         </div>
       </div>
     </div>

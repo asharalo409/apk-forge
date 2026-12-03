@@ -3,6 +3,7 @@ import { Crown, Download, Globe, Loader2, Smartphone } from "lucide-react";
 import { fetchPublicBuilds, getApkDownloadUrl } from "../lib/data";
 import { formatBytes, formatDate, type PublicBuild } from "../lib/types";
 import { EmptyState, PageHeader, SetupBanner } from "../components/ui";
+import { BuildListSkeleton } from "../components/skeletons";
 import { L } from "../lib/lang";
 
 /**
@@ -42,7 +43,7 @@ export default function Gallery() {
       <div className="mt-6"><SetupBanner /></div>
 
       {loading ? (
-        <div className="flex items-center gap-2 py-16 text-slate-400"><Loader2 className="animate-spin" /> {L("পাবলিক বিল্ড লোড হচ্ছে...", "Loading public builds...")}</div>
+        <BuildListSkeleton rows={3} />
       ) : builds.length === 0 ? (
         <EmptyState
           title={L("এখনো কোনো পাবলিক বিল্ড নেই", "No public builds yet")}

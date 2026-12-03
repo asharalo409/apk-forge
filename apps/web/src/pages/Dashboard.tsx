@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import {
-  Ban, CheckCircle2, FolderGit2, Gauge, Hammer, Loader2, Rocket, Save, Settings2, Smartphone, XCircle,
+  Activity, Ban, CheckCircle2, Download, FolderGit2, GalleryHorizontalEnd, Gauge, Hammer, HardDrive, Loader2, Rocket, Save, Settings2, Smartphone, Wrench, XCircle,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { fetchMyBuilds, fetchMyProjects, fetchMyUsageLimits, updateProfile } from "../lib/data";
-import { formatDate, type Build, type Page, type Project, type UsageLimits } from "../lib/types";
+import { formatBytes, formatDate, type Build, type Page, type Project, type UsageLimits } from "../lib/types";
 import { EmptyState, Reveal, SetupBanner, StatCard, StatusBadge } from "../components/ui";
+import { BuildListSkeleton, StatSkeleton } from "../components/skeletons";
 import { L } from "../lib/lang";
 
 export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
@@ -36,6 +37,19 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
   const successful = builds.filter((b) => b.status === "completed").length;
   const failed = builds.filter((b) => b.status === "failed" || b.status === "unsupported").length;
   const running = builds.filter((b) => !["completed", "failed", "cancelled", "unsupported"].includes(b.status)).length;
+
+  const finishedCount = builds.filter((b) => ["completed", "failed", "cancelled", "unsupported"].includes(b.status)).length;
+  const successRate = finishedCount > 0 ? Math.round((successful / finishedCount) * 100) : 0;
+  const storageBytes = builds.reduce((sum, b) => sum + (b.apk_size ?? 0) + (b.aab_size ?? 0), 0);
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - (6 - i));
+    const next = new Date(day); next.setDate(day.getDate() + 1);
+    const count = builds.filter((b) => { const t = new Date(b.created_at).getTime(); return t >= day.getTime() && t < next.getTime(); }).length;
+    return { label: day.toLocaleDateString(L("bn-BD", "en-GB"), { weekday: "short" }), count };
+  });
+  const maxDay = Math.max(1, ...last7Days.map((d) => d.count));
 
   async function saveName() {
     if (!user || !supabase) return;
@@ -72,7 +86,7 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
       <div className="mt-6"><SetupBanner /></div>
 
       {loading ? (
-        <div className="flex items-center gap-2 py-16 text-slate-400"><Loader2 className="animate-spin" /> {L("আপনার ড্যাশবোর্ড লোড হচ্ছে...", "Loading your dashboard...")}</div>
+        <div className="mt-6"><StatSkeleton /><BuildListSkeleton rows={2} /></div>
       ) : (
         <>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -80,6 +94,87 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
             <Reveal delay={80}><StatCard label={L("সফল বিল্ড", "Successful builds")} value={successful} icon={CheckCircle2} accent="from-emerald-500 to-teal-600" sub={L("আসল, যাচাই করা APK ফাইল", "Real, validated APK files")} /></Reveal>
             <Reveal delay={160}><StatCard label={L("ব্যর্থ বিল্ড", "Failed builds")} value={failed} icon={XCircle} accent="from-red-500 to-rose-600" sub={L("এররের বিবরণ কনসোলে দেখুন", "See the console for error details")} /></Reveal>
             <Reveal delay={240}><StatCard label={L("চলমান", "In progress")} value={running} icon={Rocket} accent="from-amber-500 to-orange-600" sub={L("লাইনে আছে বা এখন বিল্ড হচ্ছে", "Queued or building now")} /></Reveal>
+          </div>
+
+          {/* Insights: success ring, 7-day activity, storage */}
+          <div className="mt-5 grid gap-5 lg:grid-cols-3">
+            <Reveal delay={0}>
+              <div className="card card-hover flex h-full items-center gap-5 p-6">
+                <div className="relative h-[104px] w-[104px] shrink-0">
+                  <svg viewBox="0 0 104 104" className="h-full w-full -rotate-90">
+                    <circle cx="52" cy="52" r="44" fill="none" strokeWidth="10" className="stroke-slate-200 dark:stroke-white/10" />
+                    <circle cx="52" cy="52" r="44" fill="none" strokeWidth="10" strokeLinecap="round"
+                      stroke="url(#rateGrad)"
+                      strokeDasharray={`${2 * Math.PI * 44}`}
+                      strokeDashoffset={`${2 * Math.PI * 44 * (1 - successRate / 100)}`}
+                      className="transition-all duration-1000" />
+                    <defs>
+                      <linearGradient id="rateGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#2563EB" />
+                        <stop offset="55%" stopColor="#6366F1" />
+                        <stop offset="100%" stopColor="#7C3AED" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <span className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="font-display text-[22px] font-bold leading-none">{successRate}%</span>
+                    <span className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{L("সাফল্য", "Success")}</span>
+                  </span>
+                </div>
+                <div>
+                  <p className="font-display text-sm font-semibold">{L("বিল্ড সাফল্যের হার", "Build success rate")}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                    {L(`শেষ হওয়া ${finishedCount}টি বিল্ডের মধ্যে ${successful}টি সফল হয়েছে।`, `${successful} of ${finishedCount} finished builds succeeded.`)}
+                  </p>
+                  <p className="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <HardDrive size={13} className="text-accent-500" />
+                    {L("মোট ফাইলের আকার", "Total file size")}: <strong className="text-slate-700 dark:text-slate-200">{formatBytes(storageBytes)}</strong>
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+            <Reveal delay={90}>
+              <div className="card card-hover h-full p-6">
+                <p className="flex items-center gap-2 font-display text-sm font-semibold">
+                  <Activity size={16} className="text-accent-500" /> {L("গত ৭ দিনের বিল্ড", "Builds — last 7 days")}
+                </p>
+                <div className="mt-5 flex h-28 items-end gap-2.5">
+                  {last7Days.map((d, i) => (
+                    <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
+                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-300">{d.count > 0 ? d.count : ""}</span>
+                      <div className="flex h-20 w-full items-end overflow-hidden rounded-lg bg-slate-500/[.06]">
+                        <div
+                          className="w-full rounded-lg bg-gradient-to-t from-blue-600 via-accent-500 to-violet-500 transition-all duration-700"
+                          style={{ height: `${Math.max(6, (d.count / maxDay) * 100)}%` }}
+                        />
+                      </div>
+                      <span className="text-[10px] font-medium text-slate-400">{d.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
+            <Reveal delay={180}>
+              <div className="card card-hover h-full p-6">
+                <p className="font-display text-sm font-semibold">{L("দ্রুত কাজ", "Quick actions")}</p>
+                <div className="mt-4 grid grid-cols-2 gap-2.5">
+                  {[
+                    { icon: Hammer, label: L("নতুন বিল্ড", "New build"), page: "builder" as Page },
+                    { icon: Download, label: L("ডাউনলোড", "Downloads"), page: "downloads" as Page },
+                    { icon: GalleryHorizontalEnd, label: L("গ্যালারি", "Gallery"), page: "gallery" as Page },
+                    { icon: Wrench, label: L("টুলস", "Tools"), page: "tools" as Page },
+                  ].map((a) => (
+                    <button key={a.page} onClick={() => onNavigate(a.page)}
+                      className="flex flex-col items-start gap-2.5 rounded-2xl border border-slate-200/80 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-accent-500/40 hover:bg-accent-500/[.06] dark:border-white/[.08] dark:hover:bg-white/[.04]">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600/15 via-accent-500/15 to-violet-600/15 text-accent-500 ring-1 ring-inset ring-accent-500/20">
+                        <a.icon size={17} />
+                      </span>
+                      <span className="text-[13px] font-semibold">{a.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
           </div>
 
           <h2 className="mt-10 font-display text-xl font-bold tracking-tight">{L("সাম্প্রতিক প্রজেক্ট", "Recent projects")}</h2>
@@ -154,6 +249,10 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
                       <div className="mt-3 space-y-2 text-sm">
                         <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("দৈনিক বিল্ড সীমা", "Daily build limit")}</span><strong>{L(`দিনে ${limits.daily_build_limit}টি বিল্ড`, `${limits.daily_build_limit} builds / day`)}</strong></p>
                         <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("আজ ব্যবহার হয়েছে", "Used today")}</span><strong>{limits.builds_used_today}</strong></p>
+                        <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                          <div className="h-full rounded-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500 transition-all duration-700"
+                            style={{ width: `${limits.daily_build_limit > 0 ? Math.min(100, (limits.builds_used_today / limits.daily_build_limit) * 100) : 0}%` }} />
+                        </div>
                         <p className="flex items-center justify-between">
                           <span className="text-slate-500 dark:text-slate-400">{L("APK তৈরি", "APK building")}</span>
                           {limits.builds_enabled

@@ -17,21 +17,22 @@ import { NotificationsBell, useBuildNotifications, useSupportNotifications, type
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
 import Home from "./pages/Home";
-import Builder from "./pages/Builder";
-import ConsolePage from "./pages/Console";
-import Downloads from "./pages/Downloads";
-import Gallery from "./pages/Gallery";
-import Dashboard from "./pages/Dashboard";
-import SettingsPage from "./pages/Settings";
-import Docs from "./pages/Docs";
-import Admin from "./pages/Admin";
-import Tools from "./pages/Tools";
-import Help from "./pages/Help";
-import Preview from "./pages/Preview";
 import EmbedPreview from "./pages/EmbedPreview";
-import Auth from "./pages/Auth";
-import Privacy from "./pages/Privacy";
-import Terms from "./pages/Terms";
+import { lazy, Suspense } from "react";
+const Builder = lazy(() => import("./pages/Builder"));
+const ConsolePage = lazy(() => import("./pages/Console"));
+const Downloads = lazy(() => import("./pages/Downloads"));
+const Gallery = lazy(() => import("./pages/Gallery"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const SettingsPage = lazy(() => import("./pages/Settings"));
+const Docs = lazy(() => import("./pages/Docs"));
+const Admin = lazy(() => import("./pages/Admin"));
+const Tools = lazy(() => import("./pages/Tools"));
+const Help = lazy(() => import("./pages/Help"));
+const Preview = lazy(() => import("./pages/Preview"));
+const Auth = lazy(() => import("./pages/Auth"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
 
 const MARKETING_NAV: { key: Page; bn: string; en: string }[] = [
   { key: "home", bn: "হোম", en: "Home" },
@@ -447,7 +448,7 @@ function MainApp() {
   );
 
   const pageContent = (
-    <>
+    <Suspense fallback={<div className="flex min-h-[40vh] items-center justify-center"><Loader2 size={26} className="animate-spin text-accent-500" /></div>}>
       {page === "home" && <Home onNavigate={navigate} />}
       {page === "builder" && <Builder onNavigate={navigate} />}
       {page === "console" && <ConsolePage buildId={buildId} onNavigate={navigate} />}
@@ -482,7 +483,7 @@ function MainApp() {
           <button type="button" className="font-medium transition hover:text-accent-500" onClick={() => navigate("help")}>{L("সাহায্য", "Help")}</button>
         </footer>
       )}
-    </>
+    </Suspense>
   );
 
   if (isMarketing) {

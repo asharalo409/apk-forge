@@ -223,7 +223,7 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <p className="text-center text-xs font-semibold text-accent-500">{L("কেন APK Forge", "Why APK Forge")}</p>
         <h2 className="mt-2 text-center font-display text-2xl font-semibold tracking-tight sm:text-3xl">{L("সবকিছু হয় নিজে থেকেই", "Everything happens automatically")}</h2>
-        <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-9 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {features().map((f, i) => (
             <Reveal key={f.title} delay={i * 80}>
             <div className="card card-hover group h-full p-6">
@@ -297,6 +297,25 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
             </details>
             </Reveal>
           ))}
+        </div>
+      </section>
+
+      {/* Free tier — the limits, stated up front */}
+      <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        <div className="card p-5 sm:p-6">
+          <h2 className="font-display text-lg font-semibold tracking-tight">{L("ফ্রি টিয়ারে যা পাবেন", "What the free tier includes")}</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              L("প্রতিদিন ন্যায্য সীমায় ফ্রি বিল্ড — আপনার সীমা ড্যাশবোর্ডে দেখা যায়", "Free builds within a fair daily limit — see your limit on the dashboard"),
+              L("ZIP সর্বোচ্চ ১০০ MB", "ZIP up to 100 MB"),
+              L("প্রতিটি বিল্ড সংস্করণ থাকে ৭ দিন", "Every build version is kept for 7 days"),
+              L("APK ও AAB — দুই ফরম্যাটই ফ্রি", "APK and AAB — both formats are free"),
+            ].map((t) => (
+              <p key={t} className="flex items-start gap-2 text-sm text-slate-500 dark:text-slate-400">
+                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-500" /> {t}
+              </p>
+            ))}
+          </div>
         </div>
       </section>
 

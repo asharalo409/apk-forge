@@ -9,7 +9,7 @@ import { fetchMyBuilds } from "./lib/data";
 import { ThemeToggle } from "./components/ui";
 import Toasts from "./components/Toasts";
 import { fireConfetti, toast } from "./components/celebrate";
-import { MobileBottomNav, ScrollProgress, ThemeControls, type AccentKey, type BgKey } from "./components/shell";
+import { AppearancePanel, MobileBottomNav, ScrollProgress, type AccentKey, type BgKey } from "./components/shell";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
 import Home from "./pages/Home";
@@ -123,7 +123,8 @@ function MobileDrawer({
             <X size={19} />
           </button>
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
+        <div className="flex-1 overflow-y-auto">
+        <nav className="space-y-1 px-3 py-5">
           {items.map((item) => {
             const active = activeKey === item.key || (item.key === "downloads" && activeKey === "console");
             return (
@@ -145,6 +146,7 @@ function MobileDrawer({
           })}
         </nav>
         <div className="border-t border-slate-200/80 p-4 dark:border-white/[.06]">{footer}</div>
+        </div>
       </aside>
     </div>
   );
@@ -390,16 +392,8 @@ export default function App() {
           <UserRound size={15} /> {isGuest ? L("অতিথি — সাইন ইন করুন", "Guest — Sign in") : L("সাইন ইন", "Sign in")}
         </button>
       )}
-      <div className="mt-3 flex items-center justify-between px-1">
-        <span className="text-xs text-slate-400">{L("থিম", "Theme")}</span>
-        {themeButton}
-      </div>
-      <div className="mt-2.5 flex items-center justify-between px-1">
-        <span className="text-xs text-slate-400">{L("ভাষা", "Language")}</span>
-        {langToggle}
-      </div>
-      <div className="mt-3.5 border-t border-slate-200/70 pt-3.5 dark:border-white/[.06]">
-        <ThemeControls accent={accent} onAccent={setAccent} bg={bgTheme} onBg={setBgTheme} />
+      <div className="mt-3.5">
+        <AppearancePanel dark={dark} onToggleDark={() => setDark((d) => !d)} lang={lang} onLang={switchLang} accent={accent} onAccent={setAccent} bg={bgTheme} onBg={setBgTheme} />
       </div>
     </>
   );
@@ -515,7 +509,8 @@ export default function App() {
         <div className="flex h-16 items-center border-b border-slate-200/80 px-5 dark:border-white/[.06]">
           <Logo onClick={() => navigate("home")} />
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
+        <div className="flex-1 overflow-y-auto">
+        <nav className="space-y-1 px-3 py-5">
           <button onClick={() => navigate("home")}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[.05] dark:hover:text-white">
             <HomeIcon size={18} /> {L("হোম", "Home")}
@@ -554,17 +549,10 @@ export default function App() {
               <UserRound size={15} /> {isGuest ? L("অতিথি — সাইন ইন করুন", "Guest — Sign in") : L("সাইন ইন", "Sign in")}
             </button>
           )}
-          <div className="mt-3 flex items-center justify-between px-1">
-            <span className="text-xs text-slate-400">{L("থিম", "Theme")}</span>
-            {themeButton}
+          <div className="mt-3.5">
+            <AppearancePanel dark={dark} onToggleDark={() => setDark((d) => !d)} lang={lang} onLang={switchLang} accent={accent} onAccent={setAccent} bg={bgTheme} onBg={setBgTheme} />
           </div>
-          <div className="mt-2.5 flex items-center justify-between px-1">
-            <span className="text-xs text-slate-400">{L("ভাষা", "Language")}</span>
-            {langToggle}
-          </div>
-          <div className="mt-3.5 border-t border-slate-200/70 pt-3.5 dark:border-white/[.06]">
-            <ThemeControls accent={accent} onAccent={setAccent} bg={bgTheme} onBg={setBgTheme} />
-          </div>
+        </div>
         </div>
       </aside>
 

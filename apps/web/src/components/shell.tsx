@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Check, Download, Globe, Hammer, Home as HomeIcon, Wrench } from "lucide-react";
-import { L } from "../lib/lang";
+import { Check, Download, Globe, Hammer, Home as HomeIcon, Palette, Wrench } from "lucide-react";
+import { L, type Lang } from "../lib/lang";
 import type { Page } from "../lib/types";
+import { ThemeToggle } from "./ui";
 
 export type AccentKey = "violet" | "ocean" | "sunset" | "emerald";
 export type BgKey = "aurora" | "midnight" | "royal" | "ocean" | "sunset" | "carbon";
@@ -22,53 +23,82 @@ export const BACKGROUNDS: { key: BgKey; bn: string; en: string; swatch: string }
   { key: "carbon", bn: "কার্বন", en: "Carbon", swatch: "linear-gradient(135deg,#09090B,#3F3F46)" },
 ];
 
-/* Theme controls: accent template swatches + premium background chips.
-   Rendered in the drawer footer and the app sidebar footer. */
-export function ThemeControls({
-  accent, onAccent, bg, onBg,
+/* ---------------------------------------------------------------------------
+   AppearancePanel — ALL appearance controls in ONE tidy panel (this file):
+   light/dark toggle, language, design-theme swatches with names, and the
+   premium background chips in a neat two-column grid. Nothing clips,
+   nothing overlaps, and the whole panel scrolls with the drawer.
+--------------------------------------------------------------------------- */
+export function AppearancePanel({
+  dark, onToggleDark, lang, onLang, accent, onAccent, bg, onBg,
 }: {
+  dark: boolean; onToggleDark: () => void;
+  lang: Lang; onLang: (l: Lang) => void;
   accent: AccentKey; onAccent: (a: AccentKey) => void;
   bg: BgKey; onBg: (b: BgKey) => void;
 }) {
   return (
-    <div className="space-y-3">
-      <div>
-        <p className="px-1 text-xs text-slate-400">{L("ডিজাইন থিম", "Design theme")}</p>
-        <div className="mt-1.5 flex items-center gap-2 px-1">
-          {ACCENTS.map((a) => (
-            <button
-              key={a.key}
-              type="button"
-              title={L(a.bn, a.en)}
-              aria-label={L(a.bn, a.en)}
-              onClick={() => onAccent(a.key)}
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-white transition duration-200 hover:scale-110 ${accent === a.key ? "ring-2 ring-slate-400 ring-offset-2 ring-offset-white dark:ring-slate-200 dark:ring-offset-navy-925" : ""}`}
-              style={{ background: a.colour }}
-            >
-              {accent === a.key && <Check size={13} />}
-            </button>
-          ))}
-          <span className="ml-1 text-xs font-medium text-slate-500 dark:text-slate-300">{L(ACCENTS.find((a) => a.key === accent)?.bn ?? "", ACCENTS.find((a) => a.key === accent)?.en ?? "")}</span>
+    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-white/[.07] dark:bg-white/[.03]">
+      <p className="flex items-center gap-1.5 font-display text-[13px] font-semibold">
+        <Palette size={14} className="text-accent-500" /> {L("চেহারা ও থিম", "Appearance")}
+      </p>
+
+      <div className="mt-3 flex items-center justify-between">
+        <span className="text-xs text-slate-500 dark:text-slate-400">{L("থিম", "Theme")}</span>
+        <ThemeToggle dark={dark} onToggle={onToggleDark} />
+      </div>
+      <div className="mt-2.5 flex items-center justify-between">
+        <span className="text-xs text-slate-500 dark:text-slate-400">{L("ভাষা", "Language")}</span>
+        <div className="flex overflow-hidden rounded-xl border border-slate-300 text-xs font-bold dark:border-white/15" role="group" aria-label={L("ভাষা", "Language")}>
+          <button type="button" onClick={() => onLang("bn")}
+            className={`px-2.5 py-1.5 transition ${lang === "bn" ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
+            বাংলা
+          </button>
+          <button type="button" onClick={() => onLang("en")}
+            className={`px-2.5 py-1.5 transition ${lang === "en" ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
+            EN
+          </button>
         </div>
       </div>
-      <div>
-        <p className="px-1 text-xs text-slate-400">{L("ব্যাকগ্রাউন্ড", "Background")}</p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5 px-1">
-          {BACKGROUNDS.map((b) => (
-            <button
-              key={b.key}
-              type="button"
-              onClick={() => onBg(b.key)}
-              className={`flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-2.5 text-[11px] font-medium transition duration-200 hover:scale-[1.04] ${
-                bg === b.key
-                  ? "border-accent-500/60 bg-accent-500/10 text-accent-600 dark:text-accent-300"
-                  : "border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[.05]"}`}
-            >
-              <span className="h-4 w-4 rounded-full ring-1 ring-inset ring-black/10" style={{ background: b.swatch }} />
-              {L(b.bn, b.en)}
-            </button>
-          ))}
-        </div>
+
+      <div className="my-3.5 border-t border-slate-200/80 dark:border-white/[.06]" />
+
+      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{L("ডিজাইন থিম", "Design theme")}</p>
+      <div className="mt-2 grid grid-cols-4 gap-1.5">
+        {ACCENTS.map((a) => (
+          <button
+            key={a.key}
+            type="button"
+            onClick={() => onAccent(a.key)}
+            className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 transition duration-200 hover:bg-slate-200/50 dark:hover:bg-white/[.05] ${accent === a.key ? "bg-accent-500/10 ring-1 ring-inset ring-accent-500/40" : ""}`}
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full text-white shadow-sm" style={{ background: a.colour }}>
+              {accent === a.key && <Check size={14} />}
+            </span>
+            <span className={`text-[10px] font-semibold leading-none ${accent === a.key ? "text-accent-600 dark:text-accent-300" : "text-slate-500 dark:text-slate-400"}`}>
+              {L(a.bn, a.en)}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <p className="mt-3.5 text-xs font-medium text-slate-500 dark:text-slate-400">{L("ব্যাকগ্রাউন্ড", "Background")}</p>
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
+        {BACKGROUNDS.map((b) => (
+          <button
+            key={b.key}
+            type="button"
+            onClick={() => onBg(b.key)}
+            className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-[11px] font-semibold transition duration-200 hover:scale-[1.02] ${
+              bg === b.key
+                ? "border-accent-500/50 bg-accent-500/10 text-accent-600 dark:text-accent-300"
+                : "border-slate-200 bg-white/60 text-slate-500 hover:bg-slate-100 dark:border-white/10 dark:bg-white/[.02] dark:text-slate-300 dark:hover:bg-white/[.05]"}`}
+          >
+            <span className="h-5 w-5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: b.swatch }} />
+            <span className="min-w-0 flex-1 truncate">{L(b.bn, b.en)}</span>
+            {bg === b.key && <Check size={12} className="shrink-0" />}
+          </button>
+        ))}
       </div>
     </div>
   );

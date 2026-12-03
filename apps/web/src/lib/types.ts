@@ -1,4 +1,4 @@
-export type Page = "home" | "builder" | "console" | "downloads" | "gallery" | "dashboard" | "docs" | "tools" | "admin" | "auth" | "settings" | "help";
+export type Page = "home" | "builder" | "console" | "downloads" | "gallery" | "dashboard" | "docs" | "tools" | "admin" | "auth" | "settings" | "help" | "preview";
 
 export type ProjectType = "static" | "react" | "vite" | "native-android" | "hybrid" | "unknown";
 
@@ -41,6 +41,8 @@ export interface Build {
   output_format: "apk" | "aab" | "both";
   apk_file_path: string | null;
   aab_file_path: string | null;
+  preview_file_path: string | null;
+  preview_size: number | null;
   is_public: boolean;
   apk_size: number | null;
   aab_size: number | null;

@@ -85,6 +85,24 @@ writeFileSync(join(work, "capacitor.config.json"), JSON.stringify({
 // so the working directory can never change what gets copied.
 console.log(`$ copy ${webDir} -> ${join(work, "www")}`);
 cpSync(webDir, join(work, "www"), { recursive: true });
+
+// Package the same web output as a preview ZIP, so the owner can run the
+// app inside APK Forge (live preview) without installing the APK. Capped
+// at 30 MB; a failure here never fails the build.
+try {
+  const previewZip = join(work, "preview.zip");
+  execFileSync("python3", [
+    "-c",
+    "import zipfile,os,sys; root=sys.argv[1]; out=sys.argv[2]; z=zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(d,f), os.path.relpath(os.path.join(d,f), root)) for d,_,fs in os.walk(root) for f in fs]; z.close()",
+    join(work, "www"),
+    previewZip,
+  ], { stdio: "inherit" });
+  const size = statSync(previewZip).size;
+  if (size > 0 && size <= 30 * 1024 * 1024) console.log(`PREVIEW_PATH=${previewZip}`);
+  else console.log(`$ preview skipped (${size} bytes)`);
+} catch (e) {
+  console.log(`$ preview skipped (${e instanceof Error ? e.message : e})`);
+}
 run("npx", ["cap", "add", "android"], work);
 run("npx", ["cap", "sync", "android"], work);
 

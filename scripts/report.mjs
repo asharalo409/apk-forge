@@ -26,6 +26,8 @@ const checksum = arg("checksum");
 const aabPath = arg("aab-path");
 const aabSize = arg("aab-size");
 const aabChecksum = arg("aab-checksum");
+const previewPath = arg("preview-path");
+const previewSize = arg("preview-size");
 
 const { REPORT_URL, BUILD_ID, BUILD_TOKEN, WORKER_NAME } = process.env;
 if (!REPORT_URL || !BUILD_ID || !BUILD_TOKEN) {
@@ -43,6 +45,8 @@ if (checksum) body.checksum = checksum;
 if (aabPath) body.aab_file_path = aabPath;
 if (aabSize !== undefined) body.aab_size = Number(aabSize);
 if (aabChecksum) body.aab_checksum = aabChecksum;
+if (previewPath) body.preview_file_path = previewPath;
+if (previewSize !== undefined) body.preview_size = Number(previewSize);
 if (log) body.logs = [{ level, message: log }];
 
 const res = await fetch(REPORT_URL, {

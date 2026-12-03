@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Ban, CheckCircle2, Download, Loader2, RotateCcw, TerminalSquare, Timer, Trash2, XCircle } from "lucide-react";
+import { Ban, CheckCircle2, Download, Loader2, MonitorSmartphone, RotateCcw, TerminalSquare, Timer, Trash2, XCircle } from "lucide-react";
 import { cancelBuild, deleteBuild, fetchBuild, fetchBuildLogs, getApkDownloadUrl, rerunBuild } from "../lib/data";
 import { useDisplayProgress, formatClock } from "../lib/progress";
 import { buildStages, isTerminal, type Build, type BuildLog, type Page } from "../lib/types";
@@ -141,6 +141,11 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
               if (url) window.open(url, "_blank");
             }}>
               <Download size={17} /> {L("APK ডাউনলোড করুন", "Download APK")}
+            </button>
+          )}
+          {build.status === "completed" && build.preview_file_path && (
+            <button className="btn-ghost" onClick={() => onNavigate("preview", build.id)}>
+              <MonitorSmartphone size={16} /> {L("লাইভ প্রিভিউ দেখুন", "Live preview")}
             </button>
           )}
           {build.status === "completed" && build.aab_file_path && (

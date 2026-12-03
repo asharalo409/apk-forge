@@ -106,6 +106,8 @@ Deno.serve(async (req: Request) => {
   if (typeof body.aab_file_path === "string") update.aab_file_path = body.aab_file_path;
   if (typeof body.aab_size === "number") update.aab_size = body.aab_size;
   if (typeof body.aab_checksum === "string") update.aab_checksum = body.aab_checksum;
+  if (typeof body.preview_file_path === "string") update.preview_file_path = body.preview_file_path;
+  if (typeof body.preview_size === "number") update.preview_size = body.preview_size;
   if (typeof body.worker_name === "string") update.worker_name = body.worker_name.slice(0, 80);
 
   // An artifact path may only be recorded together with a completed status,

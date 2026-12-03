@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { CheckCircle2, Download, FileDown, Globe, Loader2, Lock, RotateCcw, Smartphone, Timer, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, FileDown, Globe, Loader2, Lock, MonitorSmartphone, RotateCcw, Smartphone, Timer, Trash2 } from "lucide-react";
 import { deleteBuild, fetchMyBuilds, getApkDownloadUrl, rerunBuild, setBuildPublic } from "../lib/data";
 import { formatClock } from "../lib/progress";
 import { formatBytes, formatDate, isTerminal, type Build, type Page } from "../lib/types";
@@ -145,6 +145,11 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
                 {b.aab_file_path && (
                   <button className="btn-ghost !px-3 !py-1.5 text-[11px]" disabled={busyId === b.id} onClick={() => void downloadAab(b)}>
                     <Download size={13} /> {L("AAB ডাউনলোড", "Download AAB")}
+                  </button>
+                )}
+                {b.preview_file_path && (
+                  <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("preview", b.id)}>
+                    <MonitorSmartphone size={13} /> {L("প্রিভিউ", "Preview")}
                   </button>
                 )}
                 <button className="btn-ghost !px-2.5 !py-1.5 text-[11px]" disabled={!b.apk_file_path || busyId === b.id} onClick={() => void showQr(b)} aria-label={L("QR কোড", "QR code")}>

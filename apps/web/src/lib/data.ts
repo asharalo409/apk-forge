@@ -112,6 +112,9 @@ export async function deleteBuild(build: Build): Promise<void> {
   if (files.length) {
     try { await supabase.storage.from("apks").remove(files); } catch { /* file cleanup is best effort */ }
   }
+  if (build.preview_file_path) {
+    try { await supabase.storage.from("previews").remove([build.preview_file_path]); } catch { /* best effort */ }
+  }
   const { error } = await supabase.from("builds").delete().eq("id", build.id);
   if (error) throw error;
 }
@@ -323,6 +326,15 @@ export async function getApkDownloadUrl(apkPath: string, track = true): Promise<
   const { data, error } = await supabase.storage.from("apks").createSignedUrl(apkPath, 600);
   if (error) return null;
   if (track) void logDownload(apkPath);
+  return data.signedUrl;
+}
+
+/** Signed download URL for a build's preview ZIP (owner or admin, via the
+ *  previews bucket policy). */
+export async function getPreviewDownloadUrl(previewPath: string): Promise<string | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.storage.from("previews").createSignedUrl(previewPath, 600);
+  if (error) return null;
   return data.signedUrl;
 }
 

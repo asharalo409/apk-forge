@@ -25,6 +25,7 @@ import Docs from "./pages/Docs";
 import Admin from "./pages/Admin";
 import Tools from "./pages/Tools";
 import Help from "./pages/Help";
+import Preview from "./pages/Preview";
 import Auth from "./pages/Auth";
 
 const MARKETING_NAV: { key: Page; bn: string; en: string }[] = [
@@ -431,6 +432,7 @@ export default function App() {
       {page === "docs" && <Docs />}
       {page === "tools" && <Tools />}
       {page === "help" && <Help />}
+      {page === "preview" && <Preview buildId={buildId ?? ""} onNavigate={navigate} />}
       {page === "admin" && <Admin />}
       {page === "auth" && <Auth onNavigate={navigate} />}
     </>

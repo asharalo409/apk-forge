@@ -100,6 +100,13 @@ Deno.serve(async (req: Request) => {
       if (aabErr || !aabUpload) return json(500, { error: "Could not sign the AAB upload URL." });
       aabUploadUrl = aabUpload.signedUrl;
     }
+    // Live preview ZIP (compiled web app) — bucket exists after migration
+    // 0008; if signing fails (migration not run yet) the build simply goes
+    // ahead without a preview instead of failing.
+    const previewPath = `${build.user_id}/${build.id}.zip`;
+    let previewUploadUrl = "";
+    const { data: previewUpload } = await admin.storage.from("previews").createSignedUploadUrl(previewPath);
+    if (previewUpload) previewUploadUrl = previewUpload.signedUrl;
 
     let iconUrl = "";
     if (icon_path) {
@@ -133,6 +140,8 @@ Deno.serve(async (req: Request) => {
       output_format: outputFormat,
       aab_upload_signed_url: aabUploadUrl,
       aab_storage_path: wantsAab ? aabPath : "",
+      preview_upload_signed_url: previewUploadUrl,
+      preview_storage_path: previewUploadUrl ? previewPath : "",
     };
 
     const dispatchUrl = `https://api.github.com/repos/${ghOwner}/${ghRepo}/actions/workflows/apk-build.yml/dispatches`;

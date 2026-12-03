@@ -244,15 +244,11 @@ export default function Gallery({ signedIn, userId, onNavigate }: { signedIn: bo
                         <Lock size={13} /> {L("ডাউনলোড করতে সাইন ইন করুন", "Sign in to download")}
                       </button>
                     )}
-                    {b.preview_file_path && (signedIn ? (
+                    {b.preview_file_path && (
                       <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("preview", b.id)}>
                         <MonitorSmartphone size={13} /> {L("প্রিভিউ", "Preview")}
                       </button>
-                    ) : (
-                      <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("auth")}>
-                        <Lock size={13} /> {L("প্রিভিউ দেখতে সাইন ইন করুন", "Sign in to preview")}
-                      </button>
-                    ))}
+                    )}
                     <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => setOpenId(open ? "" : b.id)} aria-expanded={open}>
                       {rs.length > 0 ? <><Stars value={avg} /> <span>{avg.toFixed(1)} · {rs.length}{L("টি রিভিউ", " reviews")}</span></> : <span>{L("রিভিউ", "Reviews")}</span>}
                       <ChevronDown size={13} className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />

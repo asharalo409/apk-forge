@@ -145,7 +145,7 @@ function MobileDrawer({
                 onClick={() => { onNavigate(item.key); onClose(); }}
                 className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition duration-200 ${
                   active
-                    ? "bg-gradient-to-r from-blue-600/12 via-accent-500/12 to-violet-600/12 text-accent-600 dark:from-blue-500/15 dark:via-accent-500/15 dark:to-violet-500/15 dark:text-white"
+                    ? "bg-accent-500/10 text-accent-600 dark:bg-accent-500/15 dark:text-white"
                     : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[.05] dark:hover:text-white"}`}
               >
                 {active && (
@@ -581,7 +581,7 @@ function MainApp() {
             <button key={item.key} onClick={() => navigate(item.key)}
               className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition duration-200 ${
                 page === item.key || (item.key === "downloads" && page === "console")
-                  ? "bg-gradient-to-r from-blue-600/12 via-accent-500/12 to-violet-600/12 text-accent-600 dark:from-blue-500/15 dark:via-accent-500/15 dark:to-violet-500/15 dark:text-white"
+                  ? "bg-accent-500/10 text-accent-600 dark:bg-accent-500/15 dark:text-white"
                   : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[.05] dark:hover:text-white"}`}>
               {(page === item.key || (item.key === "downloads" && page === "console")) && (
                 <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-blue-500 to-violet-500" />

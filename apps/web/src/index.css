@@ -35,14 +35,14 @@ html.dark body {
     @apply rounded-2xl border border-slate-200/90 bg-white shadow-card transition-shadow duration-300
       dark:border-white/[.08] dark:bg-white/[.03] dark:shadow-card-dark dark:backdrop-blur-xl;
   }
-  .card-hover { @apply transition duration-300 hover:-translate-y-0.5 hover:shadow-lift hover:border-accent-500/40 dark:hover:border-accent-400/40 dark:hover:bg-white/[.05]; }
+  .card-hover { @apply transition-colors duration-200 hover:border-accent-500/40 dark:hover:border-accent-400/40 dark:hover:bg-white/[.05]; }
 
   .subpanel { @apply rounded-xl bg-slate-100/80 dark:bg-white/[.04] border border-transparent dark:border-white/[.05]; }
 
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-display text-sm font-semibold text-white
-      bg-gradient-to-r from-blue-600 via-accent-500 to-violet-600 shadow-glow
-      transition duration-300 hover:brightness-110 hover:shadow-glow-lg active:scale-[.98]
+      bg-accent-500
+      transition-colors duration-200 hover:bg-accent-600 active:scale-[.98]
       disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100;
   }
   .btn-ghost {

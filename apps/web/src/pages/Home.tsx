@@ -18,7 +18,7 @@ function features() {
   { icon: ShieldCheck, title: L("নিরাপদ ও ব্যক্তিগত", "Safe & Private"), text: L("আপনার ZIP আর APK থাকে প্রাইভেট স্টোরেজে। ডাউনলোডে ব্যবহার হয় স্বল্পমেয়াদি সাইনড লিংক, আর বিল্ড চলে আলাদা, সাময়িক পরিবেশে।", "Your ZIP and APK live in private storage. Downloads use short-lived signed links, and builds run in isolated, temporary environments.") },
   { icon: Zap, title: L("কারিগরি ঝামেলা শূন্য", "Zero Technical Steps"), text: L("Java, Kotlin, Gradle বা Android Studio জানার দরকার নেই। আপলোড করুন, প্রগ্রেস বার দেখুন, অ্যাপ ডাউনলোড করুন।", "No Java, Kotlin, Gradle or Android Studio knowledge needed. Upload, wait for the progress bar, download your app.") },
   { icon: Layers, title: L("লাইভ বিল্ড কনসোল", "Live Build Console"), text: L("প্রতিটি ধাপ দেখুন — যাচাই, শনাক্ত, কম্পাইল, যাচাইকরণ — বিল্ড জব থেকে সরাসরি আসা আসল লগসহ।", "Watch every stage — inspecting, detecting, compiling, validating — with real logs streamed from the build job.") },
-  { icon: CloudUpload, title: L("$০ খরচের অবকাঠামো", "$0 Infrastructure"), text: L("ফ্রি টিয়ারেই চলে: Vercel হোস্টিং, Supabase ডাটাবেস ও স্টোরেজ, আর বিল্ড রানার হিসেবে GitHub Actions।", "Runs on free tiers: Vercel hosting, Supabase database & storage, and GitHub Actions as the build runner.") },
+  { icon: CloudUpload, title: L("খরচ নিয়ে চিন্তা নেই", "No cost worries"), text: L("সাইন আপ থেকে APK ডাউনলোড — পুরো প্রক্রিয়াটাই ফ্রি। কোনো ক্রেডিট কার্ড লাগে না, কোনো লুকানো চার্জ নেই।", "From sign-up to APK download, the whole process is free. No credit card needed, no hidden charges.") },
   ];
 }
 

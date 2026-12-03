@@ -2,9 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 
 body {
+  overflow-x: clip;
   @apply bg-slate-100 text-slate-800 antialiased dark:text-slate-200;
   background-image:
     radial-gradient(60rem 30rem at 85% -10%, rgba(99,102,241,.06), transparent 60%),

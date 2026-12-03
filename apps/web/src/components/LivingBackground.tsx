@@ -223,9 +223,10 @@ export default function LivingBackground({ mode }: { mode: AnimMode }) {
         ctx!.shadowBlur = 0;
       }
 
-      // Tap ripples.
+      // Tap ripples — visible in atoms mode too, so a touch always
+      // gets a reaction at the touch point (his report 2026-12-04).
       ripples = ripples.filter((r) => now - r.born < 600);
-      if (showLightning) for (const r of ripples) {
+      if (showAtoms || showLightning) for (const r of ripples) {
         const t = (now - r.born) / 600;
         ctx!.beginPath();
         ctx!.arc(r.x, r.y, 6 + t * 46, 0, Math.PI * 2);
@@ -249,9 +250,23 @@ export default function LivingBackground({ mode }: { mode: AnimMode }) {
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.active = true;
-      if (!showLightning) return;
       const now = performance.now();
       ripples.push({ x: e.clientX, y: e.clientY, born: now });
+      if (showAtoms) {
+        // A tap pushes the nearby network nodes outward — the mesh
+        // visibly splashes at the exact touch point.
+        for (const a of atoms) {
+          const dx = a.x - e.clientX;
+          const dy = a.y - e.clientY;
+          const d = Math.hypot(dx, dy);
+          if (d > 2 && d < 130) {
+            const push = (1 - d / 130) * 1.6;
+            a.vx += (dx / d) * push;
+            a.vy += (dy / d) * push;
+          }
+        }
+      }
+      if (!showLightning) return;
       for (let i = 0; i < 4; i++) {
         const ang = (Math.PI * 2 * i) / 4 + Math.random() * 0.7;
         bolts.push({

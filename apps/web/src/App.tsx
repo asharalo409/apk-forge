@@ -314,8 +314,9 @@ function MainApp() {
   const [animMode, setAnimMode] = useState<AnimMode>(() => {
     const saved = localStorage.getItem("apkforge_anim") as AnimMode | null;
     if (saved) return saved;
-    /* No choice saved yet: respect the phone's reduced-motion setting. */
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "all";
+    /* New visitors: animation OFF by default (his rule 2026-12-04) — anyone
+       who wants it turns it on from Settings. */
+    return "off";
   });
 
   useEffect(() => { localStorage.setItem("apkforge_anim", animMode); }, [animMode]);

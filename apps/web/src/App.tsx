@@ -12,6 +12,7 @@ import Toasts from "./components/Toasts";
 import { fireConfetti, toast } from "./components/celebrate";
 import { MobileBottomNav, ScrollProgress, type AccentKey, type BgKey } from "./components/shell";
 import LivingBackground from "./components/LivingBackground";
+import { BG_IMAGES } from "./assets/bgImages";
 import { NotificationsBell, useBuildNotifications, useSupportNotifications, type AppNotification } from "./components/Notifications";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
@@ -268,7 +269,26 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.bg = bgTheme;
     localStorage.setItem("apkforge_bg", bgTheme);
-  }, [bgTheme]);
+    // Photo backgrounds (his picks) paint the photo on the body under a
+    // soft wash so cards and text stay readable; gradient themes clear
+    // the inline paint and fall back to the CSS backdrops.
+    const img = BG_IMAGES[bgTheme];
+    const body = document.body.style;
+    if (img) {
+      const wash = dark ? "rgba(3,7,18,0.80)" : "rgba(246,248,252,0.74)";
+      body.backgroundImage = `linear-gradient(${wash}, ${wash}), url(${img})`;
+      body.backgroundSize = "cover, cover";
+      body.backgroundPosition = "center, center";
+      body.backgroundRepeat = "no-repeat, no-repeat";
+      body.backgroundAttachment = "fixed, fixed";
+    } else {
+      body.backgroundImage = "";
+      body.backgroundSize = "";
+      body.backgroundPosition = "";
+      body.backgroundRepeat = "";
+      body.backgroundAttachment = "";
+    }
+  }, [bgTheme, dark]);
 
   /* Spotlight: cards get --mx/--my vars so a soft glow follows the pointer. */
   useEffect(() => {

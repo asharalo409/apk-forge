@@ -186,7 +186,7 @@ export function NotificationsBell({ userId, onOpen }: { userId: string; onOpen: 
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="card absolute right-0 z-50 mt-2 w-[330px] max-w-[86vw] overflow-hidden !p-0 shadow-glow">
+          <div className="card absolute right-0 z-50 mt-2 w-[330px] max-w-[86vw] overflow-hidden !p-0 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-3 dark:border-white/[.06]">
               <p className="font-display text-sm font-bold">{L("নোটিফিকেশন", "Notifications")}</p>
               <div className="flex items-center gap-1">

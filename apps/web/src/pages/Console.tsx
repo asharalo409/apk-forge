@@ -79,7 +79,7 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
       <BackButton onClick={() => onNavigate("downloads")} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight"><span className="gradient-text gradient-text-animated">{build.app_name || L("Android অ্যাপ", "Android App")}</span></h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight"><span>{build.app_name || L("Android অ্যাপ", "Android App")}</span></h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{build.package_name} · {build.build_type} · v{build.version_name} ({build.version_code})</p>
         </div>
         <StatusBadge status={build.status} />
@@ -98,7 +98,7 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
           </span>
         </div>
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-          <div className={`h-full rounded-full transition-all duration-700 ${build.status === "failed" || build.status === "unsupported" ? "bg-red-500" : "bg-gradient-to-r from-accent-500 to-violet-500"}`} style={{ width: `${disp.pct}%` }} />
+          <div className={`h-full rounded-full transition-all duration-700 ${build.status === "failed" || build.status === "unsupported" ? "bg-red-500" : "bg-accent-500"}`} style={{ width: `${disp.pct}%` }} />
         </div>
         <ol className="mt-6 grid gap-2 sm:grid-cols-2">
           {stages.map((s) => {

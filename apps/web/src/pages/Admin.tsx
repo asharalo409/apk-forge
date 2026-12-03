@@ -278,10 +278,10 @@ export default function Admin() {
       ) : (
         <>
           <div className="reveal-list grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label={L("মোট ব্যবহারকারী", "Total users")} value={profiles.length} icon={Users} accent="from-violet-500 to-purple-600" sub={isAdmin ? L("সব নিবন্ধিত অ্যাকাউন্ট", "All registered accounts") : L("আপনার অ্যাকাউন্টে দৃশ্যমান", "Visible to your account")} />
-            <StatCard label={L("মোট বিল্ড", "Total builds")} value={builds.length} icon={HardDrive} accent="from-sky-500 to-blue-600" sub={L(`${successful}টি সফল · ${failed}টি ব্যর্থ`, `${successful} successful · ${failed} failed`)} />
-            <StatCard label={L("মোট ডাউনলোড", "Total downloads")} value={downloads.length} icon={Download} accent="from-fuchsia-500 to-pink-600" sub={L("হিসাব শুরু এই ফিচার চালুর পর থেকে", "Counted since this feature launched")} />
-            <StatCard label={L("ব্যবহৃত স্টোরেজ", "Storage used")} value={formatBytes(storageBytes)} icon={Database} accent="from-emerald-500 to-teal-600" sub={L(`${queued + active}টি বিল্ড লাইনে/চলমান`, `${queued + active} builds queued/running`)} />
+            <StatCard label={L("মোট ব্যবহারকারী", "Total users")} value={profiles.length} icon={Users} sub={isAdmin ? L("সব নিবন্ধিত অ্যাকাউন্ট", "All registered accounts") : L("আপনার অ্যাকাউন্টে দৃশ্যমান", "Visible to your account")} />
+            <StatCard label={L("মোট বিল্ড", "Total builds")} value={builds.length} icon={HardDrive} sub={L(`${successful}টি সফল · ${failed}টি ব্যর্থ`, `${successful} successful · ${failed} failed`)} />
+            <StatCard label={L("মোট ডাউনলোড", "Total downloads")} value={downloads.length} icon={Download} sub={L("হিসাব শুরু এই ফিচার চালুর পর থেকে", "Counted since this feature launched")} />
+            <StatCard label={L("ব্যবহৃত স্টোরেজ", "Storage used")} value={formatBytes(storageBytes)} icon={Database} sub={L(`${queued + active}টি বিল্ড লাইনে/চলমান`, `${queued + active} builds queued/running`)} />
           </div>
 
           {/* Analytics: 14-day chart + status donut */}
@@ -293,7 +293,7 @@ export default function Admin() {
                   <div key={i} className="group flex flex-1 flex-col items-center gap-1.5">
                     <span className="text-[10px] font-semibold text-slate-400">{d.count || ""}</span>
                     <div className="flex w-full items-end justify-center">
-                      <div className="w-full max-w-[22px] rounded-t-full bg-gradient-to-t from-accent-600 via-accent-500 to-violet-400 transition-all duration-500 group-hover:from-accent-500 group-hover:to-violet-300"
+                      <div className="w-full max-w-[22px] rounded-t-full bg-accent-500 transition-colors duration-500 group-hover:bg-accent-400"
                         style={{ height: `${Math.max(6, (d.count / maxDay) * 84)}px` }} />
                     </div>
                     <span className="text-[10px] text-slate-400">{d.label}</span>
@@ -432,7 +432,7 @@ export default function Admin() {
                         <tr key={p.id}>
                           <td>
                             <div className="flex items-center gap-3">
-                              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-display text-sm font-bold text-white shadow-glow ${p.role === "admin" ? "from-violet-500 to-purple-600" : "from-sky-500 to-blue-600"}`}>
+                              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold text-white ${p.role === "admin" ? "bg-violet-500" : "bg-sky-500"}`}>
                                 {(p.display_name || p.email).charAt(0).toUpperCase()}
                               </span>
                               <span>
@@ -493,7 +493,7 @@ export default function Admin() {
           {/* Global settings */}
           <div className="card mt-4 p-5 sm:p-6">
             <SectionTitle icon={Globe2} title={L("গ্লোবাল সেটিংস", "Global settings")} />
-            <div className={`subpanel mt-4 flex flex-wrap items-center justify-between gap-3 p-4 ${buildsGloballyOn ? "bg-gradient-to-r from-emerald-500/[.08] via-transparent to-accent-500/[.08]" : ""}`}>
+            <div className={`subpanel mt-4 flex flex-wrap items-center justify-between gap-3 p-4 ${buildsGloballyOn ? "bg-emerald-500/[.06]" : ""}`}>
               <div>
                 <p className="font-display text-sm font-semibold">{L("সবার জন্য APK তৈরি", "APK building for everyone")}</p>
                 <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">

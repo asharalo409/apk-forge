@@ -346,7 +346,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       <div
         className={`group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed px-6 py-14 text-center transition-all duration-300 ${
           dragOver
-            ? "border-accent-500 bg-accent-500/[.07] shadow-glow"
+            ? "border-accent-500 bg-accent-500/[.07]"
             : "border-slate-300 bg-white/70 hover:border-accent-400 hover:bg-accent-500/[.03] dark:border-white/15 dark:bg-white/[.02] dark:hover:border-accent-400/60"
         }`}
         onClick={() => zipInput.current?.click()}
@@ -357,7 +357,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
         <div className="pointer-events-none absolute -top-20 left-1/2 h-40 w-96 -translate-x-1/2 rounded-full bg-accent-500/15 blur-3xl" />
         <input ref={zipInput} type="file" accept=".zip" className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleZip(f); }} />
-        <div className={`float-slow relative flex h-[72px] w-[72px] items-center justify-center rounded-2xl text-white shadow-glow transition duration-300 group-hover:scale-105 ${zipFile ? "bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"} ${dragOver ? "animate-pulse-ring" : ""}`}>
+        <div className={`relative flex h-[72px] w-[72px] items-center justify-center rounded-2xl text-white transition-colors duration-300 ${zipFile ? "bg-emerald-500" : "bg-accent-500"} ${dragOver ? "animate-pulse-ring" : ""}`}>
           {zipFile ? <FileArchive size={32} /> : <CloudUpload size={32} />}
         </div>
         <p className="mt-4 font-display text-lg font-semibold">
@@ -396,7 +396,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       {needs && detection && detection.type !== "unknown" && (
         <div className="card mt-5 p-5 sm:p-6">
           <p className="flex items-center gap-2.5 font-display text-sm font-semibold">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-glow"><KeyRound size={17} /></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-white"><KeyRound size={17} /></span>
             {L("বিল্ডের আগে — এই প্রজেক্টে যা যা লাগতে পারে", "Before building — what this project may need")}
           </p>
           {needs.groups.length === 0 && needs.blocked.length === 0 && (

@@ -120,7 +120,7 @@ export default function Help() {
       ) : (
         <div className="card mt-6 p-5 sm:p-6">
           <p className="flex items-center gap-2.5 font-display text-sm font-semibold">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-glow"><LifeBuoy size={17} /></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500 text-white"><LifeBuoy size={17} /></span>
             {L("অ্যাডমিনকে বার্তা পাঠান", "Message the admin")}
           </p>
 
@@ -168,7 +168,7 @@ export default function Help() {
       {user && mine.length > 0 && (
         <div className="card mt-6 p-5 sm:p-6">
           <p className="flex items-center gap-2.5 font-display text-sm font-semibold">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-accent-600 text-white shadow-glow"><MessagesSquare size={17} /></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-500 text-white"><MessagesSquare size={17} /></span>
             {L("আমার বার্তা ও অ্যাডমিনের সঙ্গে চ্যাট", "My messages & chat with the admin")}
           </p>
           <ul className="mt-4 space-y-3">

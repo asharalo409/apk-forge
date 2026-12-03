@@ -107,10 +107,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
       <BackButton onClick={() => onNavigate("home")} />
       <div className="auth-frame chip-pop grid overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-card dark:border-white/[.08] dark:bg-white/[.03] dark:shadow-card-dark lg:grid-cols-[1.05fr_1fr]">
         {/* ---------- Branding panel ---------- */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-accent-600 to-violet-700 px-7 py-10 text-white sm:px-10 lg:py-14">
-          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
-          <div className="mesh-bg pointer-events-none absolute inset-0 opacity-60" />
+        <div className="relative overflow-hidden bg-accent-600 px-7 py-10 text-white sm:px-10 lg:py-14">
           <div className="relative">
             <span className="tilt-3d flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
               <Smartphone size={24} />
@@ -155,7 +152,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
             <span className={mode === "register" ? "text-accent-500" : "text-slate-400 dark:text-slate-500"}>Scene 02 · {L("অ্যাকাউন্ট খুলুন", "Create account")}</span>
           </div>
           <h2 className="mt-3 text-center font-display text-2xl font-bold tracking-tight">
-            <span className="gradient-text gradient-text-animated">{mode === "login" ? L("স্বাগতম ফিরে আসায়", "Welcome back") : L("ফ্রি অ্যাকাউন্ট খুলুন", "Create your free account")}</span>
+            <span>{mode === "login" ? L("স্বাগতম ফিরে আসায়", "Welcome back") : L("ফ্রি অ্যাকাউন্ট খুলুন", "Create your free account")}</span>
           </h2>
           <p className="mt-1.5 text-center text-sm text-slate-500 dark:text-slate-400">
             {mode === "login" ? L("সাইন ইন করে আপনার APK বানান আর ডাউনলোড করুন।", "Sign in to build and download your APKs.") : L("ফ্রি অ্যাকাউন্টে প্রতিদিন বেশি বিল্ড আর পুরো ইতিহাস পাবেন।", "Free accounts get more daily builds and full history.")}
@@ -170,7 +167,7 @@ export default function Auth({ onNavigate }: { onNavigate: (p: Page) => void }) 
               <button key={t.key} type="button" onClick={() => { setMode(t.key); setError(""); setMessage(""); }}
                 className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition duration-300 ${
                   mode === t.key
-                    ? "bg-gradient-to-r from-blue-600 via-accent-500 to-violet-600 text-white shadow-glow"
+                    ? "bg-accent-500 text-white"
                     : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"}`}>
                 <t.icon size={15} /> {t.label}
               </button>

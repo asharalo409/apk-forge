@@ -54,7 +54,7 @@ export function TerminalHero() {
   }, []);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-navy-950 shadow-glow-lg">
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-navy-950 shadow-xl">
       <div className="flex items-center gap-2 border-b border-white/[.08] bg-white/[.03] px-4 py-2.5">
         <span className="h-3 w-3 rounded-full bg-[#FF5F57]" />
         <span className="h-3 w-3 rounded-full bg-[#FEBC2E]" />
@@ -174,7 +174,7 @@ export function PipelineDiagram() {
           {nodes.map((n, i) => (
             <div key={n.label} className="relative flex flex-col items-center text-center">
               <span
-                className="animate-pulse-ring flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600 text-white shadow-glow"
+                className="animate-pulse-ring flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-500 text-white"
                 style={{ animationDelay: `${i * 450}ms` }}
               >
                 <n.icon size={24} />

@@ -260,8 +260,8 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
                     { icon: Wrench, label: L("টুলস", "Tools"), page: "tools" as Page },
                   ].map((a) => (
                     <button key={a.page} onClick={() => onNavigate(a.page)}
-                      className="flex flex-col items-start gap-2.5 rounded-2xl border border-slate-200/80 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-accent-500/40 hover:bg-accent-500/[.06] dark:border-white/[.08] dark:hover:bg-white/[.04]">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600/15 via-accent-500/15 to-violet-600/15 text-accent-500 ring-1 ring-inset ring-accent-500/20">
+                      className="flex flex-col items-start gap-2.5 rounded-2xl border border-slate-200/80 p-3.5 text-left transition-colors duration-200 hover:border-accent-500/40 hover:bg-accent-500/[.06] dark:border-white/[.08] dark:hover:bg-white/[.04]">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-500/10 text-accent-500 ring-1 ring-inset ring-accent-500/20">
                         <a.icon size={17} />
                       </span>
                       <span className="text-[13px] font-semibold">{a.label}</span>
@@ -280,7 +280,7 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
               {filteredProjects.slice(0, 6).map((p) => (
                 <div key={p.id} className="card card-hover p-5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600/15 to-violet-600/15 text-accent-500 ring-1 ring-inset ring-accent-500/20"><FolderGit2 size={20} /></div>
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-500/10 text-accent-500 ring-1 ring-inset ring-accent-500/20"><FolderGit2 size={20} /></div>
                     <div className="min-w-0">
                       <p className="truncate font-display text-sm font-semibold">{p.project_name}</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">{p.detected_framework ?? L("শনাক্ত করা হচ্ছে...", "Detecting...")}</p>
@@ -313,7 +313,7 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
           {/* Settings live on their own page in the menu now */}
           {user && (
             <button type="button" onClick={() => onNavigate("settings")}
-              className="card mt-10 flex w-full items-center gap-3.5 p-5 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-glow">
+              className="card mt-10 flex w-full items-center gap-3.5 p-5 text-left transition-colors duration-200 hover:border-accent-300 dark:hover:border-accent-500/40">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-500/10 text-accent-500 ring-1 ring-accent-500/20">
                 <Settings2 size={20} />
               </span>

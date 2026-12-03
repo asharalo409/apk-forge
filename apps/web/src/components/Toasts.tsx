@@ -25,7 +25,7 @@ export default function Toasts() {
   return (
     <div className="fixed bottom-[92px] right-4 z-[90] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2.5 lg:bottom-6">
       {items.map((t) => (
-        <div key={t.id} className="scene-in flex items-start gap-3 rounded-2xl border border-white/25 bg-navy-950/90 p-4 text-white shadow-glow-lg backdrop-blur-xl">
+        <div key={t.id} className="scene-in flex items-start gap-3 rounded-2xl border border-white/25 bg-navy-950/90 p-4 text-white shadow-xl backdrop-blur-xl">
           {t.kind === "success" ? <CheckCircle2 size={19} className="mt-0.5 shrink-0 text-emerald-400" />
             : t.kind === "error" ? <XCircle size={19} className="mt-0.5 shrink-0 text-red-400" />
             : <Info size={19} className="mt-0.5 shrink-0 text-accent-300" />}

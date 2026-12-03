@@ -68,11 +68,11 @@ const MARKETING_DRAWER_NAV: { key: Page; bn: string; en: string; icon: typeof Ho
 function Logo({ onClick }: { onClick: () => void }) {
   return (
     <button className="flex shrink-0 items-center gap-2" onClick={onClick}>
-      <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600 text-white shadow-glow">
+      <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-accent-500 text-white">
         <Smartphone size={17} />
       </span>
       <span className="whitespace-nowrap font-display text-[17px] font-bold tracking-tight">
-        APK <span className="gradient-text">Forge</span>
+        APK <span className="text-accent-500">Forge</span>
       </span>
     </button>
   );
@@ -215,10 +215,10 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
     <button
       type="button"
       onClick={() => onOpen(active.id)}
-      className="fixed bottom-[86px] left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 overflow-hidden rounded-2xl border border-white/25 bg-navy-950/90 text-left text-white shadow-glow-lg backdrop-blur-xl transition duration-300 hover:scale-[1.01] active:scale-[.99] lg:bottom-4"
+      className="fixed bottom-[86px] left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 overflow-hidden rounded-2xl border border-white/25 bg-navy-950/90 text-left text-white shadow-xl backdrop-blur-xl transition duration-300 lg:bottom-4"
     >
       <span className="flex items-center gap-3 px-4 pb-3 pt-3.5">
-        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500">
           <Hammer size={18} />
           <span className="absolute -right-1 -top-1 h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400 ring-2 ring-navy-950" />
         </span>
@@ -424,7 +424,7 @@ function MainApp() {
     <>
       {user ? (
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-violet-600 font-display text-sm font-bold text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-500 font-display text-sm font-bold text-white">
             {(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
@@ -595,7 +595,7 @@ function MainApp() {
         <div className="border-t border-slate-200/80 p-4 dark:border-white/[.06]">
           {user ? (
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-violet-600 font-display text-sm font-bold text-white">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-500 font-display text-sm font-bold text-white">
                 {(profile?.display_name || user.email || "U").charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">

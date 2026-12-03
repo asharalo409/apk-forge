@@ -120,7 +120,7 @@ export default function Preview({ buildId, onNavigate }: { buildId: string; onNa
       {stage === "ready" && (
         <>
           <div className="mx-auto mt-6 w-full max-w-[400px]">
-            <div className="overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-white shadow-glow dark:border-slate-600">
+            <div className="overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-white shadow-xl dark:border-slate-600">
               <iframe
                 key={reloadKey}
                 title={L("অ্যাপ প্রিভিউ", "App preview")}

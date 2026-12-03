@@ -99,7 +99,7 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
           {builds.map((b) => (
             <div key={b.id} className="card card-hover p-3.5 sm:p-4">
               <div className="flex items-center gap-3">
-                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-white ${b.apk_file_path || b.aab_file_path ? "bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"}`}><Smartphone size={18} /></div>
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-white ${b.apk_file_path || b.aab_file_path ? "bg-emerald-500" : "bg-accent-500"}`}><Smartphone size={18} /></div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-sm font-semibold leading-tight">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
                   <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">

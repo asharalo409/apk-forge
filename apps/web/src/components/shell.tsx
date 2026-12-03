@@ -76,11 +76,11 @@ export function AppearancePanel({
         <span className="text-xs text-slate-500 dark:text-slate-400">{L("ভাষা", "Language")}</span>
         <div className="flex overflow-hidden rounded-xl border border-slate-300 text-xs font-bold dark:border-white/15" role="group" aria-label={L("ভাষা", "Language")}>
           <button type="button" onClick={() => onLang("bn")}
-            className={`px-2.5 py-1.5 transition ${lang === "bn" ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
+            className={`px-2.5 py-1.5 transition ${lang === "bn" ? "bg-accent-500 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
             বাংলা
           </button>
           <button type="button" onClick={() => onLang("en")}
-            className={`px-2.5 py-1.5 transition ${lang === "en" ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
+            className={`px-2.5 py-1.5 transition ${lang === "en" ? "bg-accent-500 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
             EN
           </button>
         </div>
@@ -91,7 +91,7 @@ export function AppearancePanel({
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {([["all", "সব একসাথে", "All together"], ["atoms", "পরমাণু", "Atoms"], ["bubbles", "বাবল", "Bubbles"], ["lightning", "বিদ্যুৎ", "Lightning"], ["off", "বন্ধ", "Off"]] as [AnimMode, string, string][]).map(([k, bn, en]) => (
             <button key={k} type="button" onClick={() => onAnim(k)} aria-pressed={anim === k}
-              className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${anim === k ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow" : "border border-slate-300 text-slate-500 hover:bg-slate-100 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
+              className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${anim === k ? "bg-accent-500 text-white" : "border border-slate-300 text-slate-500 hover:bg-slate-100 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
               {L(bn, en)}
             </button>
           ))}
@@ -120,7 +120,7 @@ export function AppearancePanel({
           return (
             <button key={p.key} type="button" aria-pressed={selected}
               onClick={() => { onSetDark(p.dark); onAccent(p.accent); onBg(p.bg); }}
-              className={`text-left transition duration-200 ${selected ? "" : "hover:-translate-y-0.5"}`}>
+              className="text-left transition-colors duration-200">
               <span
                 className={`relative block h-[74px] overflow-hidden rounded-xl shadow-sm transition ${selected ? "ring-2 ring-accent-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900" : "ring-1 ring-black/10"}`}
                 style={{ background: bgSwatch }}
@@ -158,7 +158,7 @@ export function AppearancePanel({
           return (
             <button key={b.key} type="button" aria-pressed={selected}
               onClick={() => onBg(b.key)}
-              className={`text-left transition duration-200 ${selected ? "" : "hover:-translate-y-0.5"}`}>
+              className="text-left transition-colors duration-200">
               <span
                 className={`relative block h-[74px] overflow-hidden rounded-xl shadow-sm transition ${selected ? "ring-2 ring-accent-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900" : "ring-1 ring-black/10"}`}
                 style={{ backgroundImage: `url(${b.img})`, backgroundSize: "cover", backgroundPosition: "center" }}
@@ -208,7 +208,7 @@ export function ScrollProgress() {
   }, []);
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px] bg-transparent">
-      <div className="h-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500 transition-[width] duration-150" style={{ width: `${pct}%` }} />
+      <div className="h-full bg-accent-500 transition-[width] duration-150" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -238,7 +238,7 @@ export function MobileBottomNav({ page, onNavigate }: { page: Page; onNavigate: 
               onClick={() => onNavigate(item.key)}
               className={`relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-semibold transition ${active ? "text-accent-600 dark:text-accent-300" : "text-slate-400 dark:text-slate-500"}`}
             >
-              {active && <span className="absolute inset-x-6 top-0 h-0.5 rounded-b-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500" />}
+              {active && <span className="absolute inset-x-6 top-0 h-0.5 rounded-b-full bg-accent-500" />}
               <item.icon size={20} className={active ? "scale-110 transition" : ""} />
               {L(item.bn, item.en)}
             </button>

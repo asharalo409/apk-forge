@@ -244,7 +244,7 @@ export default function Tools() {
               { key: "identicon", bn: "প্যাটার্ন", en: "Pattern" },
             ] as { key: IconStyle; bn: string; en: string }[]).map((s) => (
               <button key={s.key} type="button" onClick={() => setIconStyle(s.key)}
-                className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${iconStyle === s.key ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-glow" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[.05] dark:text-slate-300 dark:hover:bg-white/[.09]"}`}>
+                className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${iconStyle === s.key ? "bg-accent-500 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[.05] dark:text-slate-300 dark:hover:bg-white/[.09]"}`}>
                 {L(s.bn, s.en)}
               </button>
             ))}
@@ -254,7 +254,7 @@ export default function Tools() {
               <span className="text-xs font-semibold text-slate-400">{L("রং:", "Colour:")}</span>
               {ICON_COLORS.map((c) => (
                 <button key={c} type="button" aria-label={c} onClick={() => setIconColor(c)}
-                  className={`h-7 w-7 rounded-full transition ${iconColor === c ? "ring-2 ring-accent-400 ring-offset-2 ring-offset-white dark:ring-offset-navy-900" : "hover:scale-110"}`}
+                  className={`h-7 w-7 rounded-full transition ${iconColor === c ? "ring-2 ring-accent-400 ring-offset-2 ring-offset-white dark:ring-offset-navy-900" : "hover:opacity-80"}`}
                   style={{ backgroundColor: `#${c}` }} />
               ))}
             </div>
@@ -313,7 +313,7 @@ export default function Tools() {
           <div className="mt-4 flex flex-wrap gap-2">
             {TEST_RESOURCES.map((r) => (
               <button key={r.key} type="button" onClick={() => void loadApi(r.key)}
-                className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${apiRes === r.key ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-glow" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[.05] dark:text-slate-300 dark:hover:bg-white/[.09]"}`}>
+                className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${apiRes === r.key ? "bg-accent-500 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[.05] dark:text-slate-300 dark:hover:bg-white/[.09]"}`}>
                 {L(r.bn, r.en)}
               </button>
             ))}
@@ -345,7 +345,7 @@ export default function Tools() {
           <div className="mt-4 grid grid-cols-3 gap-2.5">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <button key={n} type="button" onClick={() => setPhoto(`https://picsum.photos/seed/apkforge${n}/800/600`)}
-                className="overflow-hidden rounded-xl ring-1 ring-slate-200 transition hover:scale-[1.03] dark:ring-white/10">
+                className="overflow-hidden rounded-xl ring-1 ring-slate-200 transition hover:ring-accent-400 dark:ring-white/10">
                 <img src={`https://picsum.photos/seed/apkforge${n}/400/300`} alt={`${L("নমুনা ছবি", "Sample photo")} ${n}`} loading="lazy" className="h-full w-full object-cover" />
               </button>
             ))}
@@ -388,7 +388,7 @@ export default function Tools() {
           </p>
           <div className="mt-4 grid grid-cols-5 gap-2">
             {palette.map((hex) => (
-              <button key={hex} type="button" onClick={() => void copyText(hex)} className="group overflow-hidden rounded-xl ring-1 ring-slate-200 transition hover:scale-[1.04] dark:ring-white/10">
+              <button key={hex} type="button" onClick={() => void copyText(hex)} className="group overflow-hidden rounded-xl ring-1 ring-slate-200 transition hover:ring-accent-400 dark:ring-white/10">
                 <span className="block h-16" style={{ backgroundColor: hex }} />
                 <span className="block bg-white py-1.5 text-center text-[11px] font-bold text-slate-600 dark:bg-white/[.05] dark:text-slate-200">{hex}</span>
               </button>
@@ -409,12 +409,12 @@ export default function Tools() {
           <div className="mt-4 flex flex-wrap gap-2">
             {CITIES.map((c, i) => (
               <button key={c.en} type="button" onClick={() => void loadWx(i)}
-                className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${wxCity === i ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-glow" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[.05] dark:text-slate-300 dark:hover:bg-white/[.09]"}`}>
+                className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition ${wxCity === i ? "bg-accent-500 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[.05] dark:text-slate-300 dark:hover:bg-white/[.09]"}`}>
                 {L(c.bn, c.en)}
               </button>
             ))}
           </div>
-          <div className="mt-4 rounded-2xl bg-gradient-to-br from-sky-500/[.08] to-violet-500/[.08] p-4">
+          <div className="mt-4 rounded-2xl bg-sky-500/[.06] p-4">
             {wxBusy ? (
               <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={15} className="animate-spin" /> {L("আবহাওয়া আনা হচ্ছে...", "Loading weather...")}</p>
             ) : wx ? (
@@ -458,7 +458,7 @@ export default function Tools() {
           <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             {L("ছোট্ট একটি জীবন-উপদেশ (ইংরেজিতে) — মন ভালো করার জন্য।", "One small piece of life advice (in English) — to lift your mood.")}
           </p>
-          <div className="mt-4 min-h-20 rounded-2xl bg-gradient-to-br from-amber-500/[.08] to-orange-500/[.08] p-4">
+          <div className="mt-4 min-h-20 rounded-2xl bg-amber-500/[.06] p-4">
             {adviceBusy ? (
               <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={15} className="animate-spin" /> {L("আনা হচ্ছে...", "Loading...")}</p>
             ) : advice ? (
@@ -527,7 +527,7 @@ export default function Tools() {
       {photo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/85 p-4 backdrop-blur-sm" onClick={() => setPhoto(null)}>
           <div className="w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
-            <img src={photo} alt={L("বড় নমুনা ছবি", "Sample photo, enlarged")} className="w-full rounded-2xl shadow-glow-lg" />
+            <img src={photo} alt={L("বড় নমুনা ছবি", "Sample photo, enlarged")} className="w-full rounded-2xl shadow-xl" />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <code className="min-w-0 flex-1 truncate rounded-xl bg-white/10 px-3 py-2 text-xs text-slate-200">{photo}</code>
               <button type="button" className="btn-ghost !border-white/25 !text-white hover:!bg-white/10" onClick={() => void copyText(photo)}>

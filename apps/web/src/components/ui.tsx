@@ -67,12 +67,11 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
-export function StatCard({ label, value, sub, icon: Icon, accent = "from-blue-600 to-violet-600" }: {
+export function StatCard({ label, value, sub, icon: Icon }: {
   label: string;
   value: string | number;
   sub?: string;
   icon?: typeof CheckCircle2;
-  accent?: string;
 }) {
   return (
     <div className="card card-hover p-5">
@@ -83,7 +82,7 @@ export function StatCard({ label, value, sub, icon: Icon, accent = "from-blue-60
           {sub && <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{sub}</p>}
         </div>
         {Icon && (
-          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${accent} text-white shadow-glow`}>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-500/10 text-accent-500">
             <Icon size={20} />
           </span>
         )}
@@ -96,9 +95,9 @@ export function PageHeader({ title, sub, children }: { title: ReactNode; sub?: s
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="page-title"><span className="gradient-text gradient-text-animated">{title}</span></h1>
+        <h1 className="page-title"><span>{title}</span></h1>
         {sub && <p className="page-sub">{sub}</p>}
-        <div className="mt-3 h-1 w-24 rounded-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500" />
+        <div className="mt-3 h-1 w-24 rounded-full bg-accent-500" />
       </div>
       {children}
     </div>
@@ -137,7 +136,7 @@ export function Toggle({ checked, onChange, disabled, label }: {
       onClick={() => onChange(!checked)}
       className={`relative h-7 w-[52px] shrink-0 rounded-full transition-all duration-300 [box-shadow:inset_0_2px_5px_rgba(2,6,23,.25)] disabled:cursor-not-allowed disabled:opacity-50 ${
         checked
-          ? "bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500 bg-[length:180%_auto] shadow-glow"
+          ? "bg-emerald-500"
           : "bg-slate-300 dark:bg-white/15"
       }`}
     >

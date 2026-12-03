@@ -80,7 +80,7 @@ function ReviewBox({ build, reviews, signedIn, userId, onNavigate, onChanged }: 
         <ul className="space-y-2.5">
           {reviews.slice(0, 20).map((r) => (
             <li key={r.id} className="flex gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600 text-[11px] font-bold text-white">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-500 text-[11px] font-bold text-white">
                 {(r.reviewer_name || "?").slice(0, 1).toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">
@@ -217,7 +217,7 @@ export default function Gallery({ signedIn, userId, onNavigate }: { signedIn: bo
               return (
                 <div key={b.id} className="card card-hover p-3.5 sm:p-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-emerald-500 to-teal-600 text-white"><Smartphone size={18} /></div>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-emerald-500 text-white"><Smartphone size={18} /></div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-display text-sm font-semibold leading-tight">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
                       <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">

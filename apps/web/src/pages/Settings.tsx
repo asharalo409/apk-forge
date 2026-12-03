@@ -97,7 +97,7 @@ export default function SettingsPage({ appearance, onNavigate }: { appearance: A
                 <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("দৈনিক বিল্ড সীমা", "Daily build limit")}</span><strong>{limits.daily_build_limit != null ? L(`দিনে ${limits.daily_build_limit}টি বিল্ড`, `${limits.daily_build_limit} builds / day`) : L("সীমাহীন", "Unlimited")}</strong></p>
                 <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("আজ ব্যবহার হয়েছে", "Used today")}</span><strong>{limits.builds_used_today ?? 0}</strong></p>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-                  <div className="h-full rounded-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500 transition-all duration-700"
+                  <div className="h-full rounded-full bg-accent-500 transition-[width] duration-700"
                     style={{ width: `${limits.daily_build_limit ? Math.min(100, ((limits.builds_used_today ?? 0) / limits.daily_build_limit) * 100) : 0}%` }} />
                 </div>
                 <p className="flex items-center justify-between">

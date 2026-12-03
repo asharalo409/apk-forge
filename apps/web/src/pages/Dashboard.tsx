@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, Ban, CheckCircle2, Download, FolderGit2, GalleryHorizontalEnd, Gauge, Hammer, HardDrive, Loader2, Rocket, Save, Settings2, Smartphone, Wrench, XCircle,
+  Ban, CheckCircle2, ChevronRight, Download, FolderGit2, GalleryHorizontalEnd, Gauge, Hammer,
+  HardDrive, Loader2, Rocket, Save, Search, Settings2, Smartphone, TrendingDown, TrendingUp, Wrench, XCircle,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { fetchMyBuilds, fetchMyProjects, fetchMyUsageLimits, updateProfile } from "../lib/data";
 import { formatBytes, formatDate, type Build, type Page, type Project, type UsageLimits } from "../lib/types";
-import { EmptyState, Reveal, SetupBanner, StatCard, StatusBadge } from "../components/ui";
+import { EmptyState, Reveal, SetupBanner, StatusBadge } from "../components/ui";
 import { BuildListSkeleton, StatSkeleton } from "../components/skeletons";
 import { L } from "../lib/lang";
+
+function startOfDay(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 
 export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
   const { profile, user, isGuest } = useAuth();
@@ -16,6 +19,7 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
   const [projects, setProjects] = useState<Project[]>([]);
   const [limits, setLimits] = useState<UsageLimits | null>(null);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
 
   const [displayName, setDisplayName] = useState("");
   const [savingName, setSavingName] = useState(false);
@@ -41,15 +45,35 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
   const finishedCount = builds.filter((b) => ["completed", "failed", "cancelled", "unsupported"].includes(b.status)).length;
   const successRate = finishedCount > 0 ? Math.round((successful / finishedCount) * 100) : 0;
   const storageBytes = builds.reduce((sum, b) => sum + (b.apk_size ?? 0) + (b.aab_size ?? 0), 0);
-  const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const day = new Date();
-    day.setHours(0, 0, 0, 0);
-    day.setDate(day.getDate() - (6 - i));
+
+  const todayCount = builds.filter((b) => startOfDay(new Date(b.created_at)).getTime() === startOfDay(new Date()).getTime()).length;
+  const now = new Date();
+  const thisMonth = builds.filter((b) => { const d = new Date(b.created_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length;
+  const lastMonth = builds.filter((b) => { const d = new Date(b.created_at); const m = new Date(now.getFullYear(), now.getMonth() - 1, 1); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); }).length;
+
+  /* Last 14 days for the Mint-style lollipop chart. */
+  const last14 = useMemo(() => Array.from({ length: 14 }, (_, i) => {
+    const day = startOfDay(new Date());
+    day.setDate(day.getDate() - (13 - i));
     const next = new Date(day); next.setDate(day.getDate() + 1);
     const count = builds.filter((b) => { const t = new Date(b.created_at).getTime(); return t >= day.getTime() && t < next.getTime(); }).length;
-    return { label: day.toLocaleDateString(L("bn-BD", "en-GB"), { weekday: "short" }), count };
-  });
-  const maxDay = Math.max(1, ...last7Days.map((d) => d.count));
+    return { label: String(day.getDate()), count, today: i === 13 };
+  }), [builds]);
+  const max14 = Math.max(1, ...last14.map((d) => d.count));
+
+  /* Week-over-week delta for the total-builds stat card. */
+  const weekDelta = useMemo(() => {
+    const t0 = startOfDay(new Date()).getTime();
+    const inRange = (b: Build, from: number, to: number) => { const t = new Date(b.created_at).getTime(); return t >= from && t < to; };
+    const thisWeek = builds.filter((b) => inRange(b, t0 - 6 * 864e5, t0 + 864e5)).length;
+    const prevWeek = builds.filter((b) => inRange(b, t0 - 13 * 864e5, t0 - 6 * 864e5)).length;
+    if (prevWeek === 0) return thisWeek > 0 ? 100 : 0;
+    return Math.round(((thisWeek - prevWeek) / prevWeek) * 100);
+  }, [builds]);
+
+  const q = query.trim().toLowerCase();
+  const filteredBuilds = q ? builds.filter((b) => (b.app_name ?? "").toLowerCase().includes(q) || (b.package_name ?? "").toLowerCase().includes(q)) : builds;
+  const filteredProjects = q ? projects.filter((p) => p.project_name.toLowerCase().includes(q)) : projects;
 
   async function saveName() {
     if (!user || !supabase) return;
@@ -62,42 +86,161 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
     } finally { setSavingName(false); }
   }
 
+  const statCards = [
+    { icon: Hammer, label: L("মোট বিল্ড", "Total builds"), value: builds.length, chip: "bg-accent-500/12 text-accent-500 ring-accent-500/20", bar: "bg-accent-500", pct: 100, delta: weekDelta },
+    { icon: CheckCircle2, label: L("সফল বিল্ড", "Successful"), value: successful, chip: "bg-emerald-500/12 text-emerald-500 ring-emerald-500/20", bar: "bg-emerald-500", pct: builds.length ? (successful / builds.length) * 100 : 0 },
+    { icon: XCircle, label: L("ব্যর্থ বিল্ড", "Failed"), value: failed, chip: "bg-red-500/12 text-red-500 ring-red-500/20", bar: "bg-red-400", pct: builds.length ? (failed / builds.length) * 100 : 0 },
+    { icon: Rocket, label: L("চলমান", "In progress"), value: running, chip: "bg-cyan-500/12 text-cyan-500 ring-cyan-500/20", bar: "bg-cyan-400", pct: builds.length ? Math.max(6, (running / builds.length) * 100) : 0 },
+  ];
+
+  const recentApps = builds.slice(0, 4);
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-accent-600 to-violet-700 px-6 py-7 text-white shadow-glow-lg sm:px-8">
-        <div className="mesh-bg pointer-events-none absolute inset-0 opacity-60" />
-        <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-16 right-32 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-        <span className="pointer-events-none absolute right-24 top-6 hidden animate-float rounded-2xl bg-white/15 p-3 backdrop-blur sm:block">
-          <Smartphone size={22} />
-        </span>
-        <div className="relative flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight sm:text-3xl">
-              {L("স্বাগতম", "Welcome")}{profile?.display_name ? `, ${profile.display_name}` : user?.email ? `, ${user.email}` : isGuest ? L(", অতিথি", ", Guest") : ""}
-            </h1>
-            <p className="mt-1.5 text-sm text-white/80">{L("আপনার বিল্ড, প্রজেক্ট আর সাম্প্রতিক কার্যকলাপ এক নজরে।", "Your builds, projects and recent activity at a glance.")}</p>
-          </div>
-          <button className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 font-display text-sm font-semibold text-accent-600 shadow-lift transition duration-300 hover:scale-[1.03] hover:bg-slate-50 active:scale-[.98]" onClick={() => onNavigate("builder")}>
-            <Hammer size={16} /> {L("নতুন বিল্ড", "New build")}
-          </button>
+      {/* Mint-style header: violet title + pill search */}
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="min-w-0">
+          <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight text-accent-600 dark:text-accent-300 sm:text-3xl">
+            {L("ড্যাশবোর্ড", "Dashboard")}
+          </h1>
+          <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-slate-400">
+            {L("স্বাগতম", "Welcome")}{profile?.display_name ? `, ${profile.display_name}` : user?.email ? `, ${user.email}` : isGuest ? L(", অতিথি", ", Guest") : ""} — {L("আপনার বিল্ড আর প্রজেক্ট এক নজরে।", "your builds and projects at a glance.")}
+          </p>
         </div>
+        <div className="relative ml-auto w-full max-w-xs">
+          <Search size={16} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={L("অ্যাপ বা প্রজেক্ট খুঁজুন...", "Search anything here...")}
+            className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-5 pr-11 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-accent-400 focus:ring-4 focus:ring-accent-500/15 dark:border-white/10 dark:bg-white/[.04] dark:shadow-none"
+          />
+        </div>
+        <button className="btn-primary shrink-0 !rounded-full !px-5 !py-2.5 text-sm" onClick={() => onNavigate("builder")}>
+          <Hammer size={16} /> {L("নতুন বিল্ড", "New build")}
+        </button>
       </div>
-      <div className="mt-6"><SetupBanner /></div>
+      <div className="mt-5"><SetupBanner /></div>
 
       {loading ? (
         <div className="mt-6"><StatSkeleton /><BuildListSkeleton rows={2} /></div>
       ) : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <Reveal delay={0}><StatCard label={L("মোট বিল্ড", "Total builds")} value={builds.length} icon={Hammer} sub={L("আপনার সব বিল্ড জব", "All your build jobs")} /></Reveal>
-            <Reveal delay={80}><StatCard label={L("সফল বিল্ড", "Successful builds")} value={successful} icon={CheckCircle2} accent="from-emerald-500 to-teal-600" sub={L("আসল, যাচাই করা APK ফাইল", "Real, validated APK files")} /></Reveal>
-            <Reveal delay={160}><StatCard label={L("ব্যর্থ বিল্ড", "Failed builds")} value={failed} icon={XCircle} accent="from-red-500 to-rose-600" sub={L("এররের বিবরণ কনসোলে দেখুন", "See the console for error details")} /></Reveal>
-            <Reveal delay={240}><StatCard label={L("চলমান", "In progress")} value={running} icon={Rocket} accent="from-amber-500 to-orange-600" sub={L("লাইনে আছে বা এখন বিল্ড হচ্ছে", "Queued or building now")} /></Reveal>
+          {/* Hero row: activity chart card + right rail */}
+          <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_320px]">
+            <Reveal delay={0}>
+              <div className="card card-hover h-full p-6 sm:p-7">
+                <div className="flex flex-wrap gap-6">
+                  <div className="min-w-[130px]">
+                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{L("এখন চলমান বিল্ড", "Builds running right now")}</p>
+                    <p className="mt-2 font-display text-[44px] font-bold leading-none text-accent-600 dark:text-accent-300">{running}</p>
+                    <p className="mt-3 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <Hammer size={13} className="text-accent-500" />
+                      {L(`আজ মোট ${todayCount}টি বিল্ড হয়েছে`, `${todayCount} builds today`)}
+                    </p>
+                    <p className="mt-1.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <HardDrive size={13} className="text-accent-500" />
+                      {L("মোট ফাইলের আকার", "Total file size")}: <strong className="text-slate-700 dark:text-slate-200">{formatBytes(storageBytes)}</strong>
+                    </p>
+                  </div>
+                  {/* Gradient lollipop chart — builds per day, last 14 days */}
+                  <div className="relative min-w-[240px] flex-1 overflow-hidden rounded-3xl bg-gradient-to-br from-accent-500 via-accent-600 to-violet-700 p-4 shadow-glow">
+                    <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent,transparent_26px,rgba(255,255,255,.14)_27px)]" />
+                    <div className="relative flex h-32 items-end justify-between gap-1 px-1">
+                      {last14.map((d, i) => (
+                        <div key={i} className="group relative flex h-full flex-1 flex-col items-center justify-end" title={`${d.count}`}>
+                          <span className={`mb-1 h-2 w-2 rounded-full ring-2 ${d.count > 0 ? "bg-white ring-white/40" : "bg-white/40 ring-transparent"}`} />
+                          <div className="w-[3px] flex-1 rounded-full bg-white/25">
+                            <div className="flex h-full flex-col justify-end">
+                              <div className="w-full rounded-full bg-white transition-all duration-700" style={{ height: `${Math.max(4, (d.count / max14) * 100)}%` }} />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="relative mt-2 flex justify-between px-1 font-mono text-[9px] uppercase tracking-wider text-white/70">
+                      {last14.map((d, i) => (
+                        <span key={i} className={`flex-1 text-center ${d.today ? "font-bold text-white" : ""}`}>{d.label}</span>
+                      ))}
+                    </div>
+                    <p className="relative mt-2 text-center font-mono text-[10px] uppercase tracking-[.14em] text-white/75">
+                      {L("গত ১৪ দিনের বিল্ড", "Builds — last 14 days")}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Mint stat cards */}
+                <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
+                  {statCards.map((s) => (
+                    <div key={s.label} className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 dark:border-white/[.06] dark:bg-white/[.03]">
+                      <div className="flex items-center gap-2">
+                        <span className={`flex h-7 w-7 items-center justify-center rounded-lg ring-1 ring-inset ${s.chip}`}>
+                          <s.icon size={14} />
+                        </span>
+                        <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">{s.label}</span>
+                        {s.delta !== undefined && (
+                          <span className={`ml-auto flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${s.delta >= 0 ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-300" : "bg-red-500/12 text-red-500"}`}>
+                            {s.delta >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />} {Math.abs(s.delta)}%
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-2.5 font-display text-[26px] font-bold leading-none">{s.value}</p>
+                      <div className="mt-3 h-[3px] overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+                        <div className={`h-full rounded-full ${s.bar} transition-all duration-700`} style={{ width: `${Math.min(100, Math.max(4, s.pct))}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
+
+            {/* Right rail */}
+            <div className="flex flex-col gap-5">
+              <Reveal delay={80}>
+                <div className="card card-hover p-6">
+                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{L("এই মাসের বিল্ড", "Your builds this month")}</p>
+                  <p className="mt-2 font-display text-[40px] font-bold leading-none text-accent-600 dark:text-accent-300">{thisMonth}</p>
+                  <p className="mt-2.5 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    {L(`গত মাসে হয়েছিল ${lastMonth}টি বিল্ড। সব ফাইল ডাউনলোড সেন্টারে থাকে ৭ দিন।`, `Last month you made ${lastMonth}. Files stay in the Download Center for 7 days.`)}
+                  </p>
+                  <button className="mt-4 w-full rounded-full border border-accent-500/40 py-2.5 font-display text-sm font-semibold text-accent-600 transition hover:bg-accent-500/10 dark:text-accent-300" onClick={() => onNavigate("downloads")}>
+                    {L("সব ডাউনলোড দেখুন", "See all downloads")}
+                  </button>
+                </div>
+              </Reveal>
+              <Reveal delay={140}>
+                <div className="card card-hover flex-1 p-6">
+                  <p className="font-display text-sm font-semibold">{L("সাম্প্রতিক অ্যাপ", "Recent apps")}</p>
+                  <div className="mt-3.5 space-y-1">
+                    {recentApps.length === 0 ? (
+                      <p className="py-3 text-sm text-slate-400">{L("এখনো কোনো বিল্ড নেই।", "No builds yet.")}</p>
+                    ) : recentApps.map((b) => {
+                      const tint = b.status === "completed" ? "bg-emerald-500/12 text-emerald-500"
+                        : b.status === "failed" || b.status === "unsupported" ? "bg-red-500/12 text-red-500"
+                        : b.status === "cancelled" ? "bg-slate-500/12 text-slate-400"
+                        : "bg-amber-500/12 text-amber-500";
+                      return (
+                        <button key={b.id} onClick={() => onNavigate("console", b.id)}
+                          className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition hover:bg-slate-50 dark:hover:bg-white/[.04]">
+                          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tint}`}>
+                            <Smartphone size={18} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-display text-sm font-semibold">{b.app_name || L("Android অ্যাপ", "Android App")}</span>
+                            <span className="block truncate text-xs capitalize text-slate-400">{b.status} · {formatDate(b.created_at)}</span>
+                          </span>
+                          <ChevronRight size={16} className="shrink-0 text-slate-300 dark:text-slate-600" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </Reveal>
+            </div>
           </div>
 
-          {/* Insights: success ring, 7-day activity, storage */}
-          <div className="mt-5 grid gap-5 lg:grid-cols-3">
+          {/* Success ring + quick actions */}
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <Reveal delay={0}>
               <div className="card card-hover flex h-full items-center gap-5 p-6">
                 <div className="relative h-[104px] w-[104px] shrink-0">
@@ -126,38 +269,13 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
                   <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                     {L(`শেষ হওয়া ${finishedCount}টি বিল্ডের মধ্যে ${successful}টি সফল হয়েছে।`, `${successful} of ${finishedCount} finished builds succeeded.`)}
                   </p>
-                  <p className="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    <HardDrive size={13} className="text-accent-500" />
-                    {L("মোট ফাইলের আকার", "Total file size")}: <strong className="text-slate-700 dark:text-slate-200">{formatBytes(storageBytes)}</strong>
-                  </p>
                 </div>
               </div>
             </Reveal>
             <Reveal delay={90}>
               <div className="card card-hover h-full p-6">
-                <p className="flex items-center gap-2 font-display text-sm font-semibold">
-                  <Activity size={16} className="text-accent-500" /> {L("গত ৭ দিনের বিল্ড", "Builds — last 7 days")}
-                </p>
-                <div className="mt-5 flex h-28 items-end gap-2.5">
-                  {last7Days.map((d, i) => (
-                    <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-300">{d.count > 0 ? d.count : ""}</span>
-                      <div className="flex h-20 w-full items-end overflow-hidden rounded-lg bg-slate-500/[.06]">
-                        <div
-                          className="w-full rounded-lg bg-gradient-to-t from-blue-600 via-accent-500 to-violet-500 transition-all duration-700"
-                          style={{ height: `${Math.max(6, (d.count / maxDay) * 100)}%` }}
-                        />
-                      </div>
-                      <span className="text-[10px] font-medium text-slate-400">{d.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Reveal>
-            <Reveal delay={180}>
-              <div className="card card-hover h-full p-6">
                 <p className="font-display text-sm font-semibold">{L("দ্রুত কাজ", "Quick actions")}</p>
-                <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {[
                     { icon: Hammer, label: L("নতুন বিল্ড", "New build"), page: "builder" as Page },
                     { icon: Download, label: L("ডাউনলোড", "Downloads"), page: "downloads" as Page },
@@ -178,11 +296,11 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
           </div>
 
           <h2 className="mt-10 font-display text-xl font-bold tracking-tight">{L("সাম্প্রতিক প্রজেক্ট", "Recent projects")}</h2>
-          {projects.length === 0 ? (
+          {filteredProjects.length === 0 ? (
             <div className="mt-4"><EmptyState title={L("এখনো কোনো প্রজেক্ট নেই", "No projects yet")} hint={L("আপনার আপলোড করা প্রজেক্ট এখানে তালিকাভুক্ত হবে।", "Your uploaded projects will be listed here.")} /></div>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {projects.slice(0, 6).map((p) => (
+              {filteredProjects.slice(0, 6).map((p) => (
                 <div key={p.id} className="card card-hover p-5">
                   <div className="flex items-center gap-3">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600/15 to-violet-600/15 text-accent-500 ring-1 ring-inset ring-accent-500/20"><FolderGit2 size={20} /></div>
@@ -198,11 +316,11 @@ export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildI
           )}
 
           <h2 className="mt-10 font-display text-xl font-bold tracking-tight">{L("সাম্প্রতিক বিল্ড", "Recent builds")}</h2>
-          {builds.length === 0 ? (
+          {filteredBuilds.length === 0 ? (
             <div className="mt-4"><EmptyState title={L("এখনো কোনো বিল্ড নেই", "No builds yet")} hint={L("প্রথম Android অ্যাপ বানাতে ZIP আপলোড করে APK বানান চাপুন।", "Press Upload ZIP & Build APK to create your first Android app.")} /></div>
           ) : (
             <div className="card mt-4 divide-y divide-slate-100 overflow-hidden dark:divide-white/[.06]">
-              {builds.slice(0, 8).map((b) => (
+              {filteredBuilds.slice(0, 8).map((b) => (
                 <button key={b.id} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-slate-50 dark:hover:bg-white/[.04]"
                   onClick={() => onNavigate("console", b.id)}>
                   <div className="min-w-0">

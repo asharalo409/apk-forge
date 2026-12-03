@@ -17,15 +17,31 @@ create policy "support_images_delete_admin" on storage.objects
   for delete to authenticated
   using (bucket_id = 'support-images' and public.is_admin());
 
--- The chat thread of a support message.
+-- The chat thread of a support message. A chat message may carry one
+-- image, stored in the support-images bucket under chat/<message_id>/.
 create table if not exists public.support_replies (
   id uuid primary key default gen_random_uuid(),
   message_id uuid not null references public.support_messages(id) on delete cascade,
   sender_id uuid references public.profiles(id) on delete set null,
   is_admin boolean not null default false,
-  body text not null,
+  body text not null default '',
+  image_path text,
   created_at timestamptz not null default now()
 );
+
+-- Chat images: the thread's sender may read the images of their own
+-- thread (admins already can, via support_images_select_admin).
+drop policy if exists "support_images_select_thread" on storage.objects;
+create policy "support_images_select_thread" on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'support-images'
+    and (storage.foldername(name))[1] = 'chat'
+    and exists (
+      select 1 from public.support_messages m
+      where m.id::text = (storage.foldername(name))[2] and m.user_id = auth.uid()
+    )
+  );
 
 alter table public.support_replies enable row level security;
 

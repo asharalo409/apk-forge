@@ -324,19 +324,32 @@ export async function fetchSupportReplies(messageIds: string[]): Promise<Record<
   return out;
 }
 
-/** Post one chat message into a support thread (sender or admin). */
+/** Post one chat message into a support thread (sender or admin), with an
+ *  optional image — uploaded to support-images under chat/<messageId>/. */
 export async function addSupportReply(input: {
   messageId: string;
   senderId: string;
   isAdmin: boolean;
   body: string;
+  image?: File | null;
 }): Promise<SupportReply | null> {
   if (!supabase) return null;
+  let imagePath: string | null = null;
+  if (input.image) {
+    const safe = input.image.name.replace(/[^\w.\-]+/g, "_").slice(-60);
+    imagePath = `chat/${input.messageId}/${Date.now()}-${safe}`;
+    const { error: upErr } = await supabase.storage.from("support-images").upload(imagePath, input.image, {
+      contentType: input.image.type || "image/png",
+      upsert: false,
+    });
+    if (upErr) return null;
+  }
   const { data, error } = await supabase.from("support_replies").insert({
     message_id: input.messageId,
     sender_id: input.senderId,
     is_admin: input.isAdmin,
     body: input.body.trim().slice(0, 2000),
+    image_path: imagePath,
   }).select("*").single();
   if (error) return null;
   return data as SupportReply;

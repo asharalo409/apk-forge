@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Ban, BarChart3, CheckCheck, CheckCircle2, Cpu, Database, Download, Globe2, HardDrive,
-  LifeBuoy, Loader2, Reply, Save, ShieldAlert, ShieldCheck, Trash2, Users,
+  ImagePlus, LifeBuoy, Loader2, Mail, Reply, Save, ShieldAlert, ShieldCheck, Trash2, Users, X,
 } from "lucide-react";
+import ChatImage from "../components/ChatImage";
 import { useAuth } from "../lib/auth";
 import {
   addSupportReply, deleteSupportMessage, deleteSupportReply, fetchAllBuilds, fetchAllProfiles, fetchAllUsageLimits,
@@ -215,16 +216,25 @@ export default function Admin() {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyBusy, setReplyBusy] = useState("");
   const [threads, setThreads] = useState<Record<string, SupportReply[]>>({});
+  const [chatImgs, setChatImgs] = useState<Record<string, { file: File; preview: string }>>({});
+
+  function pickChatImage(m: SupportMessage, f: File | null) {
+    if (!f) { setChatImgs((prev) => { const n = { ...prev }; delete n[m.id]; return n; }); return; }
+    if (!f.type.startsWith("image/") || f.size > 5 * 1024 * 1024) return;
+    setChatImgs((prev) => ({ ...prev, [m.id]: { file: f, preview: URL.createObjectURL(f) } }));
+  }
 
   async function sendReply(m: SupportMessage) {
     const text = (replyDrafts[m.id] ?? "").trim();
-    if (text.length < 2 || replyBusy || !profile?.id) return;
+    const img = chatImgs[m.id]?.file ?? null;
+    if ((text.length < 2 && !img) || replyBusy || !profile?.id) return;
     setReplyBusy(m.id);
-    const r = await addSupportReply({ messageId: m.id, senderId: profile.id, isAdmin: true, body: text });
+    const r = await addSupportReply({ messageId: m.id, senderId: profile.id, isAdmin: true, body: text, image: img });
     setReplyBusy("");
     if (r) {
       setThreads((prev) => ({ ...prev, [m.id]: [...(prev[m.id] ?? []), r] }));
       setReplyDrafts((prev) => ({ ...prev, [m.id]: "" }));
+      pickChatImage(m, null);
     }
   }
 
@@ -320,6 +330,14 @@ export default function Admin() {
                         {m.status === "open" ? L("খোলা আছে", "Open") : L("সমাধান হয়েছে", "Resolved")}
                       </span>
                       <span className="ml-auto flex items-center gap-1">
+                        {m.user_id && profiles.find((p) => p.id === m.user_id)?.email && (
+                          <a
+                            className="btn-ghost !px-2.5 !py-1 text-[11px]"
+                            href={`mailto:${profiles.find((p) => p.id === m.user_id)!.email}?subject=${encodeURIComponent(L("APK Forge সাহায্য — আপনার বার্তার উত্তর", "APK Forge help — reply to your message"))}&body=${encodeURIComponent(L("আসসালামু আলাইকুম, আপনার সাহায্যের বার্তার উত্তরে লিখছি…", "Hello, writing in reply to your help message…"))}`}
+                          >
+                            <Mail size={13} /> {L("ইমেইল করুন", "Email")}
+                          </a>
+                        )}
                         <button className="btn-ghost !px-2.5 !py-1 text-[11px]" onClick={() => void toggleSupport(m)}>
                           <CheckCheck size={13} /> {m.status === "open" ? L("সমাধান হয়েছে করুন", "Mark resolved") : L("আবার খুলুন", "Reopen")}
                         </button>
@@ -340,7 +358,8 @@ export default function Admin() {
                           <div key={r.id} className={`group flex items-start gap-1.5 ${r.is_admin ? "flex-row-reverse" : ""}`}>
                             <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${r.is_admin ? "rounded-br-md bg-accent-500/12 dark:bg-accent-500/15" : "rounded-bl-md bg-slate-500/[.07] dark:bg-white/[.06]"}`}>
                               <p className="text-[10px] font-bold text-slate-400">{r.is_admin ? L("আপনি (অ্যাডমিন)", "You (admin)") : (m.name || L("ব্যবহারকারী", "User"))} · {formatDate(r.created_at)}</p>
-                              <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{r.body}</p>
+                              {r.body && <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{r.body}</p>}
+                              {r.image_path && <ChatImage path={r.image_path} />}
                             </div>
                             <button className="mt-1 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:!text-red-500 dark:text-slate-600" onClick={() => void removeReply(m, r)} aria-label={L("এই কথাটি মুছুন", "Delete this message")}>
                               <Trash2 size={12} />
@@ -350,18 +369,30 @@ export default function Admin() {
                       </div>
                     )}
                     {m.user_id ? (
-                      <div className="mt-2.5 flex items-end gap-2">
-                        <textarea
-                          className="input min-h-[38px] flex-1 !py-2 text-[13px]"
-                          rows={1}
-                          maxLength={2000}
-                          value={replyDrafts[m.id] ?? ""}
-                          onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))}
-                          placeholder={L("উত্তর লিখুন — চ্যাট চলতে থাকবে, তিনি সাহায্য পেজে দেখবেন…", "Write a reply — the chat continues, they see it on the Help page…")}
-                        />
-                        <button className="btn-primary shrink-0 !px-3.5 !py-2 text-[11px]" disabled={replyBusy === m.id || (replyDrafts[m.id] ?? "").trim().length < 2} onClick={() => void sendReply(m)}>
-                          {replyBusy === m.id ? <Loader2 size={13} className="animate-spin" /> : <Reply size={13} />} {L("পাঠান", "Send")}
-                        </button>
+                      <div className="mt-2.5">
+                        {chatImgs[m.id] && (
+                          <div className="relative mb-2 w-fit">
+                            <img src={chatImgs[m.id].preview} alt={L("ছবি", "Image")} className="max-h-28 rounded-xl border border-slate-200 object-contain dark:border-white/10" />
+                            <button className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow" onClick={() => pickChatImage(m, null)} aria-label={L("ছবি সরান", "Remove image")}><X size={13} /></button>
+                          </div>
+                        )}
+                        <div className="flex items-end gap-2">
+                          <label className="btn-ghost shrink-0 cursor-pointer !px-2.5 !py-2 text-[11px]" aria-label={L("ছবি জুড়ুন", "Attach image")}>
+                            <ImagePlus size={14} />
+                            <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickChatImage(m, e.target.files?.[0] ?? null); e.target.value = ""; }} />
+                          </label>
+                          <textarea
+                            className="input min-h-[38px] flex-1 !py-2 text-[13px]"
+                            rows={1}
+                            maxLength={2000}
+                            value={replyDrafts[m.id] ?? ""}
+                            onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                            placeholder={L("উত্তর লিখুন — চ্যাট চলতে থাকবে, তিনি সাহায্য পেজে দেখবেন…", "Write a reply — the chat continues, they see it on the Help page…")}
+                          />
+                          <button className="btn-primary shrink-0 !px-3.5 !py-2 text-[11px]" disabled={replyBusy === m.id || ((replyDrafts[m.id] ?? "").trim().length < 2 && !chatImgs[m.id])} onClick={() => void sendReply(m)}>
+                            {replyBusy === m.id ? <Loader2 size={13} className="animate-spin" /> : <Reply size={13} />} {L("পাঠান", "Send")}
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <p className="mt-2 text-[11px] text-slate-400">{L("অতিথি হিসেবে পাঠানো — চ্যাট করা যাবে না (কোনো অ্যাকাউন্ট নেই)।", "Sent as a guest — chat is not possible (no account).")}</p>

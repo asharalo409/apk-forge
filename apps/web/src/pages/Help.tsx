@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ImagePlus, LifeBuoy, Loader2, MessagesSquare, Reply, Send, Trash2, X } from "lucide-react";
+import ChatImage from "../components/ChatImage";
 import { useAuth } from "../lib/auth";
 import { addSupportReply, deleteSupportReply, fetchMySupportMessages, fetchSupportReplies, sendSupportMessage } from "../lib/data";
 import type { SupportMessage, SupportReply } from "../lib/types";
@@ -38,15 +39,25 @@ export default function Help() {
     })();
   }, [user, sent]);
 
+  const [chatImgs, setChatImgs] = useState<Record<string, { file: File; preview: string }>>({});
+
+  function pickChatImage(m: SupportMessage, f: File | null) {
+    if (!f) { setChatImgs((prev) => { const n = { ...prev }; delete n[m.id]; return n; }); return; }
+    if (!f.type.startsWith("image/") || f.size > 5 * 1024 * 1024) return;
+    setChatImgs((prev) => ({ ...prev, [m.id]: { file: f, preview: URL.createObjectURL(f) } }));
+  }
+
   async function sendFollowUp(m: SupportMessage) {
     const text = (drafts[m.id] ?? "").trim();
-    if (!user || text.length < 2 || chatBusy) return;
+    const img = chatImgs[m.id]?.file ?? null;
+    if (!user || (text.length < 2 && !img) || chatBusy) return;
     setChatBusy(m.id);
-    const r = await addSupportReply({ messageId: m.id, senderId: user.id, isAdmin: false, body: text });
+    const r = await addSupportReply({ messageId: m.id, senderId: user.id, isAdmin: false, body: text, image: img });
     setChatBusy("");
     if (r) {
       setThreads((prev) => ({ ...prev, [m.id]: [...(prev[m.id] ?? []), r] }));
       setDrafts((prev) => ({ ...prev, [m.id]: "" }));
+      pickChatImage(m, null);
     }
   }
 
@@ -174,7 +185,8 @@ export default function Help() {
                       <div key={r.id} className={`group flex items-start gap-1.5 ${!r.is_admin ? "flex-row-reverse" : ""}`}>
                         <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${r.is_admin ? "rounded-bl-md bg-slate-500/[.07] dark:bg-white/[.06]" : "rounded-br-md bg-accent-500/12 dark:bg-accent-500/15"}`}>
                           <p className="text-[10px] font-bold text-slate-400">{r.is_admin ? L("অ্যাডমিন", "Admin") : L("আপনি", "You")} · {formatDate(r.created_at)}</p>
-                          <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{r.body}</p>
+                          {r.body && <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{r.body}</p>}
+                          {r.image_path && <ChatImage path={r.image_path} />}
                         </div>
                         {!r.is_admin && (
                           <button className="mt-1 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:!text-red-500 dark:text-slate-600" onClick={() => void removeMine(m, r)} aria-label={L("এই কথাটি মুছুন", "Delete this message")}>
@@ -187,7 +199,17 @@ export default function Help() {
                 ) : (
                   <p className="mt-2 text-[11px] text-slate-400">{L("অ্যাডমিন এখনো উত্তর দেননি — দিলে এখানেই চ্যাট শুরু হবে।", "The admin has not replied yet — the chat will start right here.")}</p>
                 )}
+                {chatImgs[m.id] && (
+                  <div className="relative mt-2.5 w-fit">
+                    <img src={chatImgs[m.id].preview} alt={L("ছবি", "Image")} className="max-h-28 rounded-xl border border-slate-200 object-contain dark:border-white/10" />
+                    <button className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow" onClick={() => pickChatImage(m, null)} aria-label={L("ছবি সরান", "Remove image")}><X size={13} /></button>
+                  </div>
+                )}
                 <div className="mt-2.5 flex items-end gap-2">
+                  <label className="btn-ghost shrink-0 cursor-pointer !px-2.5 !py-2 text-[11px]" aria-label={L("ছবি জুড়ুন", "Attach image")}>
+                    <ImagePlus size={14} />
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickChatImage(m, e.target.files?.[0] ?? null); e.target.value = ""; }} />
+                  </label>
                   <textarea
                     className="input min-h-[38px] flex-1 !py-2 text-[13px]"
                     rows={1}
@@ -196,7 +218,7 @@ export default function Help() {
                     onChange={(e) => setDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))}
                     placeholder={L("আরও কিছু বলুন…", "Say more…")}
                   />
-                  <button className="btn-primary shrink-0 !px-3.5 !py-2 text-[11px]" disabled={chatBusy === m.id || (drafts[m.id] ?? "").trim().length < 2} onClick={() => void sendFollowUp(m)}>
+                  <button className="btn-primary shrink-0 !px-3.5 !py-2 text-[11px]" disabled={chatBusy === m.id || ((drafts[m.id] ?? "").trim().length < 2 && !chatImgs[m.id])} onClick={() => void sendFollowUp(m)}>
                     {chatBusy === m.id ? <Loader2 size={13} className="animate-spin" /> : <Reply size={13} />} {L("পাঠান", "Send")}
                   </button>
                 </div>

@@ -78,6 +78,7 @@ export interface SupportReply {
   sender_id: string | null;
   is_admin: boolean;
   body: string;
+  image_path: string | null;
   created_at: string;
 }
 

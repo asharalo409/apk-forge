@@ -68,7 +68,6 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
           <div className="absolute -top-40 left-1/2 h-[28rem] w-[54rem] -translate-x-1/2 rounded-full bg-accent-500/20 blur-3xl dark:bg-accent-500/25" />
           <div className="absolute -left-32 top-24 h-72 w-72 animate-drift rounded-full bg-blue-500/15 blur-3xl" />
           <div className="absolute -right-32 top-40 h-72 w-72 animate-drift rounded-full bg-violet-500/15 blur-3xl" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(100,116,139,.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(100,116,139,.08)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_65%_60%_at_50%_0%,black,transparent)]" />
         </div>
         <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
           <div className="grid items-center gap-14 lg:grid-cols-2">

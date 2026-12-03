@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import { fetchMyUsageLimits, updateProfile } from "../lib/data";
 import type { Page, UsageLimits } from "../lib/types";
 import { AppearancePanel, type AccentKey, type BgKey } from "../components/shell";
+import type { AnimMode } from "../components/LivingBackground";
 import { SetupBanner } from "../components/ui";
 import { L, type Lang } from "../lib/lang";
 
@@ -13,6 +14,7 @@ export type AppearanceProps = {
   lang: Lang; onLang: (l: Lang) => void;
   accent: AccentKey; onAccent: (a: AccentKey) => void;
   bg: BgKey; onBg: (b: BgKey) => void;
+  anim: AnimMode; onAnim: (m: AnimMode) => void;
 };
 
 /* Settings — its own page in the menu, so nothing is buried: theme presets

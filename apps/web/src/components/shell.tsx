@@ -4,6 +4,7 @@ import { L, type Lang } from "../lib/lang";
 import type { Page } from "../lib/types";
 import { ThemeToggle } from "./ui";
 import { BG_IMAGES } from "../assets/bgImages";
+import type { AnimMode } from "./LivingBackground";
 
 export type AccentKey = "violet" | "ocean" | "sunset" | "emerald";
 export type BgKey = "aurora" | "midnight" | "royal" | "ocean" | "sunset" | "carbon"
@@ -52,12 +53,13 @@ export const PRESETS: ThemePreset[] = [
    filter sits on top, like a proper settings appearance page.
 --------------------------------------------------------------------------- */
 export function AppearancePanel({
-  dark, onSetDark, lang, onLang, accent, onAccent, bg, onBg,
+  dark, onSetDark, lang, onLang, accent, onAccent, bg, onBg, anim, onAnim,
 }: {
   dark: boolean; onSetDark: (dark: boolean) => void;
   lang: Lang; onLang: (l: Lang) => void;
   accent: AccentKey; onAccent: (a: AccentKey) => void;
   bg: BgKey; onBg: (b: BgKey) => void;
+  anim: AnimMode; onAnim: (m: AnimMode) => void;
 }) {
   const [filter, setFilter] = useState<"all" | "light" | "dark">("all");
   return (
@@ -81,6 +83,18 @@ export function AppearancePanel({
             className={`px-2.5 py-1.5 transition ${lang === "en" ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
             EN
           </button>
+        </div>
+      </div>
+
+      <div className="mt-3">
+        <span className="text-xs text-slate-500 dark:text-slate-400">{L("ব্যাকগ্রাউন্ড অ্যানিমেশন", "Background animation")}</span>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {([["all", "সব একসাথে", "All together"], ["atoms", "পরমাণু", "Atoms"], ["bubbles", "বাবল", "Bubbles"], ["lightning", "বিদ্যুৎ", "Lightning"], ["off", "বন্ধ", "Off"]] as [AnimMode, string, string][]).map(([k, bn, en]) => (
+            <button key={k} type="button" onClick={() => onAnim(k)} aria-pressed={anim === k}
+              className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${anim === k ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow" : "border border-slate-300 text-slate-500 hover:bg-slate-100 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
+              {L(bn, en)}
+            </button>
+          ))}
         </div>
       </div>
 

@@ -312,22 +312,21 @@ html.dark .card { background-image: linear-gradient(180deg, rgba(255,255,255,.06
    a light-sweep shine across primary buttons. Unlayered rules, so they win
    over the @layer component bases above.
 --------------------------------------------------------------------------- */
+/* The blueprint grid lines were removed at the owner's ask (2026-12-03:
+   "পেছনের দাগ গুলো এখনও যায় নি") — only the soft aurora washes remain;
+   the living canvas animation sits on top of them. */
 body {
   background-image:
-    linear-gradient(to right, rgba(100,116,139,.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(100,116,139,.05) 1px, transparent 1px),
     radial-gradient(60rem 30rem at 85% -10%, rgba(99,102,241,.06), transparent 60%),
     radial-gradient(50rem 26rem at -10% 0%, rgba(59,130,246,.05), transparent 55%);
-  background-size: 44px 44px, 44px 44px, auto, auto;
+  background-size: auto, auto;
 }
 html.dark body {
   background-image:
-    linear-gradient(to right, rgba(148,163,184,.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148,163,184,.05) 1px, transparent 1px),
     radial-gradient(60rem 30rem at 85% -10%, rgba(99,102,241,.14), transparent 60%),
     radial-gradient(50rem 26rem at -10% 0%, rgba(59,130,246,.10), transparent 55%),
     radial-gradient(40rem 24rem at 50% 115%, rgba(139,92,246,.08), transparent 60%);
-  background-size: 44px 44px, 44px 44px, auto, auto, auto;
+  background-size: auto, auto, auto;
 }
 
 .label, .badge {

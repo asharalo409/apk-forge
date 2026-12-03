@@ -11,7 +11,7 @@ import { ThemeToggle } from "./components/ui";
 import Toasts from "./components/Toasts";
 import { fireConfetti, toast } from "./components/celebrate";
 import { MobileBottomNav, ScrollProgress, type AccentKey, type BgKey } from "./components/shell";
-import LivingBackground from "./components/LivingBackground";
+import LivingBackground, { type AnimMode } from "./components/LivingBackground";
 import { BG_IMAGES } from "./assets/bgImages";
 import { NotificationsBell, useBuildNotifications, useSupportNotifications, type AppNotification } from "./components/Notifications";
 import { buildStages, isTerminal, type Build } from "./lib/types";
@@ -252,6 +252,9 @@ export default function App() {
   const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme") !== "light");
   const [accent, setAccent] = useState<AccentKey>(() => (localStorage.getItem("apkforge_accent") as AccentKey) || "violet");
   const [bgTheme, setBgTheme] = useState<BgKey>(() => (localStorage.getItem("apkforge_bg") as BgKey) || "aurora");
+  const [animMode, setAnimMode] = useState<AnimMode>(() => (localStorage.getItem("apkforge_anim") as AnimMode) || "all");
+
+  useEffect(() => { localStorage.setItem("apkforge_anim", animMode); }, [animMode]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lang, setLangState] = useState<Lang>(() => getLang());
   const edgeTouch = useRef<{ x: number; y: number } | null>(null);
@@ -447,6 +450,7 @@ export default function App() {
             lang, onLang: switchLang,
             accent, onAccent: setAccent,
             bg: bgTheme, onBg: setBgTheme,
+            anim: animMode, onAnim: setAnimMode,
           }}
         />
       )}
@@ -462,7 +466,7 @@ export default function App() {
   if (isMarketing) {
     return (
       <div key={lang} className="relative z-[1] flex min-h-screen flex-col" {...edgeSwipe}>
-        <LivingBackground />
+        <LivingBackground mode={animMode} />
         <ScrollProgress />
         <Toasts />
         <MobileDrawer
@@ -540,7 +544,7 @@ export default function App() {
   /* ------- App shell (sidebar) for Builder / Console / Downloads / Dashboard / Docs / Admin ------- */
   return (
     <div key={lang} className="relative z-[1] min-h-screen lg:flex" {...edgeSwipe}>
-      <LivingBackground />
+      <LivingBackground mode={animMode} />
       <ScrollProgress />
       <Toasts />
       <MobileDrawer

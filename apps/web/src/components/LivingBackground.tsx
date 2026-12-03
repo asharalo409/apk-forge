@@ -11,12 +11,16 @@ import { useEffect, useRef } from "react";
 // colours stay faint so text remains readable, the loop pauses with the
 // tab, and prefers-reduced-motion gets one static frame instead.
 
+// Each effect is separately selectable (his ask 2026-12-03: "প্রত্যেকটা
+// আলাদা আলাদা" — not everything at once unless he chooses "all").
+export type AnimMode = "all" | "atoms" | "bubbles" | "lightning" | "off";
+
 type Atom = { x: number; y: number; vx: number; vy: number; r: number };
 type Bubble = { x: number; y: number; r: number; speed: number; wob: number; phase: number };
 type Bolt = { pts: { x: number; y: number }[]; born: number; life: number };
 type Ripple = { x: number; y: number; born: number };
 
-export default function LivingBackground() {
+export default function LivingBackground({ mode }: { mode: AnimMode }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -24,6 +28,10 @@ export default function LivingBackground() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    const showAtoms = mode === "all" || mode === "atoms";
+    const showBubbles = mode === "all" || mode === "bubbles";
+    const showLightning = mode === "all" || mode === "lightning";
+    if (mode === "off") { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
 
     let w = 0;
     let h = 0;
@@ -85,7 +93,7 @@ export default function LivingBackground() {
       ctx!.clearRect(0, 0, w, h);
 
       // Bubbles rising.
-      for (const b of bubbles) {
+      if (showBubbles) for (const b of bubbles) {
         b.y -= b.speed;
         b.phase += 0.012;
         if (b.y < -14) Object.assign(b, spawnBubble());
@@ -102,7 +110,7 @@ export default function LivingBackground() {
       }
 
       // Atom bonds (পরমাণু জোড়া) — lines between near atoms.
-      for (let i = 0; i < atoms.length; i++) {
+      if (showAtoms) for (let i = 0; i < atoms.length; i++) {
         for (let j = i + 1; j < atoms.length; j++) {
           const a = atoms[i];
           const b = atoms[j];
@@ -122,7 +130,7 @@ export default function LivingBackground() {
       }
 
       // Atoms themselves, gently pulled toward the pointer.
-      for (const a of atoms) {
+      if (showAtoms) for (const a of atoms) {
         if (pointer.active) {
           const dx = pointer.x - a.x;
           const dy = pointer.y - a.y;
@@ -149,7 +157,7 @@ export default function LivingBackground() {
       }
 
       // Lightning (বিদ্যুৎ চমক) — a jagged flash every few seconds.
-      if (now > nextBoltAt) {
+      if (showLightning && now > nextBoltAt) {
         bolts.push({ pts: makeBolt(Math.random() * w, Math.random() * h * 0.3, 90 + Math.random() * 130, 46), born: now, life: 170 });
         if (Math.random() < 0.4) {
           const bx = Math.random() * w;
@@ -158,7 +166,7 @@ export default function LivingBackground() {
         nextBoltAt = now + 2400 + Math.random() * 3200;
       }
       bolts = bolts.filter((b) => now - b.born < b.life);
-      for (const b of bolts) {
+      if (showLightning) for (const b of bolts) {
         if (now < b.born) continue;
         const fade = 1 - (now - b.born) / b.life;
         ctx!.beginPath();
@@ -173,7 +181,7 @@ export default function LivingBackground() {
 
       // Tap ripples.
       ripples = ripples.filter((r) => now - r.born < 600);
-      for (const r of ripples) {
+      if (showLightning) for (const r of ripples) {
         const t = (now - r.born) / 600;
         ctx!.beginPath();
         ctx!.arc(r.x, r.y, 6 + t * 46, 0, Math.PI * 2);
@@ -197,6 +205,7 @@ export default function LivingBackground() {
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.active = true;
+      if (!showLightning) return;
       const now = performance.now();
       ripples.push({ x: e.clientX, y: e.clientY, born: now });
       for (let i = 0; i < 4; i++) {
@@ -229,7 +238,7 @@ export default function LivingBackground() {
       window.removeEventListener("pointerdown", onDown);
       document.documentElement.removeEventListener("pointerleave", onLeave);
     };
-  }, []);
+  }, [mode]);
 
   return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0" />;
 }

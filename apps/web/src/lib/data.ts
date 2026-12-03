@@ -193,19 +193,18 @@ export async function updateSystemSetting(key: string, value: string): Promise<v
  */
 export async function fetchPublicBuilds(): Promise<PublicBuild[]> {
   if (!supabase) return [];
+  // The public_builds view (migration 0005) is readable by everyone —
+  // including logged-out visitors — and already filters to public,
+  // completed builds with an APK, adding the builder's display name.
   const { data, error } = await supabase
-    .from("builds")
-    .select("*, profiles(display_name, email)")
-    .eq("is_public", true)
-    .eq("status", "completed")
-    .not("apk_file_path", "is", null)
+    .from("public_builds")
+    .select("*")
     .order("created_at", { ascending: false })
     .limit(200);
   if (error) return [];
   return (data ?? []).map((row) => {
-    const r = row as Build & { profiles?: { display_name: string | null; email: string | null } | null };
-    const builder_name = r.profiles?.display_name || r.profiles?.email || L("একজন ব্যবহারকারী", "A user");
-    return { ...r, builder_name } as PublicBuild;
+    const r = row as Build & { builder_name?: string | null };
+    return { ...r, builder_name: r.builder_name || L("একজন ব্যবহারকারী", "A user") } as PublicBuild;
   });
 }
 

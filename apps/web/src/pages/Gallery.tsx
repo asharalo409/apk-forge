@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { Crown, Download, Globe, Loader2, Smartphone } from "lucide-react";
+import { Crown, Download, Globe, Loader2, Lock, Smartphone } from "lucide-react";
 import { fetchPublicBuilds, getApkDownloadUrl } from "../lib/data";
-import { formatBytes, formatDate, type PublicBuild } from "../lib/types";
+import { formatBytes, formatDate, type Page, type PublicBuild } from "../lib/types";
 import { EmptyState, PageHeader, SetupBanner } from "../components/ui";
 import { BuildListSkeleton } from "../components/skeletons";
 import { L } from "../lib/lang";
 
 /**
- * Public gallery: builds whose owners chose to share them. Anyone signed in
- * can browse who built what, see how many public builds each builder has
- * shared, and download the APKs. Private builds never appear here.
+ * Public gallery: builds whose owners chose to share them. Anyone — even
+ * logged-out visitors — can browse who built what and how many public
+ * builds each builder has shared. Downloading needs a signed-in account:
+ * guests get a sign-in prompt instead, and storage itself stays closed
+ * to anonymous users. Private builds never appear here.
  */
-export default function Gallery() {
+export default function Gallery({ signedIn, onNavigate }: { signedIn: boolean; onNavigate: (p: Page) => void }) {
   const [builds, setBuilds] = useState<PublicBuild[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -38,7 +40,7 @@ export default function Gallery() {
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <PageHeader
         title={L("পাবলিক গ্যালারি", "Public Gallery")}
-        sub={L("যেসব বিল্ড তাদের মালিক সবার জন্য শেয়ার করেছেন। প্রাইভেট বিল্ড এখানে কখনো দেখায় না — শুধু মালিক নিজে পাবলিক করলেই আসে।", "Builds their owners chose to share with everyone. Private builds never appear here — a build shows up only when its owner makes it public.")}
+        sub={L("লগইন ছাড়াই সবাই দেখতে পারবে — কে কী বানিয়েছে, কে কয়টা শেয়ার করেছে। ডাউনলোড করতে হলে সাইন ইন করতে হবে। প্রাইভেট বিল্ড এখানে কখনো দেখায় না।", "Everyone can browse without signing in — who built what, and how many builds each person shared. Downloading needs a signed-in account. Private builds never appear here.")}
       />
       <div className="mt-6"><SetupBanner /></div>
 
@@ -52,13 +54,13 @@ export default function Gallery() {
       ) : (
         <>
           {topBuilders.length > 0 && (
-            <div className="card mt-6 p-5">
-              <p className="flex items-center gap-2 font-display text-sm font-semibold">
-                <Crown size={16} className="text-amber-500" /> {L("কে কয়টা পাবলিক বিল্ড শেয়ার করেছেন", "Who shared how many public builds")}
+            <div className="card mt-6 p-3.5 sm:p-4">
+              <p className="flex items-center gap-2 font-display text-[13px] font-semibold">
+                <Crown size={15} className="text-amber-500" /> {L("কে কয়টা পাবলিক বিল্ড শেয়ার করেছেন", "Who shared how many public builds")}
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {topBuilders.map(([name, count]) => (
-                  <span key={name} className="inline-flex items-center gap-1.5 rounded-full bg-accent-500/10 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+                  <span key={name} className="inline-flex items-center gap-1.5 rounded-full bg-accent-500/10 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200">
                     {name} · <strong>{count}</strong>
                   </span>
                 ))}
@@ -66,32 +68,37 @@ export default function Gallery() {
             </div>
           )}
 
-          <div className="mt-6 space-y-4 reveal-list">
+          <div className="mt-4 space-y-2.5 reveal-list">
             {builds.map((b) => (
-              <div key={b.id} className="card card-hover p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-glow"><Smartphone size={21} /></div>
-                    <div>
-                      <p className="font-display font-semibold">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {L("বানিয়েছেন", "Built by")} <strong className="text-slate-700 dark:text-slate-200">{b.builder_name}</strong> · {formatDate(b.created_at)}
-                      </p>
-                    </div>
+              <div key={b.id} className="card card-hover p-3.5 sm:p-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-emerald-500 to-teal-600 text-white"><Smartphone size={18} /></div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-sm font-semibold leading-tight">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                      {L("বানিয়েছেন", "Built by")} <strong className="text-slate-600 dark:text-slate-300">{b.builder_name}</strong> · {formatDate(b.created_at)}
+                    </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
-                    <Globe size={12} /> {L("পাবলিক", "Public")}
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                    <Globe size={11} /> {L("পাবলিক", "Public")}
                   </span>
                 </div>
-                <div className="mt-4 grid gap-2 text-xs text-slate-500 dark:text-slate-400 sm:grid-cols-3">
-                  <span>{L("ফাইলের নাম", "File")}: <strong className="text-slate-700 dark:text-slate-200">{b.app_name || "app"}-{b.version_name}.apk</strong></span>
-                  <span>{L("আকার", "Size")}: <strong className="text-slate-700 dark:text-slate-200">{formatBytes(b.apk_size)}</strong></span>
-                  <span>{L("সংস্করণ", "Version")}: <strong className="text-slate-700 dark:text-slate-200">{b.version_name} ({b.version_code}) · {b.build_type}</strong></span>
-                </div>
-                <div className="mt-4">
-                  <button className="btn-primary !px-4 !py-2 text-xs" disabled={busyId === b.id} onClick={() => void download(b)}>
-                    {busyId === b.id ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {L("APK ডাউনলোড", "Download APK")}
-                  </button>
+                <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span>APK · {formatBytes(b.apk_size)}</span>
+                  {b.aab_file_path && (<><span aria-hidden>·</span><span>AAB · {formatBytes(b.aab_size)}</span></>)}
+                  <span aria-hidden>·</span>
+                  <span>v{b.version_name} ({b.version_code}) · {b.build_type}</span>
+                </p>
+                <div className="mt-2.5">
+                  {signedIn ? (
+                    <button className="btn-primary !px-3 !py-1.5 text-[11px]" disabled={busyId === b.id} onClick={() => void download(b)}>
+                      {busyId === b.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} {L("APK ডাউনলোড", "Download APK")}
+                    </button>
+                  ) : (
+                    <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("auth")}>
+                      <Lock size={13} /> {L("ডাউনলোড করতে সাইন ইন করুন", "Sign in to download")}
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

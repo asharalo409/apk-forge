@@ -1,11 +1,12 @@
 import {
   ArrowRight, CheckCircle2, CloudUpload, Cpu, Download, FileArchive, Globe2, Hammer,
-  Layers, Loader2, ScanSearch, ShieldCheck, Smartphone, Sparkles, Zap,
+  Layers, Loader2, ScanSearch, ShieldCheck, Smartphone, Sparkles, XCircle, Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CountUp, Reveal } from "../components/ui";
 import { fetchPublicBuilds } from "../lib/data";
-import { formatBytes, type PublicBuild } from "../lib/types";
+import { formatBytes, type DetectionResult, type PublicBuild } from "../lib/types";
+import { detectFromFileList } from "../lib/detect";
 import { ParticleField, PipelineDiagram, TechMarquee, TerminalHero } from "../components/showcase";
 import type { Page } from "../lib/types";
 import { L } from "../lib/lang";
@@ -59,6 +60,67 @@ function flow() {
   { icon: Hammer, label: L("ক্লাউড বিল্ড", "Cloud build"), sub: "SDK + Gradle" },
   { icon: Smartphone, label: "app.apk", sub: L("যাচাই করা ও প্রস্তুত", "Validated & ready") },
   ];
+}
+
+/* Landing-page ZIP check (audit 3.1): runs entirely in the visitor's browser —
+   nothing is uploaded. Uses the same detection as the Builder. */
+function ZipDemo({ onNavigate }: { onNavigate: (p: Page) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const [result, setResult] = useState<DetectionResult | null>(null);
+  const [err, setErr] = useState("");
+
+  async function check(file: File) {
+    setBusy(true); setErr(""); setResult(null); setFileName(file.name);
+    try {
+      const JSZip = (await import("jszip")).default;
+      const zip = await JSZip.loadAsync(file);
+      const names = Object.keys(zip.files);
+      setResult(detectFromFileList(names));
+    } catch {
+      setErr(L("ZIP ফাইলটি পড়া যায়নি — ফাইলটি ঠিক আছে তো?", "Could not read that ZIP — is the file intact?"));
+    } finally { setBusy(false); }
+  }
+
+  const ok = result && result.type !== "unknown";
+  return (
+    <section className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
+      <div className="card p-5 sm:p-6">
+        <h2 className="text-center font-display text-xl font-semibold tracking-tight sm:text-2xl">{L("আগে যাচাই করে দেখুন — সাইন ইন লাগবে না", "Try it first — no sign-in needed")}</h2>
+        <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-500 dark:text-slate-400">
+          {L("আপনার প্রজেক্টের ZIP-টি এখানে ছেড়ে দিন — APK Forge চিনতে পারে কিনা এখনই দেখুন। ফাইল কোথাও আপলোড হয় না, যাচাই শুধু আপনার ব্রাউজারেই হয়।", "Drop your project ZIP here and see instantly whether APK Forge recognises it. Nothing is uploaded — the check runs only in your browser.")}
+        </p>
+        <label
+          className={`mt-5 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition ${dragOver ? "border-accent-500 bg-accent-500/5" : "border-slate-300 hover:border-accent-400 dark:border-white/15"}`}
+          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files?.[0]; if (f) void check(f); }}
+        >
+          <input type="file" accept=".zip,application/zip" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) void check(f); e.target.value = ""; }} />
+          {busy ? <Loader2 size={26} className="animate-spin text-accent-500" /> : <ScanSearch size={26} className="text-accent-500" />}
+          <span className="mt-2 font-display text-sm font-semibold">{busy ? L("যাচাই হচ্ছে…", "Checking…") : fileName || L("ZIP ফাইল বাছুন বা এখানে ছেড়ে দিন", "Choose a ZIP file or drop it here")}</span>
+          <span className="mt-1 text-xs text-slate-400">{L("সর্বোচ্চ ১০০ MB", "Up to 100 MB")}</span>
+        </label>
+        {err && <p className="mt-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-300">{err}</p>}
+        {result && (
+          <div className={`mt-4 rounded-2xl p-4 ${ok ? "bg-emerald-500/10" : "bg-amber-500/10"}`}>
+            <p className="flex items-center gap-2 font-display text-sm font-semibold">
+              {ok ? <CheckCircle2 size={17} className="text-emerald-500" /> : <XCircle size={17} className="text-amber-500" />}
+              {ok ? L(`শনাক্ত হয়েছে: ${result.framework}`, `Detected: ${result.framework}`) : L("এই ZIP-এ সমর্থিত প্রজেক্ট পাওয়া যায়নি", "No supported project found in this ZIP")}
+            </p>
+            <ul className="mt-2 space-y-1 text-sm text-slate-600 dark:text-slate-300">
+              {result.reasons.slice(0, 4).map((r) => <li key={r}>• {r}</li>)}
+            </ul>
+            <button type="button" className="btn-primary mt-3 !px-4 !py-2 text-xs" onClick={() => onNavigate(ok ? "builder" : "docs")}>
+              {ok ? L("বিল্ডারে গিয়ে APK বানান", "Build the APK in the Builder") : L("কোন প্রজেক্ট চলে — নির্দেশিকা দেখুন", "See which projects work — read the guide")}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function RecentBuilds({ onNavigate }: { onNavigate: (p: Page) => void }) {
@@ -238,6 +300,7 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
         </div>
       </section>
 
+      <ZipDemo onNavigate={onNavigate} />
       <RecentBuilds onNavigate={onNavigate} />
       {/* How it works */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">

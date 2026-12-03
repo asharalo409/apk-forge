@@ -2,7 +2,10 @@ import {
   ArrowRight, CheckCircle2, CloudUpload, Cpu, Download, FileArchive, Globe2, Hammer,
   Layers, Loader2, ScanSearch, ShieldCheck, Smartphone, Sparkles, Zap,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { CountUp, Reveal } from "../components/ui";
+import { fetchPublicBuilds } from "../lib/data";
+import { formatBytes, type PublicBuild } from "../lib/types";
 import { ParticleField, PipelineDiagram, TechMarquee, TerminalHero } from "../components/showcase";
 import type { Page } from "../lib/types";
 import { L } from "../lib/lang";
@@ -58,6 +61,41 @@ function flow() {
   ];
 }
 
+function RecentBuilds({ onNavigate }: { onNavigate: (p: Page) => void }) {
+  const [builds, setBuilds] = useState<PublicBuild[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetchPublicBuilds().then((rows) => { if (alive) setBuilds(rows.slice(0, 4)); }).catch(() => { /* gallery strip is optional */ });
+    return () => { alive = false; };
+  }, []);
+  if (builds.length === 0) return null;
+  return (
+    <section className="mx-auto max-w-6xl px-4 pb-4 pt-10 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold text-accent-500">{L("আসল প্রমাণ", "Real proof")}</p>
+          <h2 className="mt-1.5 font-display text-xl font-semibold tracking-tight sm:text-2xl">{L("সাম্প্রতিক আসল বিল্ড", "Recent real builds")}</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{L("এই অ্যাপগুলো সত্যিই APK Forge দিয়ে বানানো — গ্যালারিতে গিয়ে প্রিভিউ চালিয়ে দেখতে পারবেন।", "These apps were really built with APK Forge — open the gallery to run a live preview.")}</p>
+        </div>
+        <button type="button" onClick={() => onNavigate("gallery")} className="btn-ghost px-4 py-2 text-sm">
+          {L("গ্যালারি দেখুন", "View gallery")} <ArrowRight size={15} />
+        </button>
+      </div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {builds.map((b) => (
+          <button key={b.id} type="button" onClick={() => onNavigate("gallery")} className="card flex items-center gap-3 p-3.5 text-left">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-emerald-500 text-white"><Smartphone size={18} /></span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{b.app_name || "Android App"}</span>
+              <span className="block truncate text-xs text-slate-400">{formatBytes(b.apk_size ?? b.aab_size)} · v{b.version_name} · {b.builder_name}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) {
   return (
     <div>
@@ -88,7 +126,7 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
               {L("কীভাবে কাজ করে", "How it works")} <ArrowRight size={17} />
             </button>
           </div>
-          <p className="mt-5 animate-fade-up text-xs text-slate-400 [animation-delay:320ms]">{L("কোডিং জানা লাগবে না · ফ্রিতে শুরু করুন · আসল, যাচাই করা APK ফাইল", "No coding knowledge needed · Free to start · Real, validated APK files")}</p>
+          <p className="mt-5 animate-fade-up text-xs text-slate-400 [animation-delay:320ms]">{L("কোডিং জানা লাগবে না · আসল, যাচাই করা APK ফাইল · বিল্ড করতে ফ্রি সাইন-ইন লাগবে (৩০ সেকেন্ড) — তার আগে ZIP যাচাই করে দেখতে পারবেন", "No coding knowledge needed · Real, validated APK files · Building needs a free sign-in (30 seconds) — check your ZIP first, free")}</p>
 
               {/* Animated product stats — real platform limits */}
               <div className="mx-auto mt-10 grid max-w-lg grid-cols-2 gap-x-4 gap-y-6 animate-fade-up [animation-delay:400ms] sm:grid-cols-4 lg:mx-0">
@@ -200,6 +238,7 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
         </div>
       </section>
 
+      <RecentBuilds onNavigate={onNavigate} />
       {/* How it works */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <p className="text-center text-xs font-semibold text-accent-500">{L("প্রক্রিয়া", "Process")}</p>

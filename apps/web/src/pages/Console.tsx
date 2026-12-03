@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Ban, CheckCircle2, Download, Loader2, MonitorSmartphone, RotateCcw, TerminalSquare, Timer, Trash2, XCircle } from "lucide-react";
+import { Ban, Check, CheckCircle2, Copy, Download, Loader2, MonitorSmartphone, RotateCcw, TerminalSquare, Timer, Trash2, XCircle } from "lucide-react";
 import { cancelBuild, deleteBuild, fetchBuild, fetchBuildLogs, getApkDownloadUrl, rerunBuild } from "../lib/data";
 import { useDisplayProgress, formatClock } from "../lib/progress";
 import { buildStages, isTerminal, type Build, type BuildLog, type Page } from "../lib/types";
@@ -25,6 +25,7 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
   const [build, setBuild] = useState<Build | null>(null);
   const [logs, setLogs] = useState<BuildLog[]>([]);
   const [notFound, setNotFound] = useState(false);
+  const [shaCopied, setShaCopied] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [rerunning, setRerunning] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -81,6 +82,17 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight"><span>{build.app_name || L("Android অ্যাপ", "Android App")}</span></h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{build.package_name} · {build.build_type} · v{build.version_name} ({build.version_code})</p>
+          {build.checksum && (
+            <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+              <span className="font-medium">SHA-256:</span>
+              <code className="break-all font-mono text-[11px]">{build.checksum}</code>
+              <button type="button" aria-label={L("SHA-256 কপি করুন", "Copy SHA-256")}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold text-accent-500 transition hover:bg-accent-500/10"
+                onClick={() => { void navigator.clipboard?.writeText(build.checksum ?? ""); setShaCopied(true); window.setTimeout(() => setShaCopied(false), 2000); }}>
+                {shaCopied ? <Check size={12} /> : <Copy size={12} />} {shaCopied ? L("কপি হয়েছে", "Copied") : L("কপি", "Copy")}
+              </button>
+            </p>
+          )}
         </div>
         <StatusBadge status={build.status} />
       </div>

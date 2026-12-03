@@ -14,7 +14,7 @@ export default function Toasts() {
       const detail = (e as CustomEvent).detail as { title: string; body?: string; kind: ToastKind };
       const id = nextId++;
       setItems((prev) => [...prev.slice(-2), { id, ...detail }]);
-      window.setTimeout(() => setItems((prev) => prev.filter((t) => t.id !== id)), 6500);
+      window.setTimeout(() => setItems((prev) => prev.filter((t) => t.id !== id)), 12000);
     }
     window.addEventListener("apkforge-toast", onToast);
     return () => window.removeEventListener("apkforge-toast", onToast);
@@ -23,9 +23,9 @@ export default function Toasts() {
   if (items.length === 0) return null;
 
   return (
-    <div className="fixed bottom-[92px] right-4 z-[90] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2.5 lg:bottom-6">
+    <div aria-live="polite" className="fixed bottom-[92px] right-4 z-[90] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2.5 lg:bottom-6">
       {items.map((t) => (
-        <div key={t.id} className="scene-in flex items-start gap-3 rounded-2xl border border-white/25 bg-navy-950/90 p-4 text-white shadow-xl backdrop-blur-xl">
+        <div key={t.id} role="status" className="scene-in flex items-start gap-3 rounded-2xl border border-white/25 bg-navy-950/90 p-4 text-white shadow-xl backdrop-blur-xl">
           {t.kind === "success" ? <CheckCircle2 size={19} className="mt-0.5 shrink-0 text-emerald-400" />
             : t.kind === "error" ? <XCircle size={19} className="mt-0.5 shrink-0 text-red-400" />
             : <Info size={19} className="mt-0.5 shrink-0 text-accent-300" />}

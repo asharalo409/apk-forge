@@ -49,8 +49,8 @@ export function SetupBanner() {
         <p className="font-display font-semibold">{L("Supabase এখনো কনফিগার করা হয়নি", "Supabase is not configured yet")}</p>
         <p className="mt-1 leading-relaxed">
           {L(
-            "এই প্রিভিউ ব্যাকএন্ড ছাড়া চলছে, তাই সাইন ইন, আপলোড আর আসল বিল্ড বন্ধ আছে। একটি ফ্রি Supabase প্রজেক্ট তৈরি করুন, supabase/migrations/0001_init.sql চালান, তারপর 0002_admin_controls.sql চালান, এরপর VITE_SUPABASE_URL আর VITE_SUPABASE_ANON_KEY সেট করুন — README-র সেটআপ গাইড দেখুন। এখানে কিছুই ভুয়া নয়: আসল বিল্ড বা ডাউনলোড তৈরি না হলে কিছুই দেখানো হয় না।",
-            "This preview is running without a backend, so sign-in, uploads and real builds are disabled. Create a free Supabase project, run supabase/migrations/0001_init.sql and then 0002_admin_controls.sql, then set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY — see the README setup guide. Nothing here is fake: no builds or downloads are shown until they really exist.",
+            "সার্ভিসটি এই মুহূর্তে ব্যাকএন্ডের সঙ্গে যুক্ত নয়, তাই সাইন ইন, আপলোড আর আসল বিল্ড বন্ধ আছে। একটু পরে আবার চেষ্টা করুন। এখানে কিছুই ভুয়া নয়: আসল বিল্ড বা ডাউনলোড তৈরি না হলে কিছুই দেখানো হয় না।",
+            "The service is not connected to its backend right now, so sign-in, uploads and real builds are disabled. Please try again shortly. Nothing here is fake: no builds or downloads are shown until they really exist.",
           )}
         </p>
       </div>

@@ -11,6 +11,7 @@ import { ThemeToggle } from "./components/ui";
 import Toasts from "./components/Toasts";
 import { fireConfetti, toast } from "./components/celebrate";
 import { MobileBottomNav, ScrollProgress, type AccentKey, type BgKey } from "./components/shell";
+import LivingBackground from "./components/LivingBackground";
 import { NotificationsBell, useBuildNotifications, useSupportNotifications, type AppNotification } from "./components/Notifications";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
@@ -440,7 +441,8 @@ export default function App() {
 
   if (isMarketing) {
     return (
-      <div key={lang} className="flex min-h-screen flex-col" {...edgeSwipe}>
+      <div key={lang} className="relative z-[1] flex min-h-screen flex-col" {...edgeSwipe}>
+        <LivingBackground />
         <ScrollProgress />
         <Toasts />
         <MobileDrawer
@@ -517,7 +519,8 @@ export default function App() {
 
   /* ------- App shell (sidebar) for Builder / Console / Downloads / Dashboard / Docs / Admin ------- */
   return (
-    <div key={lang} className="min-h-screen lg:flex" {...edgeSwipe}>
+    <div key={lang} className="relative z-[1] min-h-screen lg:flex" {...edgeSwipe}>
+      <LivingBackground />
       <ScrollProgress />
       <Toasts />
       <MobileDrawer

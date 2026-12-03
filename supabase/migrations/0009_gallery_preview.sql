@@ -5,7 +5,11 @@
 -- PUBLIC build (same rule as the APK itself in 0003), so gallery visitors
 -- can run the preview. Guests still cannot — storage stays signed-in only.
 
-create or replace view public.public_builds as
+-- The new preview columns change the view's column list, which CREATE OR
+-- REPLACE cannot do — drop and recreate instead.
+drop view if exists public.public_builds;
+
+create view public.public_builds as
 select
   b.*,
   coalesce(p.display_name, p.email) as builder_name

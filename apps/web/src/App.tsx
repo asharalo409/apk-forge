@@ -390,7 +390,10 @@ function MainApp() {
     : APP_NAV;
   const marketingDrawerNav = isAdmin
     ? [...MARKETING_DRAWER_NAV, { key: "admin" as Page, bn: "অ্যাডমিন", en: "Admin", icon: ShieldCheck }]
-    : MARKETING_DRAWER_NAV;
+    : user
+      ? MARKETING_DRAWER_NAV
+      : MARKETING_DRAWER_NAV.filter((i) => ["home", "builder", "gallery", "docs"].includes(i.key));
+  const guestNav = MARKETING_NAV.filter((i) => ["home", "builder", "gallery", "docs"].includes(i.key));
   const appDrawerNav = [
     { key: "home" as Page, bn: "হোম", en: "Home", icon: HomeIcon },
     ...appNav,
@@ -506,7 +509,7 @@ function MainApp() {
             {hamburgerButton}
             <Logo onClick={() => navigate("home")} />
             <nav className="ml-8 hidden items-center gap-1 lg:flex">
-              {MARKETING_NAV.map((item) => (
+              {(user ? MARKETING_NAV : guestNav).map((item) => (
                 <button key={item.key} onClick={() => navigate(item.key)}
                   className={`rounded-lg px-3 py-2 text-sm font-medium transition ${page === item.key ? "bg-accent-500/10 text-accent-600 dark:text-accent-300" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[.06] dark:hover:text-white"}`}>
                   {L(item.bn, item.en)}

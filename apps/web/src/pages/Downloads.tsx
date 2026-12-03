@@ -30,6 +30,19 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
   const [qrFor, setQrFor] = useState<{ build: Build; url: string } | null>(null);
   const [busyId, setBusyId] = useState("");
   const [actionMsg, setActionMsg] = useState("");
+  const [deletingAll, setDeletingAll] = useState(false);
+
+  async function deleteAll() {
+    if (builds.length === 0) return;
+    if (!window.confirm(L(`সব ${builds.length}টি বিল্ড ও ফাইল স্থায়ীভাবে মুছে যাবে। নিশ্চিত?`, `All ${builds.length} builds and files will be permanently deleted. Are you sure?`))) return;
+    setDeletingAll(true);
+    try {
+      for (const b of builds) { await deleteBuild(b); }
+      setBuilds([]);
+    } catch (e) {
+      setActionMsg(e instanceof Error ? e.message : L("সব বিল্ড মোছা যায়নি।", "Could not delete all builds."));
+    } finally { setDeletingAll(false); }
+  }
 
   useEffect(() => {
     fetchMyBuilds().then(setBuilds).catch(() => setBuilds([])).finally(() => setLoading(false));
@@ -86,7 +99,13 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <PageHeader title={L("ডাউনলোড সেন্টার", "Download Center")} sub={L("আপনার তৈরি APK ফাইল আর বিল্ডের ইতিহাস। ডাউনলোড বোতাম শুধু তখনই আসে, যখন আসল, যাচাই করা APK থাকে।", "Your generated APK files and build history. A download button appears only when a real, validated APK exists.")} />
+      <PageHeader title={L("ডাউনলোড সেন্টার", "Download Center")} sub={L("আপনার তৈরি APK ফাইল আর বিল্ডের ইতিহাস। ডাউনলোড বোতাম শুধু তখনই আসে, যখন আসল, যাচাই করা APK থাকে।", "Your generated APK files and build history. A download button appears only when a real, validated APK exists.")}>
+        {builds.length > 0 && (
+          <button type="button" className="btn-danger" disabled={deletingAll} onClick={() => void deleteAll()}>
+            <Trash2 size={15} /> {deletingAll ? L("মুছছে…", "Deleting…") : L("সব মুছুন", "Delete all")}
+          </button>
+        )}
+      </PageHeader>
       <div className="mt-6"><SetupBanner /></div>
       {actionMsg && <p className="mt-4 rounded-xl bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-300">{actionMsg}</p>}
 
@@ -117,7 +136,7 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
               <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                 <span>{formatDate(b.created_at)}</span>
                 <span aria-hidden>·</span>
-                <span>v{b.version_name} ({b.version_code}) · {b.build_type}</span>
+                <span>v{b.version_name} ({b.version_code}) · {b.build_type} · {L("সাইন ছাড়া", "Unsigned")}</span>
                 {b.completed_at && (
                   <>
                     <span aria-hidden>·</span>

@@ -38,7 +38,7 @@ export default function Privacy({ onNavigate }: { onNavigate: (p: Page) => void 
       </Section>
 
       <Section title={L("৪. কত দিন থাকে", "4. How long we keep it")}>
-        <p>{L("বিল্ড ইতিহাসে প্রতিটি সংস্করণ থাকে ৭ দিন। যেকোনো বিল্ড আপনি ডাউনলোড পেজ থেকে যেকোনো সময় নিজে মুছে ফেলতে পারেন — মুছলে ফাইলও মুছে যায়।", "Each version stays in build history for 7 days. You can delete any build yourself at any time from the Downloads page — deleting removes the file too.")}</p>
+        <p>{L("বিল্ড ইতিহাসে প্রতিটি সংস্করণ থাকে ৭ দিন। যেকোনো বিল্ড আপনি ডাউনলোড পেজ থেকে যেকোনো সময় নিজে মুছে ফেলতে পারেন — মুছলে ফাইলও মুছে যায়। 'সব মুছুন' বোতামে একবারে সব মুছে ফেলা যায়।", "Each version stays in build history for 7 days. You can delete any build yourself at any time from the Downloads page — deleting removes the file too. The 'Delete all' button removes everything at once.")}</p>
       </Section>
 
       <Section title={L("৫. আপনার নিয়ন্ত্রণ", "5. Your control")}>

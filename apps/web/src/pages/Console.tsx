@@ -6,6 +6,33 @@ import { buildStages, isTerminal, type Build, type BuildLog, type Page } from ".
 import { dateLocale, L } from "../lib/lang";
 import { BackButton, EmptyState, StatusBadge } from "../components/ui";
 
+/* Map the raw build error to the most likely cause + fix, in plain Bengali. */
+function failureHint(err: string): { title: string; text: string } {
+  const e = err.toLowerCase();
+  if (e.includes("gradle") || e.includes("compile") || e.includes("কম্পাইল")) {
+    return {
+      title: L("সবচেয়ে সম্ভাব্য কারণ: Gradle কম্পাইল ব্যর্থ", "Most likely cause: Gradle compile failed"),
+      text: L("সাধারণত settings.gradle বা build.gradle-এর সেটিং-এ সমস্যা থাকে, অথবা প্রজেক্টে দরকারি ফাইল অনুপস্থিত। লগের শেষের লাইনগুলো দেখুন, ZIP-এর ভেতরের ফাইলগুলো যাচাই করুন, তারপর আবার বিল্ড করুন।", "Usually a problem in settings.gradle or build.gradle, or a missing file in the project. Check the last lines of the log, verify the files inside the ZIP, then build again."),
+    };
+  }
+  if (e.includes("zip") || e.includes("ফাইল নেই") || e.includes("not found") || e.includes("missing") || e.includes("no such")) {
+    return {
+      title: L("সবচেয়ে সম্ভাব্য কারণ: ZIP-এর ভেতরে দরকারি ফাইল নেই", "Most likely cause: required file missing from the ZIP"),
+      text: L("ZIP-এর ভেতরে প্রজেক্টের মূল ফাইল (index.html, package.json, settings.gradle বা AndroidManifest.xml) খুঁজে পাওয়া যায়নি। ZIP-টি আবার বানান — ফোল্ডারের ভেতরে ফোল্ডার না দিয়ে সরাসরি প্রজেক্ট ফাইলগুলো জিপ করুন।", "The ZIP did not contain the project's main file (index.html, package.json, settings.gradle or AndroidManifest.xml). Re-make the ZIP with the project files directly at the top level, not nested inside another folder."),
+    };
+  }
+  if (e.includes("অ্যাডমিন") || e.includes("বন্ধ")) {
+    return {
+      title: L("সবচেয়ে সম্ভাব্য কারণ: অ্যাডমিন সাময়িকভাবে বিল্ড বন্ধ রেখেছেন", "Most likely cause: the admin has temporarily paused builds"),
+      text: L("একটু পরে আবার চেষ্টা করুন, অথবা সাহায্য পেজ থেকে জিজ্ঞেস করুন কখন চালু হবে।", "Try again shortly, or ask on the Help page when builds will resume."),
+    };
+  }
+  return {
+    title: L("সবচেয়ে সম্ভাব্য কারণ: বিল্ড লগে শেষের দিকে ত্রুটি আছে", "Most likely cause: an error near the end of the build log"),
+    text: L("নিচের লগের শেষের লাইনগুলো দেখুন — সেখানেই আসল কারণ লেখা থাকে। না বুঝলে 'সাহায্যে পাঠান'-এ লগসহ বার্তা পাঠান।", "Look at the last lines of the log below — that is where the real cause is written. If it is unclear, send a message from Help with the log attached."),
+  };
+}
+
 function stageState(build: Build, stageKey: string, STAGE_ORDER: string[]): "done" | "active" | "todo" | "failed" {
   if (build.status === stageKey) return build.status === "completed" ? "done" : "active";
   if (isTerminal(build.status)) {
@@ -93,6 +120,9 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
               </button>
             </p>
           )}
+          <p className="mt-1.5 text-xs text-slate-400">
+            {L("সাইনিং: এই বিল্ডটি সাইন করা নয় (debug key)। Play Store-এ দিতে নিজের keystore দিয়ে সাইন করা Release বিল্ড লাগবে।", "Signing: this build is unsigned (debug key). Publishing to the Play Store needs a Release build signed with your own keystore.")}
+          </p>
         </div>
         <StatusBadge status={build.status} />
       </div>
@@ -131,9 +161,19 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
           </p>
         )}
         {(build.status === "failed" || build.status === "unsupported") && build.error_message && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">
-            <XCircle size={17} className="mt-0.5 shrink-0" /> <span>{build.error_message}</span>
-          </div>
+          <>
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">
+              <XCircle size={17} className="mt-0.5 shrink-0" /> <span>{build.error_message}</span>
+            </div>
+            <div className="mt-3 rounded-xl bg-amber-500/10 p-4">
+              <p className="font-display text-sm font-semibold text-amber-700 dark:text-amber-300">{failureHint(build.error_message).title}</p>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{failureHint(build.error_message).text}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" className="btn-ghost !px-3.5 !py-2 text-xs" onClick={() => onNavigate("docs")}>{L("নির্দেশিকা দেখুন", "Read the guide")}</button>
+                <button type="button" className="btn-ghost !px-3.5 !py-2 text-xs" onClick={() => onNavigate("help")}>{L("সাহায্যে পাঠান", "Send to support")}</button>
+              </div>
+            </div>
+          </>
         )}
         {actionError && (
           <div className="mt-4 flex items-start gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">

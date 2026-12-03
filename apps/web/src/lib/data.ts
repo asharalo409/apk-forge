@@ -301,10 +301,33 @@ export async function setSupportStatus(id: string, status: "open" | "resolved"):
   await supabase.from("support_messages").update({ status }).eq("id", id);
 }
 
-/** Admin: delete a support message. */
-export async function deleteSupportMessage(id: string): Promise<void> {
+/** Admin: delete a support message AND its screenshot file, so the
+ *  storage space is actually freed (needs migration 0012's delete policy). */
+export async function deleteSupportMessage(id: string, imagePath?: string | null): Promise<void> {
   if (!supabase) return;
   await supabase.from("support_messages").delete().eq("id", id);
+  if (imagePath) {
+    await supabase.storage.from("support-images").remove([imagePath]).catch(() => undefined);
+  }
+}
+
+/** Admin: reply to a support message inside the app; the sender reads it
+ *  on the Help page. Replying also marks the message resolved. */
+export async function replySupportMessage(id: string, reply: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.from("support_messages")
+    .update({ reply: reply.trim().slice(0, 2000), replied_at: new Date().toISOString(), status: "resolved" })
+    .eq("id", id);
+  return !error;
+}
+
+/** The signed-in user's own support messages (with admin replies), newest first. */
+export async function fetchMySupportMessages(userId: string): Promise<SupportMessage[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("support_messages").select("*")
+    .eq("user_id", userId).order("created_at", { ascending: false }).limit(50);
+  if (error) return [];
+  return (data as SupportMessage[]) ?? [];
 }
 
 /** Admin: short-lived signed URL for a support screenshot. */

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Ban, BarChart3, CheckCheck, CheckCircle2, Cpu, Database, Download, Globe2, HardDrive,
-  LifeBuoy, Loader2, Save, ShieldAlert, ShieldCheck, Trash2, Users,
+  LifeBuoy, Loader2, Reply, Save, ShieldAlert, ShieldCheck, Trash2, Users,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import {
   deleteSupportMessage, fetchAllBuilds, fetchAllProfiles, fetchAllUsageLimits,
   fetchDownloadEvents, fetchSupportMessages, fetchSystemSettings, fetchWorkers,
-  getSupportImageUrl, setSupportStatus, updateProfile, updateSystemSetting, updateUsageLimits,
+  getSupportImageUrl, replySupportMessage, setSupportStatus, updateProfile, updateSystemSetting, updateUsageLimits,
 } from "../lib/data";
 import {
   formatBytes, formatDate, type Build, type BuildWorker, type DownloadEvent,
@@ -207,8 +207,23 @@ export default function Admin() {
   }
 
   async function removeSupport(m: SupportMessage) {
-    await deleteSupportMessage(m.id);
+    await deleteSupportMessage(m.id, m.image_path);
     setSupport((prev) => prev.filter((x) => x.id !== m.id));
+  }
+
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyBusy, setReplyBusy] = useState("");
+
+  async function sendReply(m: SupportMessage) {
+    const text = (replyDrafts[m.id] ?? "").trim();
+    if (text.length < 2 || replyBusy) return;
+    setReplyBusy(m.id);
+    const ok = await replySupportMessage(m.id, text);
+    setReplyBusy("");
+    if (ok) {
+      setSupport((prev) => prev.map((x) => (x.id === m.id ? { ...x, reply: text, replied_at: new Date().toISOString(), status: "resolved" as const } : x)));
+      setReplyDrafts((prev) => ({ ...prev, [m.id]: "" }));
+    }
   }
 
   return (
@@ -310,6 +325,28 @@ export default function Admin() {
                       supportImgs[m.id]
                         ? <a href={supportImgs[m.id]} target="_blank" rel="noreferrer"><img src={supportImgs[m.id]} alt={L("স্ক্রিনশট", "Screenshot")} className="mt-2 max-h-40 rounded-xl border border-slate-200 object-contain dark:border-white/10" /></a>
                         : <p className="mt-2 text-[11px] text-slate-400">{L("স্ক্রিনশট লোড হচ্ছে…", "Loading screenshot…")}</p>
+                    )}
+                    {m.reply ? (
+                      <div className="mt-2.5 rounded-xl bg-accent-500/[.07] p-3 dark:bg-accent-500/10">
+                        <p className="flex items-center gap-1.5 text-[11px] font-bold text-accent-600 dark:text-accent-300"><Reply size={12} /> {L("আপনার উত্তর", "Your reply")}{m.replied_at ? ` · ${formatDate(m.replied_at)}` : ""}</p>
+                        <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{m.reply}</p>
+                      </div>
+                    ) : m.user_id ? (
+                      <div className="mt-2.5 flex items-end gap-2">
+                        <textarea
+                          className="input min-h-[38px] flex-1 !py-2 text-[13px]"
+                          rows={1}
+                          maxLength={2000}
+                          value={replyDrafts[m.id] ?? ""}
+                          onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                          placeholder={L("উত্তর লিখুন — পাঠানো ব্যক্তি সাহায্য পেজে দেখতে পাবেন…", "Write a reply — the sender will see it on the Help page…")}
+                        />
+                        <button className="btn-primary shrink-0 !px-3.5 !py-2 text-[11px]" disabled={replyBusy === m.id || (replyDrafts[m.id] ?? "").trim().length < 2} onClick={() => void sendReply(m)}>
+                          {replyBusy === m.id ? <Loader2 size={13} className="animate-spin" /> : <Reply size={13} />} {L("উত্তর পাঠান", "Send reply")}
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-[11px] text-slate-400">{L("অতিথি হিসেবে পাঠানো — অ্যাপের ভেতরে উত্তর দেওয়া যাবে না (কোনো অ্যাকাউন্ট নেই)।", "Sent as a guest — an in-app reply is not possible (no account).")}</p>
                     )}
                   </li>
                 ))}

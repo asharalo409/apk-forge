@@ -68,6 +68,8 @@ export interface SupportMessage {
   message: string;
   image_path: string | null;
   status: "open" | "resolved";
+  reply: string | null;
+  replied_at: string | null;
   created_at: string;
 }
 

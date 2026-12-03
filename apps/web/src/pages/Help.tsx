@@ -1,7 +1,9 @@
-import { useRef, useState } from "react";
-import { CheckCircle2, ImagePlus, LifeBuoy, Loader2, Send, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CheckCircle2, ImagePlus, LifeBuoy, Loader2, Reply, Send, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
-import { sendSupportMessage } from "../lib/data";
+import { fetchMySupportMessages, sendSupportMessage } from "../lib/data";
+import type { SupportMessage } from "../lib/types";
+import { formatDate } from "../lib/types";
 import { PageHeader, SetupBanner } from "../components/ui";
 import { L } from "../lib/lang";
 
@@ -22,6 +24,12 @@ export default function Help() {
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [mine, setMine] = useState<SupportMessage[]>([]);
+
+  useEffect(() => {
+    if (!user) { setMine([]); return; }
+    void fetchMySupportMessages(user.id).then(setMine);
+  }, [user, sent]);
 
   function pickImage(f: File | null) {
     setError("");
@@ -113,6 +121,39 @@ export default function Help() {
           <button className="btn-primary mt-5 w-full !py-3 text-sm" disabled={busy} onClick={() => void submit()}>
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} {L("বার্তা পাঠান", "Send message")}
           </button>
+          {!user && (
+            <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">{L("অতিথি হিসেবে পাঠালে অ্যাডমিন বার্তা পাবেন, তবে উত্তর এই পেজে দেখা যাবে না। উত্তর পেতে সাইন ইন করে পাঠান।", "As a guest the admin receives your message, but the reply cannot be shown here. Sign in before sending to see the reply on this page.")}</p>
+          )}
+        </div>
+      )}
+
+      {user && mine.length > 0 && (
+        <div className="card mt-6 p-5 sm:p-6">
+          <p className="flex items-center gap-2.5 font-display text-sm font-semibold">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-accent-600 text-white shadow-glow"><Reply size={17} /></span>
+            {L("আমার বার্তা ও অ্যাডমিনের উত্তর", "My messages & admin replies")}
+          </p>
+          <ul className="mt-4 space-y-3">
+            {mine.map((m) => (
+              <li key={m.id} className="rounded-2xl border border-slate-200/80 p-3.5 dark:border-white/[.06]">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                  <span className="text-slate-400">{formatDate(m.created_at)}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${m.status === "open" ? "bg-amber-500/15 text-amber-600 dark:text-amber-300" : "bg-emerald-500/12 text-emerald-600 dark:text-emerald-300"}`}>
+                    {m.status === "open" ? L("উত্তরের অপেক্ষায়", "Awaiting reply") : L("সমাধান হয়েছে", "Resolved")}
+                  </span>
+                </div>
+                <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{m.message}</p>
+                {m.reply ? (
+                  <div className="mt-2.5 rounded-xl bg-accent-500/[.07] p-3 dark:bg-accent-500/10">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-accent-600 dark:text-accent-300"><Reply size={12} /> {L("অ্যাডমিনের উত্তর", "Admin's reply")}{m.replied_at ? ` · ${formatDate(m.replied_at)}` : ""}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{m.reply}</p>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-[11px] text-slate-400">{L("অ্যাডমিন এখনো উত্তর দেননি — দিলে এখানেই দেখা যাবে।", "The admin has not replied yet — it will appear right here.")}</p>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

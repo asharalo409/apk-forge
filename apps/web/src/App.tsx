@@ -145,8 +145,8 @@ function MobileDrawer({
             );
           })}
         </nav>
-        <div className="border-t border-slate-200/80 p-4 dark:border-white/[.06]">{footer}</div>
         </div>
+        <div className="border-t border-slate-200/80 p-4 dark:border-white/[.06]">{footer}</div>
       </aside>
     </div>
   );
@@ -406,7 +406,7 @@ export default function App() {
         <Dashboard
           onNavigate={navigate}
           appearance={{
-            dark, onToggleDark: () => setDark((d) => !d),
+            dark, onSetDark: setDark,
             lang, onLang: switchLang,
             accent, onAccent: setAccent,
             bg: bgTheme, onBg: setBgTheme,
@@ -536,6 +536,7 @@ export default function App() {
             </button>
           ))}
         </nav>
+        </div>
         <div className="border-t border-slate-200/80 p-4 dark:border-white/[.06]">
           {user ? (
             <div className="flex items-center gap-3">
@@ -556,7 +557,6 @@ export default function App() {
               <UserRound size={15} /> {isGuest ? L("অতিথি — সাইন ইন করুন", "Guest — Sign in") : L("সাইন ইন", "Sign in")}
             </button>
           )}
-        </div>
         </div>
       </aside>
 

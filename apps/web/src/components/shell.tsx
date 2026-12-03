@@ -7,36 +7,52 @@ import { ThemeToggle } from "./ui";
 export type AccentKey = "violet" | "ocean" | "sunset" | "emerald";
 export type BgKey = "aurora" | "midnight" | "royal" | "ocean" | "sunset" | "carbon";
 
-export const ACCENTS: { key: AccentKey; bn: string; en: string; colour: string }[] = [
-  { key: "violet", bn: "ভায়োলেট", en: "Violet", colour: "#6366F1" },
-  { key: "ocean", bn: "ওশান", en: "Ocean", colour: "#0EA5E9" },
-  { key: "sunset", bn: "সানসেট", en: "Sunset", colour: "#F97316" },
-  { key: "emerald", bn: "এমারল্ড", en: "Emerald", colour: "#10B981" },
+export const ACCENTS: { key: AccentKey; bn: string; en: string; colour: string; grad: [string, string] }[] = [
+  { key: "violet", bn: "ভায়োলেট", en: "Violet", colour: "#6366F1", grad: ["#A78BFA", "#5B3DF0"] },
+  { key: "ocean", bn: "ওশান", en: "Ocean", colour: "#0EA5E9", grad: ["#38BDF8", "#0369A1"] },
+  { key: "sunset", bn: "সানসেট", en: "Sunset", colour: "#F97316", grad: ["#FBBF24", "#EA580C"] },
+  { key: "emerald", bn: "এমারল্ড", en: "Emerald", colour: "#10B981", grad: ["#34D399", "#047857"] },
 ];
 
 export const BACKGROUNDS: { key: BgKey; bn: string; en: string; swatch: string }[] = [
-  { key: "aurora", bn: "অরোরা", en: "Aurora", swatch: "linear-gradient(135deg,#6366F1,#A855F7)" },
-  { key: "midnight", bn: "মিডনাইট", en: "Midnight", swatch: "linear-gradient(135deg,#05070F,#1E293B)" },
-  { key: "royal", bn: "রয়েল", en: "Royal", swatch: "linear-gradient(135deg,#3B0764,#9333EA)" },
-  { key: "ocean", bn: "ওশান ডেপথ", en: "Ocean Depth", swatch: "linear-gradient(135deg,#083344,#0E7490)" },
-  { key: "sunset", bn: "সানসেট গ্লো", en: "Sunset Glow", swatch: "linear-gradient(135deg,#7C2D12,#DB2777)" },
-  { key: "carbon", bn: "কার্বন", en: "Carbon", swatch: "linear-gradient(135deg,#09090B,#3F3F46)" },
+  { key: "aurora", bn: "অরোরা", en: "Aurora", swatch: "linear-gradient(120deg,#A78BFA 0%,#818CF8 35%,#38BDF8 65%,#34D399 100%)" },
+  { key: "midnight", bn: "মিডনাইট", en: "Midnight", swatch: "radial-gradient(circle at 28% 32%,#E0E7FF 1.6px,transparent 2.4px),radial-gradient(circle at 68% 22%,#C7D2FE 1.3px,transparent 2px),radial-gradient(circle at 80% 68%,#E0E7FF 1.5px,transparent 2.2px),radial-gradient(circle at 45% 78%,#A5B4FC 1.2px,transparent 1.9px),linear-gradient(135deg,#252254,#0B1120)" },
+  { key: "royal", bn: "রয়েল", en: "Royal", swatch: "linear-gradient(135deg,#8B5CF6 0%,#5B21B6 55%,#2E1065 100%)" },
+  { key: "ocean", bn: "ওশান ডেপথ", en: "Ocean Depth", swatch: "linear-gradient(150deg,#22D3EE 0%,#0369A1 55%,#042F3E 100%)" },
+  { key: "sunset", bn: "সানসেট গ্লো", en: "Sunset Glow", swatch: "linear-gradient(120deg,#FDE68A 0%,#FB923C 38%,#F43F5E 72%,#A21CAF 100%)" },
+  { key: "carbon", bn: "কার্বন", en: "Carbon", swatch: "repeating-linear-gradient(45deg,#2B2B33 0 5px,#141419 5px 10px)" },
+];
+
+export type ThemePreset = { key: string; bn: string; en: string; dark: boolean; accent: AccentKey; bg: BgKey };
+export const PRESETS: ThemePreset[] = [
+  { key: "aurora-violet", bn: "অরোরা ভায়োলেট", en: "Aurora Violet", dark: false, accent: "violet", bg: "aurora" },
+  { key: "ocean-breeze", bn: "ওশান ব্রিজ", en: "Ocean Breeze", dark: false, accent: "ocean", bg: "ocean" },
+  { key: "sunset-glow", bn: "সানসেট গ্লো", en: "Sunset Glow", dark: false, accent: "sunset", bg: "sunset" },
+  { key: "emerald-grove", bn: "এমারল্ড গ্রোভ", en: "Emerald Grove", dark: false, accent: "emerald", bg: "aurora" },
+  { key: "royal-blossom", bn: "রয়্যাল ব্লসম", en: "Royal Blossom", dark: false, accent: "violet", bg: "royal" },
+  { key: "midnight", bn: "মিডনাইট", en: "Midnight", dark: true, accent: "violet", bg: "midnight" },
+  { key: "royal-night", bn: "রয়্যাল নাইট", en: "Royal Night", dark: true, accent: "violet", bg: "royal" },
+  { key: "ocean-depth", bn: "ওশান ডেপথ", en: "Ocean Depth", dark: true, accent: "ocean", bg: "ocean" },
+  { key: "sunset-ember", bn: "সানসেট এম্বার", en: "Sunset Ember", dark: true, accent: "sunset", bg: "sunset" },
+  { key: "carbon-pro", bn: "কার্বন প্রো", en: "Carbon Pro", dark: true, accent: "emerald", bg: "carbon" },
 ];
 
 /* ---------------------------------------------------------------------------
    AppearancePanel — ALL appearance controls in ONE tidy panel (this file):
-   light/dark toggle, language, design-theme swatches with names, and the
-   premium background chips in a neat two-column grid. Nothing clips,
-   nothing overlaps, and the whole panel scrolls with the drawer.
+   light/dark toggle, language, and theme PRESET preview cards — each card
+   is a little mock window in that preset's own colours; one tap sets
+   dark/light + design theme + background together. An All / Light / Dark
+   filter sits on top, like a proper settings appearance page.
 --------------------------------------------------------------------------- */
 export function AppearancePanel({
-  dark, onToggleDark, lang, onLang, accent, onAccent, bg, onBg,
+  dark, onSetDark, lang, onLang, accent, onAccent, bg, onBg,
 }: {
-  dark: boolean; onToggleDark: () => void;
+  dark: boolean; onSetDark: (dark: boolean) => void;
   lang: Lang; onLang: (l: Lang) => void;
   accent: AccentKey; onAccent: (a: AccentKey) => void;
   bg: BgKey; onBg: (b: BgKey) => void;
 }) {
+  const [filter, setFilter] = useState<"all" | "light" | "dark">("all");
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-white/[.07] dark:bg-white/[.03]">
       <p className="flex items-center gap-1.5 font-display text-[13px] font-semibold">
@@ -45,7 +61,7 @@ export function AppearancePanel({
 
       <div className="mt-3 flex items-center justify-between">
         <span className="text-xs text-slate-500 dark:text-slate-400">{L("থিম", "Theme")}</span>
-        <ThemeToggle dark={dark} onToggle={onToggleDark} />
+        <ThemeToggle dark={dark} onToggle={() => onSetDark(!dark)} />
       </div>
       <div className="mt-2.5 flex items-center justify-between">
         <span className="text-xs text-slate-500 dark:text-slate-400">{L("ভাষা", "Language")}</span>
@@ -63,42 +79,54 @@ export function AppearancePanel({
 
       <div className="my-3.5 border-t border-slate-200/80 dark:border-white/[.06]" />
 
-      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{L("ডিজাইন থিম", "Design theme")}</p>
-      <div className="mt-2 grid grid-cols-4 gap-1.5">
-        {ACCENTS.map((a) => (
-          <button
-            key={a.key}
-            type="button"
-            onClick={() => onAccent(a.key)}
-            className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 transition duration-200 hover:bg-slate-200/50 dark:hover:bg-white/[.05] ${accent === a.key ? "bg-accent-500/10 ring-1 ring-inset ring-accent-500/40" : ""}`}
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full text-white shadow-sm" style={{ background: a.colour }}>
-              {accent === a.key && <Check size={14} />}
-            </span>
-            <span className={`text-[10px] font-semibold leading-none ${accent === a.key ? "text-accent-600 dark:text-accent-300" : "text-slate-500 dark:text-slate-400"}`}>
-              {L(a.bn, a.en)}
-            </span>
-          </button>
-        ))}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{L("থিম প্রিসেট", "Theme presets")}</p>
+        <div className="flex overflow-hidden rounded-lg border border-slate-200 text-[10px] font-bold dark:border-white/10" role="group" aria-label={L("প্রিসেট ছাঁকনি", "Preset filter")}>
+          {([["all", "সব", "All"], ["light", "লাইট", "Light"], ["dark", "ডার্ক", "Dark"]] as const).map(([k, bn, en]) => (
+            <button key={k} type="button" onClick={() => setFilter(k)}
+              className={`px-2 py-1 transition ${filter === k ? "bg-accent-500 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
+              {L(bn, en)}
+            </button>
+          ))}
+        </div>
       </div>
-
-      <p className="mt-3.5 text-xs font-medium text-slate-500 dark:text-slate-400">{L("ব্যাকগ্রাউন্ড", "Background")}</p>
-      <div className="mt-2 grid grid-cols-2 gap-1.5">
-        {BACKGROUNDS.map((b) => (
-          <button
-            key={b.key}
-            type="button"
-            onClick={() => onBg(b.key)}
-            className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-[11px] font-semibold transition duration-200 hover:scale-[1.02] ${
-              bg === b.key
-                ? "border-accent-500/50 bg-accent-500/10 text-accent-600 dark:text-accent-300"
-                : "border-slate-200 bg-white/60 text-slate-500 hover:bg-slate-100 dark:border-white/10 dark:bg-white/[.02] dark:text-slate-300 dark:hover:bg-white/[.05]"}`}
-          >
-            <span className="h-5 w-5 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style={{ background: b.swatch }} />
-            <span className="min-w-0 flex-1 truncate">{L(b.bn, b.en)}</span>
-            {bg === b.key && <Check size={12} className="shrink-0" />}
-          </button>
-        ))}
+      <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {PRESETS.filter((p) => filter === "all" || (filter === "dark") === p.dark).map((p) => {
+          const selected = dark === p.dark && accent === p.accent && bg === p.bg;
+          const bgSwatch = BACKGROUNDS.find((b) => b.key === p.bg)?.swatch ?? "#888888";
+          const acc = ACCENTS.find((a) => a.key === p.accent);
+          const accGrad = acc ? `linear-gradient(135deg, ${acc.grad[0]}, ${acc.grad[1]})` : "#6366F1";
+          return (
+            <button key={p.key} type="button" aria-pressed={selected}
+              onClick={() => { onSetDark(p.dark); onAccent(p.accent); onBg(p.bg); }}
+              className={`text-left transition duration-200 ${selected ? "" : "hover:-translate-y-0.5"}`}>
+              <span
+                className={`relative block h-[74px] overflow-hidden rounded-xl shadow-sm transition ${selected ? "ring-2 ring-accent-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900" : "ring-1 ring-black/10"}`}
+                style={{ background: bgSwatch }}
+              >
+                <span className={`absolute inset-x-2.5 bottom-0 top-2.5 block rounded-t-lg px-2 pt-1.5 shadow ${p.dark ? "bg-[#101019]/95" : "bg-white/95"}`}>
+                  <span className="flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: accGrad }} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${p.dark ? "bg-white/25" : "bg-slate-300"}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${p.dark ? "bg-white/25" : "bg-slate-300"}`} />
+                    <span className="ml-auto h-2 w-7 rounded-full" style={{ background: accGrad }} />
+                  </span>
+                  <span className={`mt-2 block h-1.5 w-4/5 rounded-full ${p.dark ? "bg-white/30" : "bg-slate-300/90"}`} />
+                  <span className={`mt-1.5 block h-1.5 w-3/5 rounded-full ${p.dark ? "bg-white/20" : "bg-slate-200"}`} />
+                  <span className={`mt-1.5 block h-1.5 w-2/3 rounded-full ${p.dark ? "bg-white/20" : "bg-slate-200"}`} />
+                </span>
+                {selected && (
+                  <span className="absolute right-1.5 top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-accent-500 text-white shadow">
+                    <Check size={11} strokeWidth={3.4} />
+                  </span>
+                )}
+              </span>
+              <span className={`mt-1.5 block truncate text-center text-[11px] font-semibold ${selected ? "text-accent-600 dark:text-accent-300" : "text-slate-500 dark:text-slate-400"}`}>
+                {L(p.bn, p.en)}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

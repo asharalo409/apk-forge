@@ -15,7 +15,7 @@ import { L, type Lang } from "../lib/lang";
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 
 export type AppearanceProps = {
-  dark: boolean; onToggleDark: () => void;
+  dark: boolean; onSetDark: (dark: boolean) => void;
   lang: Lang; onLang: (l: Lang) => void;
   accent: AccentKey; onAccent: (a: AccentKey) => void;
   bg: BgKey; onBg: (b: BgKey) => void;
@@ -373,11 +373,11 @@ export default function Dashboard({ onNavigate, appearance }: { onNavigate: (p: 
                     </p>
                     {limits ? (
                       <div className="mt-3 space-y-2 text-sm">
-                        <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("দৈনিক বিল্ড সীমা", "Daily build limit")}</span><strong>{L(`দিনে ${limits.daily_build_limit}টি বিল্ড`, `${limits.daily_build_limit} builds / day`)}</strong></p>
-                        <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("আজ ব্যবহার হয়েছে", "Used today")}</span><strong>{limits.builds_used_today}</strong></p>
+                        <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("দৈনিক বিল্ড সীমা", "Daily build limit")}</span><strong>{limits.daily_build_limit != null ? L(`দিনে ${limits.daily_build_limit}টি বিল্ড`, `${limits.daily_build_limit} builds / day`) : L("সীমাহীন", "Unlimited")}</strong></p>
+                        <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("আজ ব্যবহার হয়েছে", "Used today")}</span><strong>{limits.builds_used_today ?? 0}</strong></p>
                         <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
                           <div className="h-full rounded-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500 transition-all duration-700"
-                            style={{ width: `${limits.daily_build_limit > 0 ? Math.min(100, (limits.builds_used_today / limits.daily_build_limit) * 100) : 0}%` }} />
+                            style={{ width: `${limits.daily_build_limit ? Math.min(100, ((limits.builds_used_today ?? 0) / limits.daily_build_limit) * 100) : 0}%` }} />
                         </div>
                         <p className="flex items-center justify-between">
                           <span className="text-slate-500 dark:text-slate-400">{L("APK তৈরি", "APK building")}</span>

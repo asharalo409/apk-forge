@@ -1,3 +1,4 @@
+
 name: APK Forge — Build APK
 
 # Zero-budget build runner. Triggered manually (workflow_dispatch) by the
@@ -53,6 +54,21 @@ on:
         default: debug
       icon_signed_url:
         description: "Optional signed download URL for a custom app icon (PNG)"
+        required: false
+        type: string
+        default: ""
+      output_format:
+        description: "apk, aab or both"
+        required: false
+        type: string
+        default: "apk"
+      aab_upload_signed_url:
+        description: "Short-lived signed upload URL for the finished AAB (empty unless the format includes an AAB)"
+        required: false
+        type: string
+        default: ""
+      aab_storage_path:
+        description: "Path inside the apks bucket for the AAB, e.g. <user_id>/<build_id>.aab"
         required: false
         type: string
         default: ""
@@ -147,8 +163,11 @@ jobs:
             --app-name "${{ inputs.app_name }}" \
             --app-id "${{ inputs.package_name }}" \
             --build-type "${{ inputs.build_type }}" \
+            --format "${{ inputs.output_format }}" \
             --icon "$ICON" | tee build-output.txt
-          grep '^APK_PATH=' build-output.txt | tail -1 | cut -d= -f2- > apk-path.txt
+          grep '^APK_PATH=' build-output.txt | tail -1 | cut -d= -f2- > apk-path.txt || true
+          grep '^AAB_PATH=' build-output.txt | tail -1 | cut -d= -f2- > aab-path.txt || true
+          touch apk-path.txt aab-path.txt
 
       - name: Build native Android project with Gradle
         if: steps.detect.outputs.type == 'native-android'
@@ -156,47 +175,79 @@ jobs:
           node scripts/report.mjs --status compiling --progress 50 --log "Compiling the Android project with Gradle..."
           ROOT="extracted"
           if [ "${{ steps.detect.outputs.root }}" != "." ]; then ROOT="extracted/${{ steps.detect.outputs.root }}"; fi
-          APK_FORGE_WORKDIR="$PWD/native-work" bash scripts/build-native.sh "$ROOT" "${{ inputs.build_type }}" | tee build-output.txt
-          grep '^APK_PATH=' build-output.txt | tail -1 | cut -d= -f2- > apk-path.txt
+          APK_FORGE_WORKDIR="$PWD/native-work" bash scripts/build-native.sh "$ROOT" "${{ inputs.build_type }}" "${{ inputs.output_format }}" | tee build-output.txt
+          grep '^APK_PATH=' build-output.txt | tail -1 | cut -d= -f2- > apk-path.txt || true
+          grep '^AAB_PATH=' build-output.txt | tail -1 | cut -d= -f2- > aab-path.txt || true
+          touch apk-path.txt aab-path.txt
 
-      - name: Validate APK
+      - name: Validate artifacts
         run: |
-          node scripts/report.mjs --status validating --progress 80 --log "Validating the APK..."
+          node scripts/report.mjs --status validating --progress 80 --log "Validating the built files..."
           APK="$(cat apk-path.txt)"
-          test -f "$APK"
-          SIZE="$(stat -c%s "$APK")"
-          echo "APK size: $SIZE bytes"
-          if [ "$SIZE" -lt 50000 ]; then echo "APK too small — invalid."; exit 1; fi
-          # Structural check: an APK is a ZIP containing AndroidManifest.xml.
-          python3 -c "import zipfile,sys; z=zipfile.ZipFile('$APK'); sys.exit(0 if 'AndroidManifest.xml' in z.namelist() else 1)"
-          # aapt check when the Android SDK build-tools are available.
-          AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | head -1 || true)"
-          if [ -n "$AAPT" ]; then "$AAPT" dump badging "$APK" | head -3 || true; fi
-          SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
-          echo "APK_SIZE=$SIZE" >> "$GITHUB_ENV"
-          echo "APK_SHA256=$SHA" >> "$GITHUB_ENV"
-          cp "$APK" app.apk
+          AAB="$(cat aab-path.txt)"
+          if [ -z "$APK" ] && [ -z "$AAB" ]; then echo "No artifact was produced."; exit 1; fi
+          if [ -n "$APK" ]; then
+            test -f "$APK"
+            SIZE="$(stat -c%s "$APK")"
+            echo "APK size: $SIZE bytes"
+            if [ "$SIZE" -lt 50000 ]; then echo "APK too small — invalid."; exit 1; fi
+            # Structural check: an APK is a ZIP containing AndroidManifest.xml.
+            python3 -c "import zipfile,sys; z=zipfile.ZipFile('$APK'); sys.exit(0 if 'AndroidManifest.xml' in z.namelist() else 1)"
+            # aapt check when the Android SDK build-tools are available.
+            AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | head -1 || true)"
+            if [ -n "$AAPT" ]; then "$AAPT" dump badging "$APK" | head -3 || true; fi
+            SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+            echo "APK_SIZE=$SIZE" >> "$GITHUB_ENV"
+            echo "APK_SHA256=$SHA" >> "$GITHUB_ENV"
+            cp "$APK" app.apk
+          fi
+          if [ -n "$AAB" ]; then
+            test -f "$AAB"
+            SIZE="$(stat -c%s "$AAB")"
+            echo "AAB size: $SIZE bytes"
+            if [ "$SIZE" -lt 50000 ]; then echo "AAB too small — invalid."; exit 1; fi
+            # Structural check: an AAB is a ZIP containing base/manifest/AndroidManifest.xml.
+            python3 -c "import zipfile,sys; z=zipfile.ZipFile('$AAB'); sys.exit(0 if 'base/manifest/AndroidManifest.xml' in z.namelist() else 1)"
+            SHA="$(sha256sum "$AAB" | cut -d' ' -f1)"
+            echo "AAB_SIZE=$SIZE" >> "$GITHUB_ENV"
+            echo "AAB_SHA256=$SHA" >> "$GITHUB_ENV"
+            cp "$AAB" app.aab
+          fi
 
-      - name: Upload APK artifact (backup copy)
+      - name: Upload artifacts (backup copy)
         uses: actions/upload-artifact@v4
         with:
           name: apk-${{ inputs.build_id }}
-          path: app.apk
+          path: |
+            app.apk
+            app.aab
+          if-no-files-found: ignore
           retention-days: 7
 
-      - name: Report — storing + upload APK to Supabase Storage
+      - name: Report — storing + upload artifacts to Supabase Storage
         run: |
-          node scripts/report.mjs --status storing --progress 90 --log "Uploading the APK securely..."
-          curl -f -X PUT "${{ inputs.apk_upload_signed_url }}" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            --data-binary @app.apk
+          node scripts/report.mjs --status storing --progress 90 --log "Uploading the built files securely..."
+          if [ -f app.apk ]; then
+            curl -f -X PUT "${{ inputs.apk_upload_signed_url }}" \
+              -H "Content-Type: application/vnd.android.package-archive" \
+              --data-binary @app.apk
+          fi
+          if [ -f app.aab ]; then
+            curl -f -X PUT "${{ inputs.aab_upload_signed_url }}" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @app.aab
+          fi
 
       - name: Report — completed
         run: |
-          node scripts/report.mjs --status completed --progress 100 \
-            --apk-path "${{ inputs.apk_storage_path }}" \
-            --apk-size "$APK_SIZE" --checksum "$APK_SHA256" \
-            --log "APK built and validated successfully." --level success
+          ARGS=(--status completed --progress 100 --log "Build completed successfully." --level success)
+          if [ -f app.apk ]; then
+            ARGS+=(--apk-path "${{ inputs.apk_storage_path }}" --apk-size "$APK_SIZE" --checksum "$APK_SHA256")
+          fi
+          if [ -f app.aab ]; then
+            ARGS+=(--aab-path "${{ inputs.aab_storage_path }}" --aab-size "$AAB_SIZE" --aab-checksum "$AAB_SHA256")
+          fi
+          node scripts/report.mjs "${ARGS[@]}"
 
       - name: Report — failure
         if: failure()

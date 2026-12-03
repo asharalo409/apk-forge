@@ -60,11 +60,11 @@ const MARKETING_DRAWER_NAV: { key: Page; bn: string; en: string; icon: typeof Ho
 
 function Logo({ onClick }: { onClick: () => void }) {
   return (
-    <button className="flex items-center gap-2.5" onClick={onClick}>
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600 text-white shadow-glow">
-        <Smartphone size={19} />
+    <button className="flex shrink-0 items-center gap-2" onClick={onClick}>
+      <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600 text-white shadow-glow">
+        <Smartphone size={17} />
       </span>
-      <span className="font-display text-lg font-bold tracking-tight">
+      <span className="whitespace-nowrap font-display text-[17px] font-bold tracking-tight">
         APK <span className="gradient-text">Forge</span>
       </span>
     </button>
@@ -286,13 +286,13 @@ export default function App() {
   }
 
   const langToggle = (
-    <div className="flex overflow-hidden rounded-xl border border-slate-300 text-xs font-bold dark:border-white/15" role="group" aria-label={L("ভাষা", "Language")}>
+    <div className="flex shrink-0 rounded-full bg-slate-100 p-0.5 text-[11px] font-bold dark:bg-white/[.08]" role="group" aria-label={L("ভাষা", "Language")}>
       <button type="button" onClick={() => switchLang("bn")}
-        className={`px-2.5 py-1.5 transition ${lang === "bn" ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
+        className={`rounded-full px-2.5 py-1 transition ${lang === "bn" ? "bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"}`}>
         বাংলা
       </button>
       <button type="button" onClick={() => switchLang("en")}
-        className={`px-2.5 py-1.5 transition ${lang === "en" ? "bg-gradient-to-r from-blue-600 to-violet-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[.06]"}`}>
+        className={`rounded-full px-2.5 py-1 transition ${lang === "en" ? "bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"}`}>
         EN
       </button>
     </div>
@@ -354,7 +354,7 @@ export default function App() {
 
   const hamburgerButton = (
     <button
-      className="rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-white/[.06] dark:hover:text-white lg:hidden"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-white/[.06] dark:hover:text-white lg:hidden"
       onClick={() => setDrawerOpen(true)}
       aria-label={L("মেনু খুলুন", "Open menu")}
     >
@@ -441,7 +441,7 @@ export default function App() {
           footer={drawerFooter}
         />
         <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/75 backdrop-blur-xl dark:border-white/[.07] dark:bg-navy-950/80">
-          <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+          <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
             {hamburgerButton}
             <Logo onClick={() => navigate("home")} />
             <nav className="ml-8 hidden items-center gap-1 lg:flex">

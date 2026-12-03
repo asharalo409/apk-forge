@@ -152,34 +152,18 @@ export function Toggle({ checked, onChange, disabled, label }: {
   );
 }
 
-/** Day/night theme switch: a little sky in a pill — sun and clouds by day,
- *  moon and twinkling stars by night, with a springy sliding knob. */
+/** Day/night theme switch: a clean circular icon button — sun by day,
+ *  moon by night, with a smooth full-turn icon animation. */
 export function ThemeToggle({ dark, onToggle }: { dark: boolean; onToggle: () => void }) {
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-label={L("থিম বদলান", "Toggle theme")}
-      className={`relative h-8 w-16 shrink-0 overflow-hidden rounded-full ring-1 transition-all duration-500 [box-shadow:inset_0_2px_6px_rgba(2,6,23,.3)] ${
-        dark
-          ? "bg-gradient-to-r from-navy-950 via-indigo-950 to-slate-900 ring-white/20"
-          : "bg-gradient-to-r from-sky-400 via-sky-300 to-cyan-300 ring-black/10"
-      }`}
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white/70 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:border-white/10 dark:bg-white/[.05] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
     >
-      {/* stars (night) */}
-      <span className={`absolute left-2 top-1.5 h-1 w-1 rounded-full bg-white transition-opacity duration-500 ${dark ? "opacity-90" : "opacity-0"}`} />
-      <span className={`absolute left-4 top-4 h-[3px] w-[3px] rounded-full bg-white transition-opacity duration-500 ${dark ? "opacity-70" : "opacity-0"}`} />
-      <span className={`absolute left-[7px] top-[21px] h-[3px] w-[3px] rounded-full bg-white transition-opacity duration-500 ${dark ? "opacity-50" : "opacity-0"}`} />
-      {/* clouds (day) */}
-      <span className={`absolute right-2 top-[7px] h-2 w-5 rounded-full bg-white/85 transition-all duration-500 ${dark ? "translate-x-3 opacity-0" : "opacity-90"}`} />
-      <span className={`absolute right-4 top-[15px] h-[6px] w-3.5 rounded-full bg-white/70 transition-all duration-500 ${dark ? "translate-x-3 opacity-0" : "opacity-80"}`} />
-      {/* knob */}
-      <span
-        className={`absolute top-1 flex h-6 w-6 items-center justify-center rounded-full shadow-md ring-1 ring-black/10 transition-all duration-500 [transition-timing-function:cubic-bezier(.34,1.6,.4,1)] ${
-          dark ? "left-[36px] rotate-[350deg] bg-slate-100 text-indigo-600" : "left-1 rotate-0 bg-gradient-to-br from-amber-200 to-amber-400 text-amber-700"
-        }`}
-      >
-        {dark ? <Moon size={13} /> : <Sun size={13} />}
+      <span className="flex transition-transform duration-500" style={{ transform: dark ? "rotate(360deg)" : "rotate(0deg)" }}>
+        {dark ? <Moon size={17} /> : <Sun size={17} />}
       </span>
     </button>
   );

@@ -95,69 +95,69 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
       ) : builds.length === 0 ? (
         <EmptyState title={L("এখনো কোনো বিল্ড নেই", "No builds yet")} hint={L("প্রথম প্রজেক্টের ZIP আপলোড করুন, আপনার APK এখানে আসবে।", "Upload your first project ZIP and your APKs will appear here.")} />
       ) : (
-        <div className="space-y-4 reveal-list">
+        <div className="space-y-2.5 reveal-list">
           {builds.map((b) => (
-            <div key={b.id} className="card card-hover p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-glow ${b.apk_file_path || b.aab_file_path ? "bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"}`}><Smartphone size={21} /></div>
-                  <div>
-                    <p className="font-display font-semibold">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {[
-                        b.apk_file_path ? `${b.app_name || "app"}-${b.version_name}.apk · ${formatBytes(b.apk_size)}` : null,
-                        b.aab_file_path ? `${b.app_name || "app"}-${b.version_name}.aab · ${formatBytes(b.aab_size)}` : null,
-                      ].filter(Boolean).join("  +  ") || L("কোনো ফাইল নেই", "No file")} · {b.package_name}
-                    </p>
-                  </div>
+            <div key={b.id} className="card card-hover p-3.5 sm:p-4">
+              <div className="flex items-center gap-3">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-white ${b.apk_file_path || b.aab_file_path ? "bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"}`}><Smartphone size={18} /></div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-sm font-semibold leading-tight">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    {[
+                      b.apk_file_path ? `APK · ${formatBytes(b.apk_size)}` : null,
+                      b.aab_file_path ? `AAB · ${formatBytes(b.aab_size)}` : null,
+                    ].filter(Boolean).join("  +  ") || L("কোনো ফাইল নেই", "No file")} · {b.package_name}
+                  </p>
                 </div>
-                <span className="flex shrink-0 items-center gap-2">
+                <span className="flex shrink-0 items-center gap-1.5">
                   {!isTerminal(b.status) && <ElapsedChip createdAt={b.created_at} />}
                   <StatusBadge status={b.status} />
                 </span>
               </div>
-              <div className="mt-4 grid gap-2 text-xs text-slate-500 dark:text-slate-400 sm:grid-cols-3">
-                <span>{L("বিল্ডের তারিখ", "Build date")}: <strong className="text-slate-700 dark:text-slate-200">{formatDate(b.created_at)}</strong></span>
+              <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>{formatDate(b.created_at)}</span>
+                <span aria-hidden>·</span>
+                <span>v{b.version_name} ({b.version_code}) · {b.build_type}</span>
                 {b.completed_at && (
-                  <span>{L("সময় লেগেছে", "Time taken")}: <strong className="font-mono text-slate-700 dark:text-slate-200">{formatClock((new Date(b.completed_at).getTime() - new Date(b.created_at).getTime()) / 1000)}</strong></span>
+                  <>
+                    <span aria-hidden>·</span>
+                    <span>{L("সময়", "Took")} <strong className="font-mono text-slate-600 dark:text-slate-300">{formatClock((new Date(b.completed_at).getTime() - new Date(b.created_at).getTime()) / 1000)}</strong></span>
+                  </>
                 )}
-                <span>{L("সংস্করণ", "Version")}: <strong className="text-slate-700 dark:text-slate-200">{b.version_name} ({b.version_code}) · {b.build_type}</strong></span>
-                <span className="truncate">SHA-256: <strong className="text-slate-700 dark:text-slate-200">{b.checksum ? `${b.checksum.slice(0, 16)}…` : "—"}</strong></span>
-              </div>
+                <span className="hidden truncate sm:inline"><span aria-hidden>· </span>SHA {b.checksum ? b.checksum.slice(0, 10) : "—"}</span>
+              </p>
               {b.error_message && (b.status === "failed" || b.status === "unsupported") && (
-                <p className="mt-3 rounded-lg bg-red-500/10 p-2.5 text-xs text-red-600 dark:text-red-300">{b.error_message}</p>
+                <p className="mt-2 rounded-lg bg-red-500/10 p-2 text-[11px] leading-relaxed text-red-600 dark:text-red-300">{b.error_message}</p>
               )}
               {b.status === "completed" && (b.apk_file_path || b.aab_file_path) && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-500/5 px-3.5 py-2.5">
-                  <span className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                    {b.is_public ? <Globe size={14} className="text-emerald-500" /> : <Lock size={14} className="text-slate-400" />}
-                    {b.is_public
-                      ? L("পাবলিক — সবাই গ্যালারিতে দেখতে ও ডাউনলোড করতে পারবে", "Public — everyone can see and download it in the gallery")
-                      : L("প্রাইভেট — শুধু আপনিই দেখতে পারবেন", "Private — only you can see it")}
+                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-slate-500/5 px-2.5 py-1.5">
+                  <span className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                    {b.is_public ? <Globe size={13} className="text-emerald-500" /> : <Lock size={13} className="text-slate-400" />}
+                    {b.is_public ? L("পাবলিক — গ্যালারিতে দেখা যাবে", "Public — shown in the gallery") : L("প্রাইভেট — শুধু আপনি", "Private — only you")}
                   </span>
                   <Toggle checked={b.is_public} disabled={busyId === b.id} label={L("পাবলিক", "Public")} onChange={(next) => void togglePublic(b, next)} />
                 </div>
               )}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button className="btn-primary !px-4 !py-2 text-xs" disabled={!b.apk_file_path || busyId === b.id} onClick={() => void download(b)}>
-                  {busyId === b.id ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {L("APK ডাউনলোড", "Download APK")}
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <button className="btn-primary !px-3 !py-1.5 text-[11px]" disabled={!b.apk_file_path || busyId === b.id} onClick={() => void download(b)}>
+                  {busyId === b.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} {L("APK ডাউনলোড", "Download APK")}
                 </button>
                 {b.aab_file_path && (
-                  <button className="btn-ghost !px-4 !py-2 text-xs" disabled={busyId === b.id} onClick={() => void downloadAab(b)}>
-                    <Download size={15} /> {L("AAB ডাউনলোড (Play Store)", "Download AAB (Play Store)")}
+                  <button className="btn-ghost !px-3 !py-1.5 text-[11px]" disabled={busyId === b.id} onClick={() => void downloadAab(b)}>
+                    <Download size={13} /> {L("AAB ডাউনলোড", "Download AAB")}
                   </button>
                 )}
-                <button className="btn-ghost !px-4 !py-2 text-xs" disabled={!b.apk_file_path || busyId === b.id} onClick={() => void showQr(b)}>
-                  <FileDown size={15} /> {L("QR কোড", "QR code")}
+                <button className="btn-ghost !px-2.5 !py-1.5 text-[11px]" disabled={!b.apk_file_path || busyId === b.id} onClick={() => void showQr(b)} aria-label={L("QR কোড", "QR code")}>
+                  <FileDown size={13} /> QR
                 </button>
-                <button className="btn-ghost !px-4 !py-2 text-xs" onClick={() => onNavigate("console", b.id)}>{L("বিল্ড দেখুন", "View build")}</button>
+                <button className="btn-ghost !px-3 !py-1.5 text-[11px]" onClick={() => onNavigate("console", b.id)}>{L("বিল্ড দেখুন", "View build")}</button>
                 {isTerminal(b.status) && (
-                  <button className="btn-ghost !px-4 !py-2 text-xs" disabled={busyId === b.id} onClick={() => void rerun(b)}>
-                    <RotateCcw size={15} /> {L("আবার বিল্ড", "Build again")}
+                  <button className="btn-ghost !px-2.5 !py-1.5 text-[11px]" disabled={busyId === b.id} onClick={() => void rerun(b)} aria-label={L("আবার বিল্ড", "Build again")}>
+                    <RotateCcw size={13} />
                   </button>
                 )}
-                <button className="btn-danger" disabled={busyId === b.id} onClick={() => void remove(b)}>
-                  <Trash2 size={15} /> {L("মুছুন", "Delete")}
+                <button className="btn-danger !px-2.5 !py-1.5 text-[11px]" disabled={busyId === b.id} onClick={() => void remove(b)} aria-label={L("মুছুন", "Delete")}>
+                  <Trash2 size={13} />
                 </button>
               </div>
             </div>

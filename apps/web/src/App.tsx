@@ -30,6 +30,8 @@ import Help from "./pages/Help";
 import Preview from "./pages/Preview";
 import EmbedPreview from "./pages/EmbedPreview";
 import Auth from "./pages/Auth";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 
 const MARKETING_NAV: { key: Page; bn: string; en: string }[] = [
   { key: "home", bn: "হোম", en: "Home" },
@@ -470,6 +472,16 @@ function MainApp() {
       {page === "preview" && <Preview buildId={buildId ?? ""} onNavigate={navigate} />}
       {page === "admin" && <Admin />}
       {page === "auth" && <Auth onNavigate={navigate} />}
+      {page === "privacy" && <Privacy onNavigate={navigate} />}
+      {page === "terms" && <Terms onNavigate={navigate} />}
+      {page !== "preview" && page !== "console" && (
+        <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 pb-10 pt-2 text-xs text-slate-400 sm:px-6">
+          <span>© 2026 APK Forge</span>
+          <button type="button" className="font-medium transition hover:text-accent-500" onClick={() => navigate("privacy")}>{L("গোপনীয়তা নীতি", "Privacy Policy")}</button>
+          <button type="button" className="font-medium transition hover:text-accent-500" onClick={() => navigate("terms")}>{L("ব্যবহারের শর্তাবলি", "Terms of Use")}</button>
+          <button type="button" className="font-medium transition hover:text-accent-500" onClick={() => navigate("help")}>{L("সাহায্য", "Help")}</button>
+        </footer>
+      )}
     </>
   );
 

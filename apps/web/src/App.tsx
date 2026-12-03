@@ -6,6 +6,7 @@ import {
 import { useAuth } from "./lib/auth";
 import { getLang, setLang, L, type Lang } from "./lib/lang";
 import { fetchMyBuilds } from "./lib/data";
+import { useDisplayProgress } from "./lib/progress";
 import { ThemeToggle } from "./components/ui";
 import Toasts from "./components/Toasts";
 import { fireConfetti, toast } from "./components/celebrate";
@@ -194,6 +195,7 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
     return () => { alive = false; window.clearInterval(t); };
   }, [user, isGuest]);
 
+  const disp = useDisplayProgress(active?.progress ?? 0, !!active, active?.created_at ?? "");
   if (!active || active.id === currentBuildId) return null;
   const stage = buildStages().find((s) => s.key === active.status)?.label
     ?? (active.status === "queued" ? L("অপেক্ষমাণ", "Queued") : active.status);
@@ -214,13 +216,13 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
             {active.app_name || L("Android অ্যাপ", "Android App")}
           </span>
           <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-300">
-            <Loader2 size={12} className="animate-spin" /> {stage}
+            <Loader2 size={12} className="animate-spin" /> {stage}{disp.minutes > 0 ? ` · ${disp.minutes} ${L("মিনিট ধরে", "min")}` : ""}
           </span>
         </span>
-        <span className="font-display text-lg font-bold text-accent-300">{active.progress}%</span>
+        <span className="font-display text-lg font-bold text-accent-300">{disp.pct}%</span>
       </span>
       <span className="block h-1 w-full bg-white/10">
-        <span className="block h-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500 transition-all duration-700" style={{ width: `${active.progress}%` }} />
+        <span className="block h-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500 transition-all duration-700" style={{ width: `${disp.pct}%` }} />
       </span>
     </button>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Ban, CheckCircle2, Download, Loader2, RotateCcw, TerminalSquare, Trash2, XCircle } from "lucide-react";
 import { cancelBuild, deleteBuild, fetchBuild, fetchBuildLogs, getApkDownloadUrl, rerunBuild } from "../lib/data";
+import { useDisplayProgress } from "../lib/progress";
 import { buildStages, isTerminal, type Build, type BuildLog, type Page } from "../lib/types";
 import { dateLocale, L } from "../lib/lang";
 import { BackButton, EmptyState, StatusBadge } from "../components/ui";
@@ -29,6 +30,7 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState("");
   const timer = useRef<number | null>(null);
+  const disp = useDisplayProgress(build?.progress ?? 0, !!build && !isTerminal(build.status), build?.created_at ?? "");
 
   useEffect(() => {
     if (!buildId) return;
@@ -86,11 +88,11 @@ export default function Console({ buildId, onNavigate }: { buildId: string | nul
       {/* Progress */}
       <div className="card mt-6 p-6">
         <div className="flex items-center justify-between text-sm">
-          <span className="font-semibold">{L("বিল্ডের অগ্রগতি", "Build progress")}</span>
-          <span className="font-display font-bold text-accent-500">{build.progress}%</span>
+          <span className="font-semibold">{L("বিল্ডের অগ্রগতি", "Build progress")}{!terminal && disp.minutes > 0 && <span className="ml-2 text-xs font-medium text-slate-400">{disp.minutes} {L("মিনিট ধরে চলছে", "min running")}</span>}</span>
+          <span className="font-display font-bold text-accent-500">{disp.pct}%</span>
         </div>
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-          <div className={`h-full rounded-full transition-all duration-700 ${build.status === "failed" || build.status === "unsupported" ? "bg-red-500" : "bg-gradient-to-r from-accent-500 to-violet-500"}`} style={{ width: `${build.progress}%` }} />
+          <div className={`h-full rounded-full transition-all duration-700 ${build.status === "failed" || build.status === "unsupported" ? "bg-red-500" : "bg-gradient-to-r from-accent-500 to-violet-500"}`} style={{ width: `${disp.pct}%` }} />
         </div>
         <ol className="mt-6 grid gap-2 sm:grid-cols-2">
           {stages.map((s) => {

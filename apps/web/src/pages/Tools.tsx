@@ -227,7 +227,7 @@ export default function Tools() {
       />
       <SetupBanner />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         {/* ---------------- App icon generator ---------------- */}
         <section className={card}>
           <h2 className={sectionTitle}><Shapes size={20} className="text-accent-500" /> {L("অ্যাপ আইকন তৈরি", "App Icon Maker")}</h2>
@@ -342,10 +342,10 @@ export default function Tools() {
           <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             {L("অ্যাপ বানানোর সময় টেস্ট ছবি লাগলে এগুলো ব্যবহার করুন। ছবিতে চাপ দিলে বড় করে এখানেই দেখা যাবে, লিংকও কপি করা যাবে।", "Use these test photos while building your app. Tap a photo to see it bigger right here — you can also copy its link.")}
           </p>
-          <div className="mt-4 grid grid-cols-3 gap-2.5">
+          <div className="mt-4 grid grid-cols-3 gap-2.5 [&>*]:min-w-0">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <button key={n} type="button" onClick={() => setPhoto(`https://picsum.photos/seed/apkforge${n}/800/600`)}
-                className="overflow-hidden rounded-xl ring-1 ring-slate-200 transition hover:ring-accent-400 dark:ring-white/10">
+                className="aspect-[4/3] w-full overflow-hidden rounded-xl ring-1 ring-slate-200 transition hover:ring-accent-400 dark:ring-white/10">
                 <img src={`https://picsum.photos/seed/apkforge${n}/400/300`} alt={`${L("নমুনা ছবি", "Sample photo")} ${n}`} loading="lazy" className="h-full w-full object-cover" />
               </button>
             ))}
@@ -386,7 +386,7 @@ export default function Tools() {
           <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             {L("অ্যাপ বা ওয়েবসাইটের জন্য মানানসই রঙের সেট। যেকোনো রঙে চাপ দিলেই তার কোড কপি হবে।", "Matching colour sets for your app or website. Tap any colour to copy its code.")}
           </p>
-          <div className="mt-4 grid grid-cols-5 gap-2">
+          <div className="mt-4 grid grid-cols-5 gap-2 [&>*]:min-w-0">
             {palette.map((hex) => (
               <button key={hex} type="button" onClick={() => void copyText(hex)} className="group overflow-hidden rounded-xl ring-1 ring-slate-200 transition hover:ring-accent-400 dark:ring-white/10">
                 <span className="block h-16" style={{ backgroundColor: hex }} />

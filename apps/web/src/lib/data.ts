@@ -1,6 +1,6 @@
 import { supabase, dispatchBuildUrl, supabaseAnonKey } from "./supabase";
 import { L } from "./lang";
-import type { Build, BuildLog, BuildReview, BuildWorker, Profile, Project, PublicBuild, UsageLimits } from "./types";
+import type { Build, BuildLog, BuildReview, BuildWorker, DownloadEvent, Profile, Project, PublicBuild, SupportMessage, UsageLimits } from "./types";
 
 /**
  * Data access layer. Every function talks to the real Supabase backend and
@@ -241,6 +241,75 @@ export async function deleteMyReview(buildId: string, userId: string): Promise<b
   return !error;
 }
 
+/** Send a help message to the admin from the Help page. The screenshot (if
+ *  any) goes to the private support-images bucket first. After the row is
+ *  saved, the support-notify edge function is pinged (fire-and-forget) so
+ *  the admin also gets an email — it no-ops until its secrets are set. */
+export async function sendSupportMessage(input: {
+  userId: string | null;
+  name: string;
+  message: string;
+  image: File | null;
+}): Promise<void> {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  let imagePath: string | null = null;
+  if (input.image) {
+    const safe = input.image.name.replace(/[^\w.\-]+/g, "_").slice(-60);
+    imagePath = `${input.userId ?? "guest"}/${Date.now()}-${safe}`;
+    const { error: upErr } = await supabase.storage.from("support-images").upload(imagePath, input.image, {
+      contentType: input.image.type || "image/png",
+      upsert: false,
+    });
+    if (upErr) throw upErr;
+  }
+  const { error } = await supabase.from("support_messages").insert({
+    user_id: input.userId,
+    name: input.name.trim().slice(0, 80),
+    message: input.message.trim().slice(0, 2000),
+    image_path: imagePath,
+  });
+  if (error) throw error;
+  void supabase.functions.invoke("support-notify", {
+    body: { name: input.name, message: input.message.slice(0, 500), hasImage: Boolean(imagePath) },
+  }).catch(() => undefined);
+}
+
+/** Admin: all support messages, newest first (RLS: admins only). */
+export async function fetchSupportMessages(): Promise<SupportMessage[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("support_messages").select("*").order("created_at", { ascending: false }).limit(200);
+  if (error) return [];
+  return (data as SupportMessage[]) ?? [];
+}
+
+/** Admin: mark a support message open/resolved. */
+export async function setSupportStatus(id: string, status: "open" | "resolved"): Promise<void> {
+  if (!supabase) return;
+  await supabase.from("support_messages").update({ status }).eq("id", id);
+}
+
+/** Admin: delete a support message. */
+export async function deleteSupportMessage(id: string): Promise<void> {
+  if (!supabase) return;
+  await supabase.from("support_messages").delete().eq("id", id);
+}
+
+/** Admin: short-lived signed URL for a support screenshot. */
+export async function getSupportImageUrl(path: string): Promise<string | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.storage.from("support-images").createSignedUrl(path, 600);
+  if (error) return null;
+  return data.signedUrl;
+}
+
+/** Admin: all download events, newest first (RLS: admins only). */
+export async function fetchDownloadEvents(): Promise<DownloadEvent[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("download_events").select("*").order("created_at", { ascending: false }).limit(2000);
+  if (error) return [];
+  return (data as DownloadEvent[]) ?? [];
+}
+
 /** Owner (or admin) flips a build between private and public. */
 export async function setBuildPublic(id: string, value: boolean): Promise<void> {
   if (!supabase) throw new Error("Supabase is not configured.");
@@ -249,11 +318,35 @@ export async function setBuildPublic(id: string, value: boolean): Promise<void> 
 }
 
 /** Creates a short-lived signed download URL for a finished APK (owner, admin, or anyone for a public build — via RLS). */
-export async function getApkDownloadUrl(apkPath: string): Promise<string | null> {
+export async function getApkDownloadUrl(apkPath: string, track = true): Promise<string | null> {
   if (!supabase) return null;
   const { data, error } = await supabase.storage.from("apks").createSignedUrl(apkPath, 600);
   if (error) return null;
+  if (track) void logDownload(apkPath);
   return data.signedUrl;
+}
+
+/** Fire-and-forget download logging for the admin per-user counts
+ *  (migration 0007). Never throws and never blocks the download. */
+async function logDownload(path: string): Promise<void> {
+  try {
+    if (!supabase) return;
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth.user?.id;
+    if (!uid) return;
+    let buildId: string | null = null;
+    const { data: rows } = await supabase
+      .from("builds")
+      .select("id")
+      .or(`apk_file_path.eq.${path},aab_file_path.eq.${path}`)
+      .limit(1);
+    if (rows && rows.length > 0) buildId = (rows[0] as { id: string }).id;
+    await supabase.from("download_events").insert({
+      user_id: uid,
+      build_id: buildId,
+      kind: path.toLowerCase().endsWith(".aab") ? "aab" : "apk",
+    });
+  } catch { /* logging must never break a download */ }
 }
 
 /** SHA-256 hex of a string — used to store only the hash of a build token. */

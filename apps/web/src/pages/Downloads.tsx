@@ -79,7 +79,7 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
   async function showQr(build: Build) {
     if (!build.apk_file_path) return;
     setBusyId(build.id);
-    const url = await getApkDownloadUrl(build.apk_file_path);
+    const url = await getApkDownloadUrl(build.apk_file_path, false);
     setBusyId("");
     if (url) setQrFor({ build, url });
   }

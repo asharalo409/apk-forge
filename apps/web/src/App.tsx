@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  BookOpen, Download, Globe, Hammer, Home as HomeIcon, LayoutDashboard, Loader2, LogOut,
+  BookOpen, Download, Globe, Hammer, Home as HomeIcon, LayoutDashboard, LifeBuoy, Loader2, LogOut,
   Menu, Settings, ShieldCheck, Smartphone, UserRound, Wrench, X,
 } from "lucide-react";
 import { useAuth } from "./lib/auth";
@@ -11,7 +11,7 @@ import { ThemeToggle } from "./components/ui";
 import Toasts from "./components/Toasts";
 import { fireConfetti, toast } from "./components/celebrate";
 import { MobileBottomNav, ScrollProgress, type AccentKey, type BgKey } from "./components/shell";
-import { NotificationsBell, useBuildNotifications } from "./components/Notifications";
+import { NotificationsBell, useBuildNotifications, useSupportNotifications, type AppNotification } from "./components/Notifications";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
 import Home from "./pages/Home";
@@ -24,6 +24,7 @@ import SettingsPage from "./pages/Settings";
 import Docs from "./pages/Docs";
 import Admin from "./pages/Admin";
 import Tools from "./pages/Tools";
+import Help from "./pages/Help";
 import Auth from "./pages/Auth";
 
 const MARKETING_NAV: { key: Page; bn: string; en: string }[] = [
@@ -43,6 +44,7 @@ const APP_NAV: { key: Page; bn: string; en: string; icon: typeof HomeIcon }[] = 
   { key: "gallery", bn: "গ্যালারি", en: "Gallery", icon: Globe },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs", icon: BookOpen },
   { key: "tools", bn: "টুলস", en: "Tools", icon: Wrench },
+  { key: "help", bn: "সাহায্য", en: "Help", icon: LifeBuoy },
   { key: "settings", bn: "সেটিংস", en: "Settings", icon: Settings },
 ];
 
@@ -55,6 +57,7 @@ const MARKETING_DRAWER_NAV: { key: Page; bn: string; en: string; icon: typeof Ho
   { key: "gallery", bn: "গ্যালারি", en: "Gallery", icon: Globe },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs", icon: BookOpen },
   { key: "tools", bn: "টুলস", en: "Tools", icon: Wrench },
+  { key: "help", bn: "সাহায্য", en: "Help", icon: LifeBuoy },
   { key: "settings", bn: "সেটিংস", en: "Settings", icon: Settings },
 ];
 
@@ -235,6 +238,12 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
 export default function App() {
   const { user, profile, isGuest, signOut } = useAuth();
   useBuildNotifications(user?.id);
+  useSupportNotifications(user?.id, profile?.role === "admin");
+
+  function openNotification(n: AppNotification) {
+    if (n.kind === "support") navigate("admin");
+    else navigate("console", n.buildId);
+  }
   const [page, setPage] = useState<Page>("home");
   const [buildId, setBuildId] = useState<string | null>(null);
   const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme") !== "light");
@@ -367,7 +376,7 @@ export default function App() {
       <span className="hidden max-w-[180px] truncate text-sm text-slate-500 dark:text-slate-300 sm:block">
         {profile?.display_name || user.email}
       </span>
-      <NotificationsBell userId={user.id} onOpen={(id) => navigate("console", id)} />
+      <NotificationsBell userId={user.id} onOpen={openNotification} />
     </>
   ) : (
     <button className="btn-primary !px-4 !py-2 text-xs" onClick={() => navigate("auth")}>
@@ -421,6 +430,7 @@ export default function App() {
       )}
       {page === "docs" && <Docs />}
       {page === "tools" && <Tools />}
+      {page === "help" && <Help />}
       {page === "admin" && <Admin />}
       {page === "auth" && <Auth onNavigate={navigate} />}
     </>
@@ -575,7 +585,7 @@ export default function App() {
             {langToggle}
             {themeButton}
             {user ? (
-              <NotificationsBell userId={user.id} onOpen={(id) => navigate("console", id)} />
+              <NotificationsBell userId={user.id} onOpen={openNotification} />
             ) : (
               <button className="btn-primary !px-3.5 !py-1.5 text-xs" onClick={() => navigate("auth")}>
                 <UserRound size={14} /> {L("সাইন ইন", "Sign in")}

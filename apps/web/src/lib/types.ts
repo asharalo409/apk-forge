@@ -1,4 +1,4 @@
-export type Page = "home" | "builder" | "console" | "downloads" | "gallery" | "dashboard" | "docs" | "tools" | "admin" | "auth" | "settings";
+export type Page = "home" | "builder" | "console" | "downloads" | "gallery" | "dashboard" | "docs" | "tools" | "admin" | "auth" | "settings" | "help";
 
 export type ProjectType = "static" | "react" | "vite" | "native-android" | "hybrid" | "unknown";
 
@@ -55,6 +55,27 @@ export interface Build {
 /** A public build as shown in the gallery, with its builder's display name. */
 export interface PublicBuild extends Build {
   builder_name: string;
+}
+
+/** A help message sent to the admin from the Help page, with an optional
+ *  screenshot stored in the private support-images bucket. */
+export interface SupportMessage {
+  id: string;
+  user_id: string | null;
+  name: string;
+  message: string;
+  image_path: string | null;
+  status: "open" | "resolved";
+  created_at: string;
+}
+
+/** One logged download (APK or AAB) — powers the admin per-user counts. */
+export interface DownloadEvent {
+  id: number;
+  user_id: string;
+  build_id: string | null;
+  kind: string;
+  created_at: string;
 }
 
 /** One user's review of a public build (star rating + comment). */

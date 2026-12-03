@@ -1,0 +1,120 @@
+import { useRef, useState } from "react";
+import { CheckCircle2, ImagePlus, LifeBuoy, Loader2, Send, X } from "lucide-react";
+import { useAuth } from "../lib/auth";
+import { sendSupportMessage } from "../lib/data";
+import { PageHeader, SetupBanner } from "../components/ui";
+import { L } from "../lib/lang";
+
+/**
+ * Help page: wherever a user gets stuck, they can write to the admin
+ * directly from here and attach one screenshot. The message lands in the
+ * admin dashboard inbox, rings the admin's notification bell, and (once
+ * the support-notify function is configured) also arrives by email.
+ * Guests can send too — sign-in problems are help requests as well.
+ */
+export default function Help() {
+  const { user, profile } = useAuth();
+  const [name, setName] = useState(profile?.display_name || "");
+  const [message, setMessage] = useState("");
+  const [image, setImage] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  function pickImage(f: File | null) {
+    setError("");
+    if (!f) { setImage(null); setPreview(""); return; }
+    if (!f.type.startsWith("image/")) { setError(L("শুধু ছবি (স্ক্রিনশট) দেওয়া যাবে।", "Only an image (screenshot) can be attached.")); return; }
+    if (f.size > 5 * 1024 * 1024) { setError(L("ছবিটা ৫ MB-এর বেশি বড় — ছোট স্ক্রিনশট দিন।", "The image is over 5 MB — please use a smaller screenshot.")); return; }
+    setImage(f);
+    setPreview(URL.createObjectURL(f));
+  }
+
+  async function submit() {
+    setError("");
+    if (!user && !name.trim()) { setError(L("আপনার নামটা লিখুন, যাতে অ্যাডমিন চিনতে পারেন।", "Please write your name so the admin knows who you are.")); return; }
+    if (message.trim().length < 5) { setError(L("সমস্যাটা একটু বিস্তারিত লিখুন (কমপক্ষে কয়েকটা শব্দ)।", "Please describe the problem in a few words.")); return; }
+    setBusy(true);
+    try {
+      await sendSupportMessage({
+        userId: user?.id ?? null,
+        name: name.trim() || profile?.display_name || user?.email || "",
+        message: message.trim(),
+        image,
+      });
+      setSent(true);
+      setMessage("");
+      pickImage(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : L("পাঠানো যায়নি, আবার চেষ্টা করুন।", "Could not send, please try again."));
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <PageHeader
+        title={L("সাহায্য", "Help & Support")}
+        sub={L("কোথাও আটকে গেলে এখান থেকে সরাসরি অ্যাডমিনকে লিখুন — স্ক্রিনশটও জুড়ে দিতে পারবেন। বার্তা অ্যাডমিনের ড্যাশবোর্ডে আর ইমেইলে পৌঁছে যাবে।", "Stuck somewhere? Write to the admin directly from here — you can attach a screenshot too. The message reaches the admin's dashboard and email.")}
+      />
+      <div className="mt-6"><SetupBanner /></div>
+
+      {sent ? (
+        <div className="card mt-6 p-6 text-center">
+          <CheckCircle2 size={40} className="mx-auto text-emerald-500" />
+          <p className="mt-3 font-display text-lg font-bold">{L("বার্তা পৌঁছেছে!", "Message sent!")}</p>
+          <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            {L("ধন্যবাদ! অ্যাডমিন আপনার বার্তা পেয়েছেন — ড্যাশবোর্ডে আর ইমেইলে। সমাধান হলে তিনি ব্যবস্থা নেবেন। আরেকটা সমস্যা থাকলে আবার লিখতে পারেন।", "Thank you! The admin has received your message — in the dashboard and by email. If you have another problem, you can write again.")}
+          </p>
+          <button className="btn-ghost mt-4 !px-4 !py-2 text-xs" onClick={() => setSent(false)}>
+            {L("আরেকটা বার্তা লিখুন", "Write another message")}
+          </button>
+        </div>
+      ) : (
+        <div className="card mt-6 p-5 sm:p-6">
+          <p className="flex items-center gap-2.5 font-display text-sm font-semibold">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-glow"><LifeBuoy size={17} /></span>
+            {L("অ্যাডমিনকে বার্তা পাঠান", "Message the admin")}
+          </p>
+
+          {!user && (
+            <div className="mt-4">
+              <label className="label" htmlFor="help-name">{L("আপনার নাম", "Your name")}</label>
+              <input id="help-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={L("যেমন: মো. রফিকুল ইসলাম", "e.g. Md. Rafiqul Islam")} />
+            </div>
+          )}
+
+          <div className="mt-4">
+            <label className="label" htmlFor="help-msg">{L("কোথায় আটকেছেন? কী হয়েছে?", "Where are you stuck? What happened?")}</label>
+            <textarea id="help-msg" className="input min-h-[110px]" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={2000}
+              placeholder={L("যেমন: ZIP আপলোডের পর বিল্ড শুরু হচ্ছে না, ৫ মিনিট ধরে একই জায়গায় আটকে আছে…", "e.g. After uploading the ZIP the build never starts, it has been stuck for 5 minutes…")} />
+          </div>
+
+          <div className="mt-4">
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickImage(e.target.files?.[0] ?? null)} />
+            {preview ? (
+              <div className="relative w-fit">
+                <img src={preview} alt={L("স্ক্রিনশট", "Screenshot")} className="max-h-44 rounded-xl border border-slate-200 object-contain dark:border-white/10" />
+                <button className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow" onClick={() => pickImage(null)} aria-label={L("ছবি সরান", "Remove image")}>
+                  <X size={13} />
+                </button>
+              </div>
+            ) : (
+              <button className="btn-ghost !px-3.5 !py-2 text-xs" onClick={() => fileRef.current?.click()}>
+                <ImagePlus size={15} /> {L("স্ক্রিনশট জুড়ুন (ঐচ্ছিক)", "Attach a screenshot (optional)")}
+              </button>
+            )}
+            <p className="mt-1.5 text-[11px] text-slate-400">{L("স্ক্রিনশট দিলে সমস্যাটা বুঝতে আর সমাধান করতে অনেক সুবিধা হয়। সর্বোচ্চ ৫ MB।", "A screenshot makes the problem much easier to understand and fix. Max 5 MB.")}</p>
+          </div>
+
+          {error && <p className="mt-4 rounded-xl bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-300">{error}</p>}
+
+          <button className="btn-primary mt-5 w-full !py-3 text-sm" disabled={busy} onClick={() => void submit()}>
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} {L("বার্তা পাঠান", "Send message")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

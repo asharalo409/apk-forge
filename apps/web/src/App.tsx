@@ -388,7 +388,7 @@ export default function App() {
             <p className="truncate text-xs capitalize text-slate-400">{L(profile?.role === "admin" ? "অ্যাডমিন" : "ব্যবহারকারী", profile?.role === "admin" ? "admin" : "user")}{isGuest ? L(" · অতিথি", " · guest") : ""}</p>
           </div>
           <button className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[.06] dark:hover:text-white"
-            onClick={() => { setDrawerOpen(false); void signOut(); }} aria-label={L("সাইন আউট", "Sign out")}>
+            onClick={() => { setDrawerOpen(false); void signOut().then(() => navigate("home")); }} aria-label={L("সাইন আউট", "Sign out")}>
             <LogOut size={16} />
           </button>
         </div>
@@ -554,7 +554,7 @@ export default function App() {
                 <p className="truncate text-xs capitalize text-slate-400">{L(profile?.role === "admin" ? "অ্যাডমিন" : "ব্যবহারকারী", profile?.role === "admin" ? "admin" : "user")}{isGuest ? L(" · অতিথি", " · guest") : ""}</p>
               </div>
               <button className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[.06] dark:hover:text-white"
-                onClick={() => void signOut()} aria-label={L("সাইন আউট", "Sign out")}>
+                onClick={() => void signOut().then(() => navigate("home"))} aria-label={L("সাইন আউট", "Sign out")}>
                 <LogOut size={16} />
               </button>
             </div>

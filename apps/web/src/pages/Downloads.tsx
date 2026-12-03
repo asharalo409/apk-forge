@@ -1,11 +1,28 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { CheckCircle2, Download, FileDown, Globe, Loader2, Lock, RotateCcw, Smartphone, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, FileDown, Globe, Loader2, Lock, RotateCcw, Smartphone, Timer, Trash2 } from "lucide-react";
 import { deleteBuild, fetchMyBuilds, getApkDownloadUrl, rerunBuild, setBuildPublic } from "../lib/data";
+import { formatClock } from "../lib/progress";
 import { formatBytes, formatDate, isTerminal, type Build, type Page } from "../lib/types";
 import { EmptyState, PageHeader, SetupBanner, StatusBadge, Toggle } from "../components/ui";
 import { BuildListSkeleton } from "../components/skeletons";
 import { L } from "../lib/lang";
+
+/* Live counting clock on a running build's card — ticks every second so the
+   elapsed time is visible right where the build is listed. */
+function ElapsedChip({ createdAt }: { createdAt: string }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setTick((x) => x + 1), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const secs = Math.max(0, Math.floor((Date.now() - new Date(createdAt).getTime()) / 1000));
+  return (
+    <span className="badge bg-accent-500/10 font-mono text-accent-600 dark:text-accent-300">
+      <Timer size={12} /> {formatClock(secs)}
+    </span>
+  );
+}
 
 export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
   const [builds, setBuilds] = useState<Build[]>([]);
@@ -94,10 +111,16 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
                     </p>
                   </div>
                 </div>
-                <StatusBadge status={b.status} />
+                <span className="flex shrink-0 items-center gap-2">
+                  {!isTerminal(b.status) && <ElapsedChip createdAt={b.created_at} />}
+                  <StatusBadge status={b.status} />
+                </span>
               </div>
               <div className="mt-4 grid gap-2 text-xs text-slate-500 dark:text-slate-400 sm:grid-cols-3">
                 <span>{L("বিল্ডের তারিখ", "Build date")}: <strong className="text-slate-700 dark:text-slate-200">{formatDate(b.created_at)}</strong></span>
+                {b.completed_at && (
+                  <span>{L("সময় লেগেছে", "Time taken")}: <strong className="font-mono text-slate-700 dark:text-slate-200">{formatClock((new Date(b.completed_at).getTime() - new Date(b.created_at).getTime()) / 1000)}</strong></span>
+                )}
                 <span>{L("সংস্করণ", "Version")}: <strong className="text-slate-700 dark:text-slate-200">{b.version_name} ({b.version_code}) · {b.build_type}</strong></span>
                 <span className="truncate">SHA-256: <strong className="text-slate-700 dark:text-slate-200">{b.checksum ? `${b.checksum.slice(0, 16)}…` : "—"}</strong></span>
               </div>

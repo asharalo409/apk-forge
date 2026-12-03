@@ -1,4 +1,4 @@
-export type Page = "home" | "builder" | "console" | "downloads" | "gallery" | "dashboard" | "docs" | "tools" | "admin" | "auth";
+export type Page = "home" | "builder" | "console" | "downloads" | "gallery" | "dashboard" | "docs" | "tools" | "admin" | "auth" | "settings";
 
 export type ProjectType = "static" | "react" | "vite" | "native-android" | "hybrid" | "unknown";
 

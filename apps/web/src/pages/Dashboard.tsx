@@ -1,37 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Ban, CheckCircle2, ChevronRight, Download, FolderGit2, GalleryHorizontalEnd, Gauge, Hammer,
-  HardDrive, Loader2, Rocket, Save, Search, Settings2, Smartphone, TrendingDown, TrendingUp, Wrench, XCircle,
+  CheckCircle2, ChevronRight, Download, FolderGit2, GalleryHorizontalEnd, Hammer,
+  HardDrive, Rocket, Search, Settings2, Smartphone, TrendingDown, TrendingUp, Wrench, XCircle,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
-import { supabase } from "../lib/supabase";
-import { fetchMyBuilds, fetchMyProjects, fetchMyUsageLimits, updateProfile } from "../lib/data";
-import { formatBytes, formatDate, type Build, type Page, type Project, type UsageLimits } from "../lib/types";
+import { fetchMyBuilds, fetchMyProjects } from "../lib/data";
+import { formatBytes, formatDate, type Build, type Page, type Project } from "../lib/types";
 import { EmptyState, Reveal, SetupBanner, StatusBadge } from "../components/ui";
 import { BuildListSkeleton, StatSkeleton } from "../components/skeletons";
-import { AppearancePanel, type AccentKey, type BgKey } from "../components/shell";
-import { L, type Lang } from "../lib/lang";
+import { L } from "../lib/lang";
 
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 
-export type AppearanceProps = {
-  dark: boolean; onSetDark: (dark: boolean) => void;
-  lang: Lang; onLang: (l: Lang) => void;
-  accent: AccentKey; onAccent: (a: AccentKey) => void;
-  bg: BgKey; onBg: (b: BgKey) => void;
-};
-
-export default function Dashboard({ onNavigate, appearance }: { onNavigate: (p: Page, buildId?: string) => void; appearance: AppearanceProps }) {
+export default function Dashboard({ onNavigate }: { onNavigate: (p: Page, buildId?: string) => void }) {
   const { profile, user, isGuest } = useAuth();
   const [builds, setBuilds] = useState<Build[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [limits, setLimits] = useState<UsageLimits | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-
-  const [displayName, setDisplayName] = useState("");
-  const [savingName, setSavingName] = useState(false);
-  const [nameMsg, setNameMsg] = useState("");
 
   useEffect(() => {
     Promise.all([fetchMyBuilds(), fetchMyProjects()])
@@ -39,12 +25,6 @@ export default function Dashboard({ onNavigate, appearance }: { onNavigate: (p: 
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
-
-  useEffect(() => {
-    if (user) void fetchMyUsageLimits(user.id).then(setLimits).catch(() => {});
-  }, [user]);
-
-  useEffect(() => { setDisplayName(profile?.display_name ?? ""); }, [profile]);
 
   const successful = builds.filter((b) => b.status === "completed").length;
   const failed = builds.filter((b) => b.status === "failed" || b.status === "unsupported").length;
@@ -82,17 +62,6 @@ export default function Dashboard({ onNavigate, appearance }: { onNavigate: (p: 
   const q = query.trim().toLowerCase();
   const filteredBuilds = q ? builds.filter((b) => (b.app_name ?? "").toLowerCase().includes(q) || (b.package_name ?? "").toLowerCase().includes(q)) : builds;
   const filteredProjects = q ? projects.filter((p) => p.project_name.toLowerCase().includes(q)) : projects;
-
-  async function saveName() {
-    if (!user || !supabase) return;
-    setSavingName(true); setNameMsg("");
-    try {
-      await updateProfile(user.id, { display_name: displayName.trim() || null });
-      setNameMsg(L("সংরক্ষিত হয়েছে। পেজ রিলোড হলেই নতুন নাম দেখা যাবে।", "Saved. Your new name appears after the page reloads."));
-    } catch (e) {
-      setNameMsg(e instanceof Error ? e.message : L("সংরক্ষণ করা যায়নি।", "Could not save."));
-    } finally { setSavingName(false); }
-  }
 
   const statCards = [
     { icon: Hammer, label: L("মোট বিল্ড", "Total builds"), value: builds.length, chip: "bg-accent-500/12 text-accent-500 ring-accent-500/20", bar: "bg-accent-500", pct: 100, delta: weekDelta },
@@ -341,68 +310,19 @@ export default function Dashboard({ onNavigate, appearance }: { onNavigate: (p: 
             </div>
           )}
 
-          {/* My Settings — only the signed-in user's own account controls */}
+          {/* Settings live on their own page in the menu now */}
           {user && (
-            <>
-              <h2 className="mt-10 flex items-center gap-2 font-display text-xl font-bold tracking-tight">
-                <Settings2 size={20} className="text-accent-500" /> {L("আমার সেটিংস", "My Settings")}
-              </h2>
-              <div className="card mt-4 p-6">
-                <div className="grid gap-6 md:grid-cols-2">
-                  <div>
-                    <label className="label" htmlFor="display-name">{L("প্রদর্শনের নাম", "Display name")}</label>
-                    <div className="flex gap-2">
-                      <input id="display-name" className="input" value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)} placeholder={L("আপনার নাম", "Your name")} />
-                      <button className="btn-primary shrink-0 !px-4 !py-2.5 text-xs" disabled={savingName} onClick={() => void saveName()}>
-                        {savingName ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} {L("সংরক্ষণ", "Save")}
-                      </button>
-                    </div>
-                    {nameMsg && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{nameMsg}</p>}
-                    <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
-                      {L("ইমেইল", "Email")}: <strong className="text-slate-700 dark:text-slate-200">{user.email}</strong>
-                    </p>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      {L("অ্যাকাউন্টের ধরন", "Account type")}:{" "}
-                      <span className="badge bg-accent-500/15 text-accent-600 dark:text-accent-300">{profile?.role === "admin" ? L("অ্যাডমিন", "admin") : L("ব্যবহারকারী", "user")}</span>
-                    </p>
-                  </div>
-                  <div className="subpanel p-4">
-                    <p className="flex items-center gap-2 font-display text-sm font-semibold">
-                      <Gauge size={16} className="text-accent-500" /> {L("আপনার বিল্ডের সীমা", "Your build allowance")}
-                    </p>
-                    {limits ? (
-                      <div className="mt-3 space-y-2 text-sm">
-                        <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("দৈনিক বিল্ড সীমা", "Daily build limit")}</span><strong>{limits.daily_build_limit != null ? L(`দিনে ${limits.daily_build_limit}টি বিল্ড`, `${limits.daily_build_limit} builds / day`) : L("সীমাহীন", "Unlimited")}</strong></p>
-                        <p className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">{L("আজ ব্যবহার হয়েছে", "Used today")}</span><strong>{limits.builds_used_today ?? 0}</strong></p>
-                        <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-                          <div className="h-full rounded-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500 transition-all duration-700"
-                            style={{ width: `${limits.daily_build_limit ? Math.min(100, ((limits.builds_used_today ?? 0) / limits.daily_build_limit) * 100) : 0}%` }} />
-                        </div>
-                        <p className="flex items-center justify-between">
-                          <span className="text-slate-500 dark:text-slate-400">{L("APK তৈরি", "APK building")}</span>
-                          {limits.builds_enabled
-                            ? <span className="badge bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><CheckCircle2 size={13} /> {L("চালু আছে", "Enabled")}</span>
-                            : <span className="badge bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"><Ban size={13} /> {L("অ্যাডমিন বন্ধ রেখেছেন", "Stopped by admin")}</span>}
-                        </p>
-                        {!limits.builds_enabled && (
-                          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                            {L("আপনার APK তৈরির সুবিধা অ্যাডমিন বন্ধ রেখেছেন। চালু করতে অ্যাডমিনের সাথে যোগাযোগ করুন।", "Your APK building is stopped by the admin. Contact the admin to turn it back on.")}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="mt-3 text-sm text-slate-400">{L("ব্যাকএন্ড যুক্ত হলেই আপনার সীমা এখানে দেখা যাবে।", "Your limits will appear here once the backend is connected.")}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Appearance — theme, language, design theme, background */}
-              <div className="mt-5">
-                <AppearancePanel {...appearance} />
-              </div>
-            </>
+            <button type="button" onClick={() => onNavigate("settings")}
+              className="card mt-10 flex w-full items-center gap-3.5 p-5 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-glow">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-500/10 text-accent-500 ring-1 ring-accent-500/20">
+                <Settings2 size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-[15px] font-semibold">{L("সেটিংস", "Settings")}</span>
+                <span className="mt-0.5 block text-[13px] text-slate-500 dark:text-slate-400">{L("থিম প্রিসেট, প্রোফাইল আর বিল্ডের সীমা — সব এক জায়গায়, মেনুর সেটিংস পেজে।", "Theme presets, profile and build allowance — all on the Settings page in the menu.")}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-slate-400" />
+            </button>
           )}
         </>
       )}

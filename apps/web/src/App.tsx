@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen, Download, Globe, Hammer, Home as HomeIcon, LayoutDashboard, Loader2, LogOut,
-  Menu, ShieldCheck, Smartphone, UserRound, Wrench, X,
+  Menu, Settings, ShieldCheck, Smartphone, UserRound, Wrench, X,
 } from "lucide-react";
 import { useAuth } from "./lib/auth";
 import { getLang, setLang, L, type Lang } from "./lib/lang";
@@ -19,6 +19,7 @@ import ConsolePage from "./pages/Console";
 import Downloads from "./pages/Downloads";
 import Gallery from "./pages/Gallery";
 import Dashboard from "./pages/Dashboard";
+import SettingsPage from "./pages/Settings";
 import Docs from "./pages/Docs";
 import Admin from "./pages/Admin";
 import Tools from "./pages/Tools";
@@ -41,6 +42,7 @@ const APP_NAV: { key: Page; bn: string; en: string; icon: typeof HomeIcon }[] = 
   { key: "gallery", bn: "গ্যালারি", en: "Gallery", icon: Globe },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs", icon: BookOpen },
   { key: "tools", bn: "টুলস", en: "Tools", icon: Wrench },
+  { key: "settings", bn: "সেটিংস", en: "Settings", icon: Settings },
 ];
 
 /* Drawer (mobile) navigation for the marketing layout — same pages, with icons. */
@@ -52,6 +54,7 @@ const MARKETING_DRAWER_NAV: { key: Page; bn: string; en: string; icon: typeof Ho
   { key: "gallery", bn: "গ্যালারি", en: "Gallery", icon: Globe },
   { key: "docs", bn: "নির্দেশিকা", en: "Docs", icon: BookOpen },
   { key: "tools", bn: "টুলস", en: "Tools", icon: Wrench },
+  { key: "settings", bn: "সেটিংস", en: "Settings", icon: Settings },
 ];
 
 function Logo({ onClick }: { onClick: () => void }) {
@@ -404,8 +407,9 @@ export default function App() {
       {page === "console" && <ConsolePage buildId={buildId} onNavigate={navigate} />}
       {page === "downloads" && <Downloads onNavigate={navigate} />}
       {page === "gallery" && <Gallery />}
-      {page === "dashboard" && (
-        <Dashboard
+      {page === "dashboard" && <Dashboard onNavigate={navigate} />}
+      {page === "settings" && (
+        <SettingsPage
           onNavigate={navigate}
           appearance={{
             dark, onSetDark: setDark,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, CheckCircle2, PackageX, Trash2, XCircle } from "lucide-react";
+import { Bell, CheckCircle2, PackageX, Trash2, X, XCircle } from "lucide-react";
 import { fetchMyBuilds } from "../lib/data";
 import { isTerminal, type BuildStatus } from "../lib/types";
 import { L } from "../lib/lang";
@@ -127,6 +127,10 @@ export function NotificationsBell({ userId, onOpen }: { userId: string; onOpen: 
     onOpen(n.buildId);
   }
 
+  function removeOne(n: AppNotification) {
+    saveNotifs(userId, list.filter((x) => x.id !== n.id));
+  }
+
   return (
     <div className="relative">
       <button
@@ -171,17 +175,25 @@ export function NotificationsBell({ userId, onOpen }: { userId: string; onOpen: 
                   const ui = KIND_UI[n.kind];
                   const Icon = ui.icon;
                   return (
-                    <button key={n.id} onClick={() => openOne(n)}
-                      className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/[.04] ${n.read ? "opacity-70" : ""}`}>
-                      <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${ui.cls}`}>
-                        <Icon size={16} />
+                    <div key={n.id}
+                      className={`flex items-start gap-2 px-4 py-3 transition hover:bg-slate-50 dark:hover:bg-white/[.04] ${n.read ? "opacity-70" : ""}`}>
+                      <button onClick={() => openOne(n)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                        <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${ui.cls}`}>
+                          <Icon size={16} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] font-medium leading-snug">{ui.text(n.appName)}</span>
+                          <span className="mt-0.5 block text-[11px] text-slate-400">{timeAgo(n.at)}</span>
+                        </span>
+                      </button>
+                      <span className="flex shrink-0 flex-col items-center gap-1 pt-0.5">
+                        {!n.read && <span className="h-2 w-2 rounded-full bg-accent-500" />}
+                        <button onClick={() => removeOne(n)} aria-label={L("মুছুন", "Delete")}
+                          className="rounded-md p-1 text-slate-300 transition hover:bg-red-500/10 hover:text-red-500 dark:text-slate-500">
+                          <X size={13} />
+                        </button>
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[13px] font-medium leading-snug">{ui.text(n.appName)}</span>
-                        <span className="mt-0.5 block text-[11px] text-slate-400">{timeAgo(n.at)}</span>
-                      </span>
-                      {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent-500" />}
-                    </button>
+                    </div>
                   );
                 })
               )}

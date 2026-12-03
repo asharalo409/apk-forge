@@ -6,7 +6,7 @@ import {
 import { useAuth } from "./lib/auth";
 import { getLang, setLang, L, type Lang } from "./lib/lang";
 import { fetchMyBuilds } from "./lib/data";
-import { useDisplayProgress } from "./lib/progress";
+import { useDisplayProgress, formatClock } from "./lib/progress";
 import { ThemeToggle } from "./components/ui";
 import Toasts from "./components/Toasts";
 import { fireConfetti, toast } from "./components/celebrate";
@@ -219,7 +219,7 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
             {active.app_name || L("Android অ্যাপ", "Android App")}
           </span>
           <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-300">
-            <Loader2 size={12} className="animate-spin" /> {stage}{disp.minutes > 0 ? ` · ${disp.minutes} ${L("মিনিট ধরে", "min")}` : ""}
+            <Loader2 size={12} className="animate-spin" /> {stage} · <span className="font-mono font-semibold text-slate-100">{formatClock(disp.seconds)}</span>
           </span>
         </span>
         <span className="font-display text-lg font-bold text-accent-300">{disp.pct}%</span>

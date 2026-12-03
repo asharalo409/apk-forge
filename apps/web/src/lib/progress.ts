@@ -12,7 +12,8 @@ export function useDisplayProgress(
   reported: number,
   running: boolean,
   createdAt: string,
-): { pct: number; minutes: number } {
+  completedAt?: string | null,
+): { pct: number; minutes: number; seconds: number } {
   const anchor = useRef({ value: reported, at: Date.now() });
   const [, setTick] = useState(0);
 
@@ -30,13 +31,26 @@ export function useDisplayProgress(
 
   const now = Date.now();
   const started = createdAt ? new Date(createdAt).getTime() : now;
-  const minutes = Math.max(0, Math.floor((now - started) / 60000));
-  if (!running) return { pct: reported, minutes };
+  const ended = completedAt ? new Date(completedAt).getTime() : now;
+  const seconds = Math.max(0, Math.floor((ended - started) / 1000));
+  const minutes = Math.floor(seconds / 60);
+  if (!running) return { pct: reported, minutes, seconds };
 
   const base = anchor.current.value;
   const next = MILESTONES.find((m) => m > base) ?? 100;
   const cap = Math.max(base, next - 2);
   const secs = (now - anchor.current.at) / 1000;
   const pct = Math.min(cap, base + Math.floor(secs / 5));
-  return { pct, minutes };
+  return { pct, minutes, seconds };
+}
+
+/** "0:47", "3:25", "1:02:35" — a counting clock for build timers. */
+export function formatClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
+  const ss = String(r).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }

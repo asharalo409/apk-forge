@@ -65,20 +65,17 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0">
           <ParticleField />
-          <div className="absolute -top-40 left-1/2 h-[28rem] w-[54rem] -translate-x-1/2 rounded-full bg-accent-500/20 blur-3xl dark:bg-accent-500/25" />
-          <div className="absolute -left-32 top-24 h-72 w-72 animate-drift rounded-full bg-blue-500/15 blur-3xl" />
-          <div className="absolute -right-32 top-40 h-72 w-72 animate-drift rounded-full bg-violet-500/15 blur-3xl" />
         </div>
         <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20">
           <div className="grid items-center gap-14 lg:grid-cols-2">
             <div className="text-center lg:text-left">
           <div className="animate-fade-up">
             <span className="badge border border-accent-500/25 bg-accent-500/10 px-3.5 py-1.5 text-accent-600 dark:text-accent-300">
-              <Sparkles size={13} /> {L("স্বয়ংক্রিয় ZIP → APK প্ল্যাটফর্ম", "Automatic ZIP → APK platform")}
+              <Hammer size={13} /> {L("স্বয়ংক্রিয় ZIP → APK প্ল্যাটফর্ম", "Automatic ZIP → APK platform")}
             </span>
           </div>
-          <h1 className="mt-7 animate-fade-up font-display text-[42px] font-bold leading-[1.08] tracking-tight [animation-delay:80ms] sm:text-6xl">
-            {L("আপনার ZIP থেকে বানান", "Turn Your ZIP Into")} <span className="gradient-text gradient-text-animated">{L("Android অ্যাপ", "An Android App")}</span>
+          <h1 className="mt-7 animate-fade-up font-display text-[42px] font-semibold leading-[1.08] tracking-tight [animation-delay:80ms] sm:text-6xl">
+            {L("আপনার ZIP থেকে বানান", "Turn Your ZIP Into")} <span className="text-accent-500">{L("Android অ্যাপ", "An Android App")}</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl animate-fade-up text-base leading-relaxed text-slate-500 [animation-delay:160ms] dark:text-slate-400 sm:text-lg lg:mx-0">
             {L("আপনার প্রজেক্টের ZIP আপলোড করুন। APK Forge নিজে থেকেই শনাক্ত করবে, প্রস্তুত করবে, বিল্ড করবে আর আপনার Android APK তৈরি করে দেবে।", "Upload your project ZIP. APK Forge will automatically detect, prepare, build and generate your Android APK.")}
@@ -96,40 +93,39 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
               {/* Animated product stats — real platform limits */}
               <div className="mx-auto mt-10 grid max-w-lg grid-cols-2 gap-x-4 gap-y-6 animate-fade-up [animation-delay:400ms] sm:grid-cols-4 lg:mx-0">
                 <div>
-                  <p className="font-display text-[26px] font-bold leading-none"><span className="gradient-text"><CountUp end={100} /></span></p>
-                  <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{L("MB পর্যন্ত ZIP", "MB max ZIP")}</p>
+                  <p className="font-display text-[26px] font-semibold leading-none tabular-nums"><CountUp end={100} /></p>
+                  <p className="mt-1.5 text-xs font-medium text-slate-400">{L("MB পর্যন্ত ZIP", "MB max ZIP")}</p>
                 </div>
                 <div>
-                  <p className="font-display text-[26px] font-bold leading-none"><span className="gradient-text"><CountUp end={10} /></span></p>
-                  <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{L("বিল্ডের ধাপ", "Build stages")}</p>
+                  <p className="font-display text-[26px] font-semibold leading-none tabular-nums"><CountUp end={10} /></p>
+                  <p className="mt-1.5 text-xs font-medium text-slate-400">{L("বিল্ডের ধাপ", "Build stages")}</p>
                 </div>
                 <div>
-                  <p className="font-display text-[26px] font-bold leading-none"><span className="gradient-text"><CountUp end={7} /></span></p>
-                  <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{L("দিন APK সংরক্ষণ", "Days APK kept")}</p>
+                  <p className="font-display text-[26px] font-semibold leading-none tabular-nums"><CountUp end={7} /></p>
+                  <p className="mt-1.5 text-xs font-medium text-slate-400">{L("দিন APK সংরক্ষণ", "Days APK kept")}</p>
                 </div>
                 <div>
-                  <p className="font-display text-[26px] font-bold leading-none"><span className="gradient-text"><CountUp end={0} prefix="$" /></span></p>
-                  <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{L("খরচ — ফ্রি", "Cost — free")}</p>
+                  <p className="font-display text-[26px] font-semibold leading-none tabular-nums"><CountUp end={0} prefix="$" /></p>
+                  <p className="mt-1.5 text-xs font-medium text-slate-400">{L("খরচ — ফ্রি", "Cost — free")}</p>
                 </div>
               </div>
             </div>
 
             {/* 3D phone — a stylised preview of the build console */}
             <div className="phone-scene relative mx-auto w-full max-w-[330px] select-none" aria-hidden="true">
-              <div className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-500/25 blur-3xl" />
               <div className="phone-3d relative mx-auto w-[268px] rounded-[2.6rem] border border-white/25 bg-navy-950 p-2.5">
                 <div className="relative overflow-hidden rounded-[2.1rem] bg-gradient-to-b from-navy-900 to-navy-950 px-4 pb-5 pt-3 text-white">
                   <div className="mx-auto mb-4 h-5 w-24 rounded-full bg-black/70" />
                   <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600 shadow-glow"><Smartphone size={20} /></span>
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-500"><Smartphone size={20} /></span>
                     <span>
                       <span className="block font-display text-sm font-semibold leading-tight">My App</span>
                       <span className="block text-[11px] text-slate-400">com.myapp · v1.0</span>
                     </span>
-                    <span className="ml-auto font-display text-lg font-bold text-accent-300">86%</span>
+                    <span className="ml-auto font-display text-lg font-semibold tabular-nums text-accent-300">86%</span>
                   </div>
                   <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
-                    <div className="bar-fill h-full rounded-full bg-gradient-to-r from-blue-500 via-accent-500 to-violet-500" />
+                    <div className="bar-fill h-full rounded-full bg-accent-400" />
                   </div>
                   <div className="mt-5 space-y-3 text-[13px]">
                     <p className="flex items-center gap-2.5 text-slate-200"><CheckCircle2 size={16} className="shrink-0 text-emerald-400" /> {L("ZIP আপলোড হচ্ছে", "Uploading ZIP")}</p>
@@ -137,20 +133,20 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
                     <p className="flex items-center gap-2.5 font-semibold text-white"><Loader2 size={16} className="shrink-0 animate-spin text-accent-300" /> {L("অ্যাপ কম্পাইল হচ্ছে", "Compiling application")}</p>
                     <p className="flex items-center gap-2.5 text-slate-500"><span className="ml-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-slate-600" /> {L("Android APK তৈরি হচ্ছে", "Generating Android APK")}</p>
                   </div>
-                  <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 via-accent-500 to-violet-600 py-2.5 font-display text-sm font-semibold shadow-glow">
+                  <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-accent-500 py-2.5 font-display text-sm font-semibold">
                     <Download size={16} /> {L("APK ডাউনলোড", "Download APK")}
                   </div>
                   <div className="pointer-events-none absolute -left-10 -top-16 h-40 w-24 rotate-12 bg-white/[.06] blur-md" />
                 </div>
               </div>
               <div className="chip-pop absolute -left-3 top-14 sm:-left-8" style={{ animationDelay: "600ms" }}>
-                <span className="flex animate-float items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-bold text-slate-700 shadow-lift backdrop-blur dark:border-white/15 dark:bg-navy-900/90 dark:text-slate-100"><FileArchive size={14} className="text-accent-500" /> project.zip</span>
+                <span className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-bold text-slate-700 shadow-lift backdrop-blur dark:border-white/15 dark:bg-navy-900/90 dark:text-slate-100"><FileArchive size={14} className="text-accent-500" /> project.zip</span>
               </div>
               <div className="chip-pop absolute -right-2 top-40 sm:-right-6" style={{ animationDelay: "1000ms" }}>
-                <span className="flex animate-float items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-bold text-slate-700 shadow-lift backdrop-blur dark:border-white/15 dark:bg-navy-900/90 dark:text-slate-100"><CheckCircle2 size={14} className="text-emerald-500" /> {L("যাচাই সম্পন্ন", "Validated")}</span>
+                <span className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-bold text-slate-700 shadow-lift backdrop-blur dark:border-white/15 dark:bg-navy-900/90 dark:text-slate-100"><CheckCircle2 size={14} className="text-emerald-500" /> {L("যাচাই সম্পন্ন", "Validated")}</span>
               </div>
               <div className="chip-pop absolute -left-2 bottom-8 sm:-left-5" style={{ animationDelay: "1400ms" }}>
-                <span className="flex animate-float items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-bold text-slate-700 shadow-lift backdrop-blur dark:border-white/15 dark:bg-navy-900/90 dark:text-slate-100"><Zap size={14} className="text-amber-500" /> {L("সম্পূর্ণ ফ্রি", "100% free")}</span>
+                <span className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-3 py-2 text-xs font-bold text-slate-700 shadow-lift backdrop-blur dark:border-white/15 dark:bg-navy-900/90 dark:text-slate-100"><Zap size={14} className="text-amber-500" /> {L("সম্পূর্ণ ফ্রি", "100% free")}</span>
               </div>
             </div>
           </div>
@@ -161,7 +157,7 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
               {flow().map((f, i) => (
                 <div key={f.label} className="flex flex-1 items-center">
                   <div className="flex flex-1 items-center gap-3 px-2">
-                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-glow ${i === flow().length - 1 ? "animate-float bg-gradient-to-br from-emerald-500 to-teal-600" : "bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600"}`}>
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white ${i === flow().length - 1 ? "bg-emerald-500" : "bg-accent-500"}`}>
                       <f.icon size={20} />
                     </span>
                     <span className="text-left">
@@ -187,13 +183,13 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
       {/* Features */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <p className="text-center text-[11px] font-semibold uppercase tracking-[.14em] text-accent-500">{L("কেন APK Forge", "Why APK Forge")}</p>
-        <h2 className="mt-2 text-center font-display text-2xl font-bold tracking-tight sm:text-3xl">{L("সবকিছু হয় নিজে থেকেই", "Everything happens automatically")}</h2>
+        <p className="text-center text-xs font-semibold text-accent-500">{L("কেন APK Forge", "Why APK Forge")}</p>
+        <h2 className="mt-2 text-center font-display text-2xl font-semibold tracking-tight sm:text-3xl">{L("সবকিছু হয় নিজে থেকেই", "Everything happens automatically")}</h2>
         <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {features().map((f, i) => (
             <Reveal key={f.title} delay={i * 80}>
             <div className="card card-hover group h-full p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600/15 via-accent-500/15 to-violet-600/15 text-accent-500 ring-1 ring-inset ring-accent-500/20 transition duration-300 group-hover:from-blue-600 group-hover:via-accent-500 group-hover:to-violet-600 group-hover:text-white">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-500/10 text-accent-500 ring-1 ring-inset ring-accent-500/20 transition-colors duration-300 group-hover:bg-accent-500 group-hover:text-white">
                 <f.icon size={22} />
               </div>
               <h3 className="mt-4 font-display text-base font-semibold">{f.title}</h3>
@@ -206,14 +202,14 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
       {/* How it works */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <p className="text-center text-[11px] font-semibold uppercase tracking-[.14em] text-accent-500">{L("প্রক্রিয়া", "Process")}</p>
-        <h2 className="mt-2 text-center font-display text-2xl font-bold tracking-tight sm:text-3xl">{L("কীভাবে কাজ করে", "How It Works")}</h2>
+        <p className="text-center text-xs font-semibold text-accent-500">{L("প্রক্রিয়া", "Process")}</p>
+        <h2 className="mt-2 text-center font-display text-2xl font-semibold tracking-tight sm:text-3xl">{L("কীভাবে কাজ করে", "How It Works")}</h2>
         <div className="relative mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="pointer-events-none absolute left-0 right-0 top-10 hidden border-t border-dashed border-slate-300 dark:border-white/10 lg:block" />
           {steps().map((s, i) => (
             <Reveal key={s.n} delay={i * 90}>
             <div className="card card-hover relative h-full p-6">
-              <span className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 via-accent-500 to-violet-600 font-display text-base font-bold text-white shadow-glow">
+              <span className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-accent-500 font-display text-base font-semibold text-white">
                 {s.n}
               </span>
               <h3 className="mt-4 font-display text-base font-semibold">{s.title}</h3>
@@ -226,8 +222,8 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
       {/* Supported */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <p className="text-center text-[11px] font-semibold uppercase tracking-[.14em] text-accent-500">{L("সামঞ্জস্য", "Compatibility")}</p>
-        <h2 className="mt-2 text-center font-display text-2xl font-bold tracking-tight sm:text-3xl">{L("যেসব প্রজেক্ট চলবে", "Supported project types")}</h2>
+        <p className="text-center text-xs font-semibold text-accent-500">{L("সামঞ্জস্য", "Compatibility")}</p>
+        <h2 className="mt-2 text-center font-display text-2xl font-semibold tracking-tight sm:text-3xl">{L("যেসব প্রজেক্ট চলবে", "Supported project types")}</h2>
         <p className="mx-auto mt-3 max-w-xl text-center text-sm text-slate-500 dark:text-slate-400">
           {L("শনাক্তকরণে একসঙ্গে কয়েকটি ফাইল-সূচক ব্যবহার হয় — কখনো শুধু একটি ফাইলের নাম নয়।", "Detection uses several file indicators together — never just one filename.")}
         </p>
@@ -251,8 +247,8 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-4 py-12">
-        <p className="text-center text-[11px] font-semibold uppercase tracking-[.14em] text-accent-500">{L("সাধারণ জিজ্ঞাসা", "FAQ")}</p>
-        <h2 className="mt-2 text-center font-display text-2xl font-bold tracking-tight sm:text-3xl">{L("সচরাচর জিজ্ঞাসিত প্রশ্ন", "Frequently asked questions")}</h2>
+        <p className="text-center text-xs font-semibold text-accent-500">{L("সাধারণ জিজ্ঞাসা", "FAQ")}</p>
+        <h2 className="mt-2 text-center font-display text-2xl font-semibold tracking-tight sm:text-3xl">{L("সচরাচর জিজ্ঞাসিত প্রশ্ন", "Frequently asked questions")}</h2>
         <div className="mt-9 space-y-3">
           {faqs().map((f, i) => (
             <Reveal key={f.q} delay={i * 60}>
@@ -267,15 +263,12 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
       {/* CTA band */}
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-accent-600 to-violet-700 px-6 py-12 text-center text-white shadow-glow-lg sm:px-12">
-          <div className="mesh-bg pointer-events-none absolute inset-0 opacity-50" />
-          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-          <h2 className="relative font-display text-2xl font-bold tracking-tight sm:text-3xl">{L("আপনার ZIP থেকে অ্যাপ বানাতে প্রস্তুত তো?", "Ready to turn your ZIP into an app?")}</h2>
+        <div className="relative overflow-hidden rounded-3xl bg-accent-600 px-6 py-12 text-center text-white sm:px-12">
+          <h2 className="relative font-display text-2xl font-semibold tracking-tight sm:text-3xl">{L("আপনার ZIP থেকে অ্যাপ বানাতে প্রস্তুত তো?", "Ready to turn your ZIP into an app?")}</h2>
           <p className="relative mx-auto mt-3 max-w-xl text-sm leading-relaxed text-white/80">
             {L("প্রজেক্ট আপলোড করুন, APK Forge-কে শনাক্ত আর বিল্ড করতে দিন, তারপর APK ডাউনলোড করুন অথবা ফোন দিয়ে QR কোড স্ক্যান করুন।", "Upload your project, let APK Forge detect and build it, then download your APK or scan a QR code with your phone.")}
           </p>
-          <button className="relative mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 font-display text-base font-semibold text-accent-600 shadow-lift transition duration-300 hover:scale-[1.02] hover:bg-slate-50"
+          <button className="relative mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 font-display text-base font-semibold text-accent-600 transition-colors duration-300 hover:bg-slate-100"
             onClick={() => onNavigate("builder")}>
             <Download size={18} /> {L("বিল্ড শুরু করুন — একদম ফ্রি", "Start building — it's free")}
           </button>

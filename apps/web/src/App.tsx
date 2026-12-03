@@ -68,6 +68,48 @@ const MARKETING_DRAWER_NAV: { key: Page; bn: string; en: string; icon: typeof Ho
   { key: "settings", bn: "সেটিংস", en: "Settings", icon: Settings },
 ];
 
+/* Real routes (audit 1.2/2.2/3.4): every page has a URL; /build/:id deep-links
+   to a build's console. History API keeps SPA navigation; popstate restores it. */
+const PAGE_PATHS: Record<Page, string> = {
+  home: "/", builder: "/builder", console: "/console", downloads: "/downloads",
+  gallery: "/gallery", dashboard: "/dashboard", settings: "/settings", docs: "/docs",
+  tools: "/tools", help: "/help", preview: "/preview", admin: "/admin", auth: "/auth",
+  privacy: "/privacy", terms: "/terms",
+};
+const PAGE_TITLES: Record<Page, [string, string]> = {
+  home: ["APK Forge — ZIP থেকে APK বানান", "APK Forge — Turn your ZIP into an APK"],
+  builder: ["বিল্ডার — APK Forge", "Builder — APK Forge"],
+  console: ["বিল্ড কনসোল — APK Forge", "Build console — APK Forge"],
+  downloads: ["ডাউনলোড — APK Forge", "Downloads — APK Forge"],
+  gallery: ["গ্যালারি — APK Forge", "Gallery — APK Forge"],
+  dashboard: ["ড্যাশবোর্ড — APK Forge", "Dashboard — APK Forge"],
+  settings: ["সেটিংস — APK Forge", "Settings — APK Forge"],
+  docs: ["নির্দেশিকা — APK Forge", "Docs — APK Forge"],
+  tools: ["টুলস — APK Forge", "Tools — APK Forge"],
+  help: ["সাহায্য — APK Forge", "Help — APK Forge"],
+  preview: ["প্রিভিউ — APK Forge", "Preview — APK Forge"],
+  admin: ["অ্যাডমিন — APK Forge", "Admin — APK Forge"],
+  auth: ["সাইন ইন — APK Forge", "Sign in — APK Forge"],
+  privacy: ["গোপনীয়তা নীতি — APK Forge", "Privacy Policy — APK Forge"],
+  terms: ["ব্যবহারের শর্তাবলি — APK Forge", "Terms of Use — APK Forge"],
+};
+function pathToRoute(pathname: string): { page: Page; buildId: string | null } {
+  const parts = pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+  if (parts.length === 0) return { page: "home", buildId: null };
+  if (parts[0] === "build" && parts[1]) return { page: "console", buildId: parts[1] };
+  if (parts[0] === "preview" && parts[1]) return { page: "preview", buildId: parts[1] };
+  if (parts.length === 1) {
+    const entry = (Object.keys(PAGE_PATHS) as Page[]).find((k) => PAGE_PATHS[k] === `/${parts[0]}`);
+    if (entry) return { page: entry, buildId: null };
+  }
+  return { page: "home", buildId: null };
+}
+function urlFor(p: Page, id?: string | null): string {
+  if (p === "console" && id) return `/build/${id}`;
+  if (p === "preview" && id) return `/preview/${id}`;
+  return PAGE_PATHS[p];
+}
+
 function Logo({ onClick }: { onClick: () => void }) {
   return (
     <button className="flex shrink-0 items-center gap-2" onClick={onClick}>
@@ -260,8 +302,8 @@ function MainApp() {
     if (n.kind === "support") navigate("admin");
     else navigate("console", n.buildId);
   }
-  const [page, setPage] = useState<Page>("home");
-  const [buildId, setBuildId] = useState<string | null>(null);
+  const [page, setPage] = useState<Page>(() => pathToRoute(window.location.pathname).page);
+  const [buildId, setBuildId] = useState<string | null>(() => pathToRoute(window.location.pathname).buildId);
   const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme") !== "light");
   const [accent, setAccent] = useState<AccentKey>(() => (localStorage.getItem("apkforge_accent") as AccentKey) || "violet");
   const [bgTheme, setBgTheme] = useState<BgKey>(() => (localStorage.getItem("apkforge_bg") as BgKey) || "aurora");
@@ -387,7 +429,26 @@ function MainApp() {
   function navigate(p: Page, id?: string) {
     if (id) setBuildId(id);
     setPage(p);
+    const url = urlFor(p, id ?? (p === "console" || p === "preview" ? buildId : null));
+    if (window.location.pathname !== url) window.history.pushState(null, "", url);
   }
+
+  /* Browser back/forward restores the page from the URL. */
+  useEffect(() => {
+    const onPop = () => {
+      const r = pathToRoute(window.location.pathname);
+      setPage(r.page);
+      setBuildId(r.buildId);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  /* Per-page document title (audit 1.2). */
+  useEffect(() => {
+    const [bn, en] = PAGE_TITLES[page];
+    document.title = L(bn, en);
+  }, [page, lang]);
 
   const isAdmin = profile?.role === "admin";
   const appNav = isAdmin
@@ -515,10 +576,10 @@ function MainApp() {
             <Logo onClick={() => navigate("home")} />
             <nav className="ml-8 hidden items-center gap-1 lg:flex">
               {(user ? MARKETING_NAV : guestNav).map((item) => (
-                <button key={item.key} onClick={() => navigate(item.key)}
+                <a key={item.key} href={urlFor(item.key)} onClick={(e) => { e.preventDefault(); navigate(item.key); }}
                   className={`rounded-lg px-3 py-2 text-sm font-medium transition ${page === item.key ? "bg-accent-500/10 text-accent-600 dark:text-accent-300" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[.06] dark:hover:text-white"}`}>
                   {L(item.bn, item.en)}
-                </button>
+                </a>
               ))}
               {isAdmin && (
                 <button onClick={() => navigate("admin")}
@@ -594,12 +655,12 @@ function MainApp() {
         </div>
         <div className="flex-1 overflow-y-auto">
         <nav className="space-y-1 px-3 py-5">
-          <button onClick={() => navigate("home")}
+          <a href="/" onClick={(e) => { e.preventDefault(); navigate("home"); }}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[.05] dark:hover:text-white">
             <HomeIcon size={18} /> {L("হোম", "Home")}
-          </button>
+          </a>
           {appNav.map((item) => (
-            <button key={item.key} onClick={() => navigate(item.key)}
+            <a key={item.key} href={urlFor(item.key)} onClick={(e) => { e.preventDefault(); navigate(item.key); }}
               className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition duration-200 ${
                 page === item.key || (item.key === "downloads" && page === "console")
                   ? "bg-accent-500/10 text-accent-600 dark:bg-accent-500/15 dark:text-white"
@@ -609,7 +670,7 @@ function MainApp() {
               )}
               <item.icon size={18} className={page === item.key ? "text-accent-500 dark:text-accent-300" : ""} />
               {L(item.bn, item.en)}
-            </button>
+            </a>
           ))}
         </nav>
         </div>

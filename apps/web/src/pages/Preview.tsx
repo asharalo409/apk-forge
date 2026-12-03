@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, Loader2, MonitorSmartphone, RotateCw, TriangleAlert } from "lucide-react";
 import { fetchBuild, fetchPublicBuildById, getApkDownloadUrl, getPreviewDownloadUrl } from "../lib/data";
 import { useAuth } from "../lib/auth";
-import { preparePreview } from "../lib/preview";
+import { PREVIEW_ORIGIN, preparePreview } from "../lib/preview";
 import type { Build, Page } from "../lib/types";
 import { BackButton } from "../components/ui";
 import { L } from "../lib/lang";
@@ -47,6 +47,15 @@ export default function Preview({ buildId, onNavigate }: { buildId: string; onNa
       try {
         const url = await getPreviewDownloadUrl(b.preview_file_path);
         if (!url) throw new Error("url");
+        if (!isOwn) {
+          // Someone else's app runs on the separate preview origin: an
+          // opaque-sandbox iframe here would escape the service worker
+          // (Vercel 404), and a same-origin one could reach the viewer's
+          // session. The other origin has no session — safe and working.
+          setSrc(`${PREVIEW_ORIGIN}/#embed=${b.id}&z=${encodeURIComponent(url)}&s=${b.preview_size ?? 0}`);
+          setStage("ready");
+          return;
+        }
         const frameSrc = await preparePreview(b.id, b.preview_size, url, (s) => { if (!stop) setStage(s); });
         if (stop) return;
         setSrc(frameSrc);
@@ -119,13 +128,13 @@ export default function Preview({ buildId, onNavigate }: { buildId: string; onNa
                 className="h-[min(720px,78vh)] w-full bg-white"
                 sandbox={own
                   ? "allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"
-                  : "allow-scripts allow-forms allow-popups allow-modals"}
+                  : "allow-scripts allow-same-origin allow-forms allow-popups allow-modals"}
               />
             </div>
           </div>
           <p className="mx-auto mt-4 max-w-md text-center text-[11px] leading-relaxed text-slate-400">
             {L("এটা অ্যাপের ওয়েব সংস্করণের প্রিভিউ — ক্যামেরা/সেন্সরের মতো ফোনের নেটিভ ফিচার এখানে কাজ নাও করতে পারে। আসল অভিজ্ঞতার জন্য APK ইনস্টল করে দেখুন।", "This previews the app's web version — native phone features like the camera or sensors may not work here. For the real experience, install the APK.")}
-            {!own && <> {L("নিরাপত্তার জন্য অন্যের অ্যাপ সীমিত মোডে চলছে — ব্রাউজারে সেভ করা তথ্যভিত্তিক কিছু ফিচার কাজ নাও করতে পারে।", "For safety, someone else's app runs in a restricted mode — features based on browser-saved data may not work.")}</>}
+            {!own && <> {L("অন্যের অ্যাপ আলাদা নিরাপদ ঠিকানায় চলছে — আপনার অ্যাকাউন্টের কোনো তথ্য ওই অ্যাপ পায় না।", "Someone else's app runs on a separate safe address — it gets none of your account data.")}</>}
           </p>
         </>
       )}

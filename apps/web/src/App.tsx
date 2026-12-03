@@ -28,6 +28,7 @@ import Admin from "./pages/Admin";
 import Tools from "./pages/Tools";
 import Help from "./pages/Help";
 import Preview from "./pages/Preview";
+import EmbedPreview from "./pages/EmbedPreview";
 import Auth from "./pages/Auth";
 
 const MARKETING_NAV: { key: Page; bn: string; en: string }[] = [
@@ -239,6 +240,15 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
 }
 
 export default function App() {
+  // Preview-runner mode (used on the separate preview origin): no shell,
+  // no auth — just prepare the preview and hand the frame to the app.
+  if (typeof window !== "undefined" && window.location.hash.startsWith("#embed=")) {
+    return <EmbedPreview />;
+  }
+  return <MainApp />;
+}
+
+function MainApp() {
   const { user, profile, isGuest, signOut } = useAuth();
   useBuildNotifications(user?.id);
   useSupportNotifications(user?.id, profile?.role === "admin");

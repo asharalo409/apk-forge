@@ -1,5 +1,14 @@
 import JSZip from "jszip";
 
+/** Previews of OTHER people's apps run on this separate origin (a second
+ *  Vercel project from the same repo): it holds no user session, so their
+ *  code cannot touch the viewer's APK Forge account, yet the preview
+ *  service worker works there exactly like on the main origin. Sandboxed
+ *  (opaque-origin) iframes on the main origin escape service-worker
+ *  interception entirely — that is why other people's previews showed
+ *  Vercel's own 404 (2026-12-03). */
+export const PREVIEW_ORIGIN = "https://apk-forge-preview.vercel.app";
+
 /* Live preview preparation: download the build's preview ZIP (the compiled
    web app), unzip it in the browser and store every file in Cache Storage,
    where the preview service worker serves it under /preview/<buildId>/.

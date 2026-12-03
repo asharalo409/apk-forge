@@ -62,6 +62,7 @@ export function AppearancePanel({
   anim: AnimMode; onAnim: (m: AnimMode) => void;
 }) {
   const [filter, setFilter] = useState<"all" | "light" | "dark">("all");
+  const [showAllPresets, setShowAllPresets] = useState(false);
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-white/[.07] dark:bg-white/[.03]">
       <p className="flex items-center gap-1.5 font-display text-[13px] font-semibold">
@@ -112,7 +113,7 @@ export function AppearancePanel({
         </div>
       </div>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {PRESETS.filter((p) => filter === "all" || (filter === "dark") === p.dark).map((p) => {
+        {PRESETS.filter((p) => filter === "all" || (filter === "dark") === p.dark).slice(0, showAllPresets ? undefined : 3).map((p) => {
           const selected = dark === p.dark && accent === p.accent && bg === p.bg;
           const bgSwatch = BACKGROUNDS.find((b) => b.key === p.bg)?.swatch ?? "#888888";
           const acc = ACCENTS.find((a) => a.key === p.accent);
@@ -151,6 +152,12 @@ export function AppearancePanel({
       </div>
 
       <div className="my-3.5 border-t border-slate-200/80 dark:border-white/[.06]" />
+      {PRESETS.filter((p) => filter === "all" || (filter === "dark") === p.dark).length > 3 && (
+        <button type="button" className="mt-2.5 text-xs font-semibold text-accent-600 dark:text-accent-300"
+          onClick={() => setShowAllPresets(!showAllPresets)}>
+          {showAllPresets ? L("কম দেখুন", "Show less") : L(`আরও দেখুন (${PRESETS.filter((p) => filter === "all" || (filter === "dark") === p.dark).length - 3}টি)`, `Show more (${PRESETS.filter((p) => filter === "all" || (filter === "dark") === p.dark).length - 3} more)`)}
+        </button>
+      )}
       <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{L("ছবির থিম", "Photo themes")}</p>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {BACKGROUNDS.filter((b) => b.img).map((b) => {

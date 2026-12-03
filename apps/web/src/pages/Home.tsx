@@ -291,7 +291,7 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
         <div className="mt-9 space-y-3">
           {faqs().map((f, i) => (
             <Reveal key={f.q} delay={i * 60}>
-            <details className="card group p-5">
+            <details className="card group p-5" open={i < 3}>
               <summary className="cursor-pointer font-display text-sm font-semibold marker:text-accent-500">{f.q}</summary>
               <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{f.a}</p>
             </details>

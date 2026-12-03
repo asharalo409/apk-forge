@@ -265,7 +265,12 @@ function MainApp() {
   const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme") !== "light");
   const [accent, setAccent] = useState<AccentKey>(() => (localStorage.getItem("apkforge_accent") as AccentKey) || "violet");
   const [bgTheme, setBgTheme] = useState<BgKey>(() => (localStorage.getItem("apkforge_bg") as BgKey) || "aurora");
-  const [animMode, setAnimMode] = useState<AnimMode>(() => (localStorage.getItem("apkforge_anim") as AnimMode) || "all");
+  const [animMode, setAnimMode] = useState<AnimMode>(() => {
+    const saved = localStorage.getItem("apkforge_anim") as AnimMode | null;
+    if (saved) return saved;
+    /* No choice saved yet: respect the phone's reduced-motion setting. */
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "all";
+  });
 
   useEffect(() => { localStorage.setItem("apkforge_anim", animMode); }, [animMode]);
   const [drawerOpen, setDrawerOpen] = useState(false);

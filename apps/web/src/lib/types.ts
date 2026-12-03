@@ -68,8 +68,16 @@ export interface SupportMessage {
   message: string;
   image_path: string | null;
   status: "open" | "resolved";
-  reply: string | null;
-  replied_at: string | null;
+  created_at: string;
+}
+
+/** One message inside a support chat thread (sender <-> admin). */
+export interface SupportReply {
+  id: string;
+  message_id: string;
+  sender_id: string | null;
+  is_admin: boolean;
+  body: string;
   created_at: string;
 }
 

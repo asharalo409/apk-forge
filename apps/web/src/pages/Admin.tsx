@@ -5,13 +5,13 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import {
-  deleteSupportMessage, fetchAllBuilds, fetchAllProfiles, fetchAllUsageLimits,
-  fetchDownloadEvents, fetchSupportMessages, fetchSystemSettings, fetchWorkers,
-  getSupportImageUrl, replySupportMessage, setSupportStatus, updateProfile, updateSystemSetting, updateUsageLimits,
+  addSupportReply, deleteSupportMessage, deleteSupportReply, fetchAllBuilds, fetchAllProfiles, fetchAllUsageLimits,
+  fetchDownloadEvents, fetchSupportMessages, fetchSupportReplies, fetchSystemSettings, fetchWorkers,
+  getSupportImageUrl, setSupportStatus, updateProfile, updateSystemSetting, updateUsageLimits,
 } from "../lib/data";
 import {
   formatBytes, formatDate, type Build, type BuildWorker, type DownloadEvent,
-  type Profile, type SupportMessage, type UsageLimits,
+  type Profile, type SupportMessage, type SupportReply, type UsageLimits,
 } from "../lib/types";
 import { EmptyState, SetupBanner, StatCard, StatusBadge, Toggle } from "../components/ui";
 import { L } from "../lib/lang";
@@ -65,6 +65,7 @@ export default function Admin() {
     return Promise.all([fetchAllBuilds(), fetchAllProfiles(), fetchAllUsageLimits(), fetchWorkers(), fetchSystemSettings(), fetchSupportMessages(), fetchDownloadEvents()])
       .then(([b, p, l, w, s, sup, dl]) => {
         setBuilds(b); setProfiles(p); setLimits(l); setWorkers(w); setSettings(s); setSupport(sup); setDownloads(dl);
+        void fetchSupportReplies(sup.map((m) => m.id)).then(setThreads);
         setSettingsDraft((prev) => ({ ...s, ...prev }));
         for (const m of sup) {
           if (m.image_path) {
@@ -213,16 +214,23 @@ export default function Admin() {
 
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyBusy, setReplyBusy] = useState("");
+  const [threads, setThreads] = useState<Record<string, SupportReply[]>>({});
 
   async function sendReply(m: SupportMessage) {
     const text = (replyDrafts[m.id] ?? "").trim();
-    if (text.length < 2 || replyBusy) return;
+    if (text.length < 2 || replyBusy || !profile?.id) return;
     setReplyBusy(m.id);
-    const ok = await replySupportMessage(m.id, text);
+    const r = await addSupportReply({ messageId: m.id, senderId: profile.id, isAdmin: true, body: text });
     setReplyBusy("");
-    if (ok) {
-      setSupport((prev) => prev.map((x) => (x.id === m.id ? { ...x, reply: text, replied_at: new Date().toISOString(), status: "resolved" as const } : x)));
+    if (r) {
+      setThreads((prev) => ({ ...prev, [m.id]: [...(prev[m.id] ?? []), r] }));
       setReplyDrafts((prev) => ({ ...prev, [m.id]: "" }));
+    }
+  }
+
+  async function removeReply(m: SupportMessage, r: SupportReply) {
+    if (await deleteSupportReply(r.id)) {
+      setThreads((prev) => ({ ...prev, [m.id]: (prev[m.id] ?? []).filter((x) => x.id !== r.id) }));
     }
   }
 
@@ -326,12 +334,22 @@ export default function Admin() {
                         ? <a href={supportImgs[m.id]} target="_blank" rel="noreferrer"><img src={supportImgs[m.id]} alt={L("স্ক্রিনশট", "Screenshot")} className="mt-2 max-h-40 rounded-xl border border-slate-200 object-contain dark:border-white/10" /></a>
                         : <p className="mt-2 text-[11px] text-slate-400">{L("স্ক্রিনশট লোড হচ্ছে…", "Loading screenshot…")}</p>
                     )}
-                    {m.reply ? (
-                      <div className="mt-2.5 rounded-xl bg-accent-500/[.07] p-3 dark:bg-accent-500/10">
-                        <p className="flex items-center gap-1.5 text-[11px] font-bold text-accent-600 dark:text-accent-300"><Reply size={12} /> {L("আপনার উত্তর", "Your reply")}{m.replied_at ? ` · ${formatDate(m.replied_at)}` : ""}</p>
-                        <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{m.reply}</p>
+                    {(threads[m.id] ?? []).length > 0 && (
+                      <div className="mt-2.5 space-y-1.5">
+                        {(threads[m.id] ?? []).map((r) => (
+                          <div key={r.id} className={`group flex items-start gap-1.5 ${r.is_admin ? "flex-row-reverse" : ""}`}>
+                            <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${r.is_admin ? "rounded-br-md bg-accent-500/12 dark:bg-accent-500/15" : "rounded-bl-md bg-slate-500/[.07] dark:bg-white/[.06]"}`}>
+                              <p className="text-[10px] font-bold text-slate-400">{r.is_admin ? L("আপনি (অ্যাডমিন)", "You (admin)") : (m.name || L("ব্যবহারকারী", "User"))} · {formatDate(r.created_at)}</p>
+                              <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{r.body}</p>
+                            </div>
+                            <button className="mt-1 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:!text-red-500 dark:text-slate-600" onClick={() => void removeReply(m, r)} aria-label={L("এই কথাটি মুছুন", "Delete this message")}>
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        ))}
                       </div>
-                    ) : m.user_id ? (
+                    )}
+                    {m.user_id ? (
                       <div className="mt-2.5 flex items-end gap-2">
                         <textarea
                           className="input min-h-[38px] flex-1 !py-2 text-[13px]"
@@ -339,14 +357,14 @@ export default function Admin() {
                           maxLength={2000}
                           value={replyDrafts[m.id] ?? ""}
                           onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))}
-                          placeholder={L("উত্তর লিখুন — পাঠানো ব্যক্তি সাহায্য পেজে দেখতে পাবেন…", "Write a reply — the sender will see it on the Help page…")}
+                          placeholder={L("উত্তর লিখুন — চ্যাট চলতে থাকবে, তিনি সাহায্য পেজে দেখবেন…", "Write a reply — the chat continues, they see it on the Help page…")}
                         />
                         <button className="btn-primary shrink-0 !px-3.5 !py-2 text-[11px]" disabled={replyBusy === m.id || (replyDrafts[m.id] ?? "").trim().length < 2} onClick={() => void sendReply(m)}>
-                          {replyBusy === m.id ? <Loader2 size={13} className="animate-spin" /> : <Reply size={13} />} {L("উত্তর পাঠান", "Send reply")}
+                          {replyBusy === m.id ? <Loader2 size={13} className="animate-spin" /> : <Reply size={13} />} {L("পাঠান", "Send")}
                         </button>
                       </div>
                     ) : (
-                      <p className="mt-2 text-[11px] text-slate-400">{L("অতিথি হিসেবে পাঠানো — অ্যাপের ভেতরে উত্তর দেওয়া যাবে না (কোনো অ্যাকাউন্ট নেই)।", "Sent as a guest — an in-app reply is not possible (no account).")}</p>
+                      <p className="mt-2 text-[11px] text-slate-400">{L("অতিথি হিসেবে পাঠানো — চ্যাট করা যাবে না (কোনো অ্যাকাউন্ট নেই)।", "Sent as a guest — chat is not possible (no account).")}</p>
                     )}
                   </li>
                 ))}

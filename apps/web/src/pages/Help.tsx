@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ImagePlus, LifeBuoy, Loader2, Reply, Send, X } from "lucide-react";
+import { CheckCircle2, ImagePlus, LifeBuoy, Loader2, MessagesSquare, Reply, Send, Trash2, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
-import { fetchMySupportMessages, sendSupportMessage } from "../lib/data";
-import type { SupportMessage } from "../lib/types";
+import { addSupportReply, deleteSupportReply, fetchMySupportMessages, fetchSupportReplies, sendSupportMessage } from "../lib/data";
+import type { SupportMessage, SupportReply } from "../lib/types";
 import { formatDate } from "../lib/types";
 import { PageHeader, SetupBanner } from "../components/ui";
 import { L } from "../lib/lang";
@@ -25,11 +25,36 @@ export default function Help() {
   const [sent, setSent] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [mine, setMine] = useState<SupportMessage[]>([]);
+  const [threads, setThreads] = useState<Record<string, SupportReply[]>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [chatBusy, setChatBusy] = useState("");
 
   useEffect(() => {
-    if (!user) { setMine([]); return; }
-    void fetchMySupportMessages(user.id).then(setMine);
+    if (!user) { setMine([]); setThreads({}); return; }
+    void (async () => {
+      const list = await fetchMySupportMessages(user.id);
+      setMine(list);
+      setThreads(await fetchSupportReplies(list.map((m) => m.id)));
+    })();
   }, [user, sent]);
+
+  async function sendFollowUp(m: SupportMessage) {
+    const text = (drafts[m.id] ?? "").trim();
+    if (!user || text.length < 2 || chatBusy) return;
+    setChatBusy(m.id);
+    const r = await addSupportReply({ messageId: m.id, senderId: user.id, isAdmin: false, body: text });
+    setChatBusy("");
+    if (r) {
+      setThreads((prev) => ({ ...prev, [m.id]: [...(prev[m.id] ?? []), r] }));
+      setDrafts((prev) => ({ ...prev, [m.id]: "" }));
+    }
+  }
+
+  async function removeMine(m: SupportMessage, r: SupportReply) {
+    if (await deleteSupportReply(r.id)) {
+      setThreads((prev) => ({ ...prev, [m.id]: (prev[m.id] ?? []).filter((x) => x.id !== r.id) }));
+    }
+  }
 
   function pickImage(f: File | null) {
     setError("");
@@ -130,8 +155,8 @@ export default function Help() {
       {user && mine.length > 0 && (
         <div className="card mt-6 p-5 sm:p-6">
           <p className="flex items-center gap-2.5 font-display text-sm font-semibold">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-accent-600 text-white shadow-glow"><Reply size={17} /></span>
-            {L("আমার বার্তা ও অ্যাডমিনের উত্তর", "My messages & admin replies")}
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-accent-600 text-white shadow-glow"><MessagesSquare size={17} /></span>
+            {L("আমার বার্তা ও অ্যাডমিনের সঙ্গে চ্যাট", "My messages & chat with the admin")}
           </p>
           <ul className="mt-4 space-y-3">
             {mine.map((m) => (
@@ -143,14 +168,38 @@ export default function Help() {
                   </span>
                 </div>
                 <p className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{m.message}</p>
-                {m.reply ? (
-                  <div className="mt-2.5 rounded-xl bg-accent-500/[.07] p-3 dark:bg-accent-500/10">
-                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-accent-600 dark:text-accent-300"><Reply size={12} /> {L("অ্যাডমিনের উত্তর", "Admin's reply")}{m.replied_at ? ` · ${formatDate(m.replied_at)}` : ""}</p>
-                    <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{m.reply}</p>
+                {(threads[m.id] ?? []).length > 0 ? (
+                  <div className="mt-2.5 space-y-1.5">
+                    {(threads[m.id] ?? []).map((r) => (
+                      <div key={r.id} className={`group flex items-start gap-1.5 ${!r.is_admin ? "flex-row-reverse" : ""}`}>
+                        <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${r.is_admin ? "rounded-bl-md bg-slate-500/[.07] dark:bg-white/[.06]" : "rounded-br-md bg-accent-500/12 dark:bg-accent-500/15"}`}>
+                          <p className="text-[10px] font-bold text-slate-400">{r.is_admin ? L("অ্যাডমিন", "Admin") : L("আপনি", "You")} · {formatDate(r.created_at)}</p>
+                          <p className="mt-0.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{r.body}</p>
+                        </div>
+                        {!r.is_admin && (
+                          <button className="mt-1 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:!text-red-500 dark:text-slate-600" onClick={() => void removeMine(m, r)} aria-label={L("এই কথাটি মুছুন", "Delete this message")}>
+                            <Trash2 size={12} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-[11px] text-slate-400">{L("অ্যাডমিন এখনো উত্তর দেননি — দিলে এখানেই দেখা যাবে।", "The admin has not replied yet — it will appear right here.")}</p>
+                  <p className="mt-2 text-[11px] text-slate-400">{L("অ্যাডমিন এখনো উত্তর দেননি — দিলে এখানেই চ্যাট শুরু হবে।", "The admin has not replied yet — the chat will start right here.")}</p>
                 )}
+                <div className="mt-2.5 flex items-end gap-2">
+                  <textarea
+                    className="input min-h-[38px] flex-1 !py-2 text-[13px]"
+                    rows={1}
+                    maxLength={2000}
+                    value={drafts[m.id] ?? ""}
+                    onChange={(e) => setDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                    placeholder={L("আরও কিছু বলুন…", "Say more…")}
+                  />
+                  <button className="btn-primary shrink-0 !px-3.5 !py-2 text-[11px]" disabled={chatBusy === m.id || (drafts[m.id] ?? "").trim().length < 2} onClick={() => void sendFollowUp(m)}>
+                    {chatBusy === m.id ? <Loader2 size={13} className="animate-spin" /> : <Reply size={13} />} {L("পাঠান", "Send")}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

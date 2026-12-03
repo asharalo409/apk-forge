@@ -1,6 +1,6 @@
 import { supabase, dispatchBuildUrl, supabaseAnonKey } from "./supabase";
 import { L } from "./lang";
-import type { Build, BuildLog, BuildReview, BuildWorker, DownloadEvent, Profile, Project, PublicBuild, SupportMessage, UsageLimits } from "./types";
+import type { Build, BuildLog, BuildReview, BuildWorker, DownloadEvent, Profile, Project, PublicBuild, SupportMessage, SupportReply, UsageLimits } from "./types";
 
 /**
  * Data access layer. Every function talks to the real Supabase backend and
@@ -311,13 +311,41 @@ export async function deleteSupportMessage(id: string, imagePath?: string | null
   }
 }
 
-/** Admin: reply to a support message inside the app; the sender reads it
- *  on the Help page. Replying also marks the message resolved. */
-export async function replySupportMessage(id: string, reply: string): Promise<boolean> {
+/** Chat threads of the given support messages, grouped by message id. */
+export async function fetchSupportReplies(messageIds: string[]): Promise<Record<string, SupportReply[]>> {
+  if (!supabase || messageIds.length === 0) return {};
+  const { data, error } = await supabase.from("support_replies").select("*")
+    .in("message_id", messageIds).order("created_at", { ascending: true }).limit(1000);
+  if (error) return {};
+  const out: Record<string, SupportReply[]> = {};
+  for (const r of (data as SupportReply[]) ?? []) {
+    (out[r.message_id] ??= []).push(r);
+  }
+  return out;
+}
+
+/** Post one chat message into a support thread (sender or admin). */
+export async function addSupportReply(input: {
+  messageId: string;
+  senderId: string;
+  isAdmin: boolean;
+  body: string;
+}): Promise<SupportReply | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("support_replies").insert({
+    message_id: input.messageId,
+    sender_id: input.senderId,
+    is_admin: input.isAdmin,
+    body: input.body.trim().slice(0, 2000),
+  }).select("*").single();
+  if (error) return null;
+  return data as SupportReply;
+}
+
+/** Delete one chat message from a support thread (admin, or its sender). */
+export async function deleteSupportReply(id: string): Promise<boolean> {
   if (!supabase) return false;
-  const { error } = await supabase.from("support_messages")
-    .update({ reply: reply.trim().slice(0, 2000), replied_at: new Date().toISOString(), status: "resolved" })
-    .eq("id", id);
+  const { error } = await supabase.from("support_replies").delete().eq("id", id);
   return !error;
 }
 

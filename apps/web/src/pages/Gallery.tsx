@@ -58,10 +58,10 @@ function ReviewBox({ build, reviews, signedIn, userId, onNavigate, onChanged }: 
   async function submit() {
     if (!userId || rating < 1) { setMsg(L("আগে তারা (★) বেছে নিন।", "Pick a star rating first.")); return; }
     setBusy(true);
-    const ok = await upsertReview(build.id, userId, rating, comment.trim().slice(0, 500));
+    const res = await upsertReview(build.id, userId, rating, comment.trim().slice(0, 500));
     setBusy(false);
-    if (ok) { setMsg(L("রিভিউ দেওয়া হয়েছে, ধন্যবাদ!", "Review saved, thank you!")); onChanged(); }
-    else setMsg(L("রিভিউ দেওয়া যায়নি, আবার চেষ্টা করুন।", "Could not save the review, please try again."));
+    if (res.ok) { setMsg(L("রিভিউ দেওয়া হয়েছে, ধন্যবাদ!", "Review saved, thank you!")); onChanged(); }
+    else setMsg(L(`রিভিউ দেওয়া যায়নি: ${res.error ?? ""}`, `Could not save the review: ${res.error ?? ""}`));
   }
 
   async function remove() {

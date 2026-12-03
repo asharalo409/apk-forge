@@ -229,12 +229,12 @@ export async function fetchReviews(buildIds: string[]): Promise<BuildReview[]> {
 }
 
 /** Create or update the signed-in user's own review of a build. */
-export async function upsertReview(buildId: string, userId: string, rating: number, comment: string): Promise<boolean> {
-  if (!supabase) return false;
+export async function upsertReview(buildId: string, userId: string, rating: number, comment: string): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) return { ok: false, error: "Supabase is not configured." };
   const { error } = await supabase
     .from("build_reviews")
     .upsert({ build_id: buildId, user_id: userId, rating, comment }, { onConflict: "build_id,user_id" });
-  return !error;
+  return error ? { ok: false, error: error.message } : { ok: true };
 }
 
 /** Delete the signed-in user's own review of a build. */

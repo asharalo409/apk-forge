@@ -14,6 +14,94 @@ import { L } from "../lib/lang";
 
 const MAX_ZIP_MB = 100;
 
+/* ---- Pre-build needs scan ------------------------------------------------
+   Before a build starts, the ZIP is scanned for the keys/config the app
+   will need at runtime (Supabase, Firebase, Gemini, or any other env var
+   the code references or lists in .env.example). The builder is asked for
+   the ones that are missing; anything left empty is simply skipped, and
+   secret keys (service_role / private) are never accepted into an APK. */
+
+type NeedGroup = { id: "supabase" | "firebase" | "gemini" | "other"; keys: string[] };
+type Needs = { groups: NeedGroup[]; present: string[]; blocked: string[] };
+
+const SECRET_KEY = /(SERVICE_ROLE|SECRET|PRIVATE)/i;
+const IGNORE_ENV = new Set(["NODE_ENV", "MODE", "DEV", "PROD", "SSR", "BASE_URL", "PORT", "CI", "VERCEL", "VERCEL_ENV", "VERCEL_URL"]);
+
+function parseEnvKeys(text: string, into: Set<string>) {
+  for (const m of text.matchAll(/^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=/gm)) into.add(m[1]);
+}
+
+function classifyEnvKey(key: string): NeedGroup["id"] {
+  if (/SUPABASE/.test(key)) return "supabase";
+  if (/FIREBASE/.test(key)) return "firebase";
+  if (/GEMINI|GOOGLE_GENERATIVE|GOOGLE_AI/.test(key)) return "gemini";
+  return "other";
+}
+
+async function scanNeeds(zip: JSZip, rootDir: string): Promise<Needs> {
+  const prefix = rootDir === "." ? "" : `${rootDir}/`;
+  const names = Object.keys(zip.files).filter((n) => !zip.files[n].dir);
+
+  async function read(name: string | undefined, cap = 200_000): Promise<string> {
+    if (!name) return "";
+    const f = zip.file(name);
+    if (!f) return "";
+    try { return (await f.async("string")).slice(0, cap); } catch { return ""; }
+  }
+
+  // Keys the project already ships values for — never ask for those.
+  const present = new Set<string>();
+  parseEnvKeys(await read(names.find((n) => n === `${prefix}.env`)), present);
+
+  // Keys the project itself lists as required (.env.example and friends).
+  const wanted = new Set<string>();
+  const exampleName = names.find((n) => /(^|\/)\.env\.(example|sample|template)$/.test(n) && n.startsWith(prefix))
+    ?? names.find((n) => /(^|\/)\.env\.(example|sample|template)$/.test(n));
+  parseEnvKeys(await read(exampleName), wanted);
+
+  // Keys referenced from source code + service fingerprints.
+  const SRC = /\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte|html|json)$/i;
+  const sources = names.filter((n) => n.startsWith(prefix) && SRC.test(n) && !/(^|\/)(node_modules|dist|build|\.git)\//.test(n)).slice(0, 250);
+  let allText = "";
+  for (const n of sources) {
+    if (allText.length > 2_500_000) break;
+    allText += "\n" + (await read(n));
+  }
+  for (const m of allText.matchAll(/(?:import\.meta\.env|process\.env)(?:\.|\[\s*["'])([A-Za-z_][A-Za-z0-9_]*)/g)) {
+    if (!IGNORE_ENV.has(m[1])) wanted.add(m[1]);
+  }
+
+  const byService: Record<NeedGroup["id"], Set<string>> = { supabase: new Set(), firebase: new Set(), gemini: new Set(), other: new Set() };
+  for (const key of wanted) byService[classifyEnvKey(key)].add(key);
+
+  if (/@supabase\/supabase-js|createClient\s*\(/.test(allText) && byService.supabase.size === 0) {
+    byService.supabase.add("VITE_SUPABASE_URL");
+    byService.supabase.add("VITE_SUPABASE_ANON_KEY");
+  }
+  if (/["']firebase["']|firebaseConfig|initializeApp\s*\(/.test(allText) && byService.firebase.size === 0) {
+    byService.firebase.add("VITE_FIREBASE_API_KEY");
+    byService.firebase.add("VITE_FIREBASE_AUTH_DOMAIN");
+    byService.firebase.add("VITE_FIREBASE_PROJECT_ID");
+    byService.firebase.add("VITE_FIREBASE_APP_ID");
+  }
+  if (/@google\/generative-ai|generativelanguage\.googleapis\.com|GoogleGenerativeAI/.test(allText) && byService.gemini.size === 0) {
+    byService.gemini.add("VITE_GEMINI_API_KEY");
+  }
+
+  const blocked: string[] = [];
+  const groups: NeedGroup[] = [];
+  for (const id of ["supabase", "firebase", "gemini", "other"] as const) {
+    const keys: string[] = [];
+    for (const key of byService[id]) {
+      if (SECRET_KEY.test(key)) { blocked.push(key); continue; }
+      if (present.has(key)) continue;
+      keys.push(key);
+    }
+    if (keys.length) groups.push({ id, keys: keys.sort() });
+  }
+  return { groups, present: [...present].filter((k) => !IGNORE_ENV.has(k)).slice(0, 12), blocked };
+}
+
 export function buildsStoppedGlobal(): string {
   return L("অ্যাডমিন সাময়িকভাবে APK তৈরি বন্ধ রেখেছেন। অনুগ্রহ করে পরে আবার চেষ্টা করুন।", "Builds are temporarily stopped by the admin. Please try again later.");
 }
@@ -33,6 +121,8 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
   const [buildType, setBuildType] = useState<"debug" | "release">("debug");
   const [outputFormat, setOutputFormat] = useState<"apk" | "aab" | "both">("apk");
   const [envVars, setEnvVars] = useState<{ key: string; value: string }[]>([]);
+  const [needs, setNeeds] = useState<Needs | null>(null);
+  const seededKeys = useRef<Set<string>>(new Set());
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -61,6 +151,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
   async function handleZip(file: File) {
     setError("");
     setDetection(null);
+    setNeeds(null);
     if (!file.name.toLowerCase().endsWith(".zip")) { setError(L("অনুগ্রহ করে একটি .zip ফাইল বাছাই করুন।", "Please choose a .zip file.")); return; }
     if (file.size > MAX_ZIP_MB * 1024 * 1024) { setError(L(`ZIP-টি ${MAX_ZIP_MB} MB সীমার চেয়ে বড়।`, `The ZIP is larger than the ${MAX_ZIP_MB} MB limit.`)); return; }
     setZipFile(file);
@@ -70,6 +161,19 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       const names = Object.keys(zip.files);
       const result = detectFromFileList(names);
       setDetection(result);
+      if (result.type !== "unknown") {
+        // Ask-before-you-build: scan for the keys this project needs and
+        // seed empty rows for the missing ones (values are filled below).
+        const found = await scanNeeds(zip, result.rootDir);
+        setNeeds(found);
+        const neededKeys = found.groups.flatMap((g) => g.keys);
+        setEnvVars((prev) => {
+          const kept = prev.filter((r) => neededKeys.includes(r.key) || r.value.trim() || !seededKeys.current.has(r.key));
+          const have = new Set(kept.map((r) => r.key));
+          seededKeys.current = new Set(neededKeys);
+          return [...kept, ...neededKeys.filter((k) => !have.has(k)).map((k) => ({ key: k, value: "" }))];
+        });
+      }
       if (!appName) {
         const guessed = file.name.replace(/\.zip$/i, "").replace(/[-_]+/g, " ").trim();
         if (guessed) setAppName(guessed.replace(/\b\w/g, (c) => c.toUpperCase()));
@@ -77,6 +181,12 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
     } catch {
       setError(L("ফাইলটি ZIP হিসেবে পড়া যায়নি। ফাইলটি যাচাই করে আবার চেষ্টা করুন।", "This file could not be read as a ZIP archive. Please check the file and try again."));
     } finally { setBusy(""); }
+  }
+
+  function setEnvValue(key: string, value: string) {
+    setEnvVars((prev) => prev.some((r) => r.key === key)
+      ? prev.map((r) => (r.key === key ? { ...r, value } : r))
+      : [...prev, { key, value }]);
   }
 
   const effectivePackage = packageName || (appName ? suggestPackageName(appName) : "com.apkforge.app");
@@ -93,13 +203,26 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
     if (!packageValid) { setError(L("প্যাকেজের নামটি সঠিক নয়। উদাহরণ: com.yourname.app", "The package name is not valid. Example: com.yourname.app")); return; }
     if (!supabase || !user) return; // guarded by the UI below
 
+    // Needs check: if the scan found keys the project needs and some are
+    // still empty, ask once — the user may fill them or skip and build.
+    const missingKeys = (needs?.groups.flatMap((g) => g.keys) ?? [])
+      .filter((k) => !envVars.some((r) => r.key === k && r.value.trim()));
+    if (missingKeys.length) {
+      const ok = window.confirm(L(
+        `এই প্রজেক্টে এই চাবিগুলো লাগতে পারে, কিন্তু এখনো খালি আছে:\n\n${missingKeys.join("\n")}\n\nখালি থাকলে সংশ্লিষ্ট ফিচার (লগইন, ডেটা বা AI) অ্যাপে কাজ নাও করতে পারে। তবু বিল্ড শুরু করবেন?`,
+        `This project seems to need these keys, but they are still empty:\n\n${missingKeys.join("\n")}\n\nLeft empty, the related features (login, data or AI) may not work in the app. Start the build anyway?`,
+      ));
+      if (!ok) return;
+    }
+
     try {
       // Optional environment keys (e.g. Supabase URL + anon key) are written
       // into a .env file at the project root inside the ZIP before upload,
       // so the built app can reach its backend exactly like it does on the
       // web. No keys are stored anywhere else.
       let uploadBody: Blob = zipFile;
-      const envEntries = envVars.filter((r) => r.key.trim() && r.value.trim());
+      // Secret keys never enter an APK, even if typed by hand.
+      const envEntries = envVars.filter((r) => r.key.trim() && r.value.trim() && !SECRET_KEY.test(r.key));
       if (envEntries.length) {
         const badKey = envEntries.find((r) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(r.key.trim()));
         if (badKey) throw new Error(L(`চাবির নামটি সঠিক নয়: ${badKey.key}`, `Invalid key name: ${badKey.key}`));
@@ -266,6 +389,69 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
               <p className="mt-1">{L("আপনার ZIP-এ এর যেকোনো একটি লাগবে: একটি", "Your ZIP needs one of these: an")} <strong>index.html</strong> {L("(ওয়েবসাইট), একটি", "(website), a")} <strong>package.json</strong> {L("(React/Vite অ্যাপ), অথবা পূর্ণাঙ্গ Android Studio প্রজেক্ট", "(React/Vite app), or a complete Android Studio project")} (<strong>settings.gradle</strong> + app module)।</p>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Needs scan — what this project needs before it can run */}
+      {needs && detection && detection.type !== "unknown" && (
+        <div className="card mt-5 p-5 sm:p-6">
+          <p className="flex items-center gap-2.5 font-display text-sm font-semibold">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-glow"><KeyRound size={17} /></span>
+            {L("বিল্ডের আগে — এই প্রজেক্টে যা যা লাগতে পারে", "Before building — what this project may need")}
+          </p>
+          {needs.groups.length === 0 && needs.blocked.length === 0 && (
+            <p className="mt-3 flex items-start gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
+              {L("কোনো চাবি বা কনফিগ লাগবে বলে মনে হচ্ছে না — সরাসরি বিল্ড শুরু করতে পারেন।", "No keys or config seem to be needed — you can start the build right away.")}
+            </p>
+          )}
+          {needs.present.length > 0 && (
+            <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              {L("এই চাবিগুলো ZIP-এর .env ফাইলেই আছে ✓", "Already inside the ZIP's .env file ✓")}: <span className="font-mono">{needs.present.join(", ")}</span>
+            </p>
+          )}
+          {needs.groups.map((g) => (
+            <div key={g.id} className="mt-4 border-t border-slate-100 pt-4 dark:border-white/[.06]">
+              <p className="text-[13px] font-semibold">
+                {g.id === "supabase" && "Supabase"}
+                {g.id === "firebase" && "Firebase"}
+                {g.id === "gemini" && "Gemini (AI)"}
+                {g.id === "other" && L("অন্যান্য সেটিংস", "Other settings")}
+                <span className="ml-2 text-[11px] font-normal text-slate-400">
+                  {g.id === "supabase" && L("লগইন আর ডেটার জন্য লাগে", "Needed for login and data")}
+                  {g.id === "firebase" && L("লগইন, ডেটাবেস বা নোটিফিকেশনের জন্য লাগে", "Needed for login, database or notifications")}
+                  {g.id === "gemini" && L("AI ফিচারের জন্য লাগে", "Needed for AI features")}
+                  {g.id === "other" && L("প্রজেক্টের কোডে এগুলো চাওয়া হয়েছে", "The project code asks for these")}
+                </span>
+              </p>
+              {g.keys.map((key) => {
+                const row = envVars.find((r) => r.key === key);
+                return (
+                  <div key={key} className="mt-2 flex items-center gap-2">
+                    <span className="w-2/5 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400" title={key}>{key}</span>
+                    <input className="input flex-1 font-mono text-xs" value={row?.value ?? ""}
+                      placeholder={L("মানটি বসান — না লাগলে খালি রাখুন", "Paste the value — leave empty if not needed")}
+                      onChange={(e) => setEnvValue(key, e.target.value)} />
+                    {row?.value.trim() && <CheckCircle2 size={16} className="shrink-0 text-emerald-500" />}
+                  </div>
+                );
+              })}
+              {g.id === "gemini" && (
+                <p className="mt-2 text-[11px] leading-relaxed text-amber-600 dark:text-amber-300">
+                  {L("মনে রাখবেন: চাবিটি APK-র ভিতরে ঢুকবে — যে কেউ তা বের করে ফেলতে পারে। নিজের প্রজেক্ট আর নিজের চাবি হলেই বসান।", "Remember: the key will be embedded in the APK — anyone can extract it. Only add it for your own project with your own key.")}
+                </p>
+              )}
+            </div>
+          ))}
+          {needs.blocked.length > 0 && (
+            <p className="mt-4 flex items-start gap-2 rounded-xl bg-red-500/10 p-3 text-[11px] leading-relaxed text-red-600 dark:text-red-300">
+              <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+              {L(`এই গোপন চাবি APK-তে দেওয়া যাবে না (${needs.blocked.join(", ")}) — এগুলো শুধু নিজের সার্ভারেই রাখুন।`, `These secret keys must never go into an APK (${needs.blocked.join(", ")}) — keep them on your own server only.`)}
+            </p>
+          )}
+          {needs.groups.length > 0 && (
+            <p className="mt-3 text-[11px] text-slate-400">{L("যেটা লাগবে না খালি রেখে দিন — বিল্ড তবু শুরু হবে, শুধু ওই ফিচারটা কাজ নাও করতে পারে। হোস্টিংয়ের (যেমন Hostinger) জন্য আলাদা কিছু লাগে না — অ্যাপ কোনো API ঠিকানা ব্যবহার করলে সেটা উপরে অন্যান্য সেটিংসে ধরা পড়বে।", "Leave anything you don't need empty — the build still starts, that feature just may not work. Hosting (such as Hostinger) needs nothing extra — if the app uses an API address it shows up under Other settings above.")}</p>
+          )}
         </div>
       )}
 

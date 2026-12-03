@@ -13,6 +13,7 @@ import { fireConfetti, toast } from "./components/celebrate";
 import { BACKGROUNDS, MobileBottomNav, ScrollProgress, type AccentKey, type BgKey } from "./components/shell";
 import LivingBackground, { type AnimMode } from "./components/LivingBackground";
 import { NotificationsBell, useBuildNotifications, useSupportNotifications, type AppNotification } from "./components/Notifications";
+import InstallPrompt from "./components/InstallPrompt";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
 import Home from "./pages/Home";
@@ -284,6 +285,14 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
 }
 
 export default function App() {
+  /* PWA: register the (single) service worker — it serves live previews
+     and caches the app shell/assets. Skipped on embed pages, which must
+     stay worker-free. */
+  useEffect(() => {
+    if ("serviceWorker" in navigator && !window.location.hash.startsWith("#embed")) {
+      navigator.serviceWorker.register("/preview-sw.js").catch(() => { /* app cache simply stays off */ });
+    }
+  }, []);
   // Preview-runner mode (used on the separate preview origin): no shell,
   // no auth — just prepare the preview and hand the frame to the app.
   if (typeof window !== "undefined" && window.location.hash.startsWith("#embed=")) {
@@ -713,6 +722,7 @@ function MainApp() {
       <main className="min-w-0 flex-1 animate-fade-in">{pageContent}</main>
       <div className="h-[62px] lg:hidden" />
       <MobileBottomNav page={page} onNavigate={navigate} />
+      <InstallPrompt />
       <LiveBuildBar currentBuildId={page === "console" ? buildId : null} onOpen={(id) => navigate("console", id)} />
     </div>
   );

@@ -5,15 +5,59 @@
    /preview/ are never touched. Absolute asset paths in the app's HTML/CSS
    ("/assets/...") are rewritten into the preview prefix on the fly. */
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+/* The SAME worker also carries the PWA app cache (audit 5.6): one scope
+   can only have one registration, so app caching lives here rather than in
+   a second worker that would replace this one. App caches are named
+   "apkforge-app-*"; preview caches are "app-preview-*" and are never
+   touched by the app-cache cleanup. */
+const APP_CACHE = "apkforge-app-v1";
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(APP_CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon.svg"])).catch(() => undefined).then(() => self.skipWaiting()),
+  );
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("apkforge-app-") && k !== APP_CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   const match = url.pathname.match(/^\/preview\/([A-Za-z0-9-]+)\/(.*)$/);
-  if (!match) return;
-  event.respondWith(servePreview(match[1], decodeURIComponent(match[2])));
+  if (match) {
+    event.respondWith(servePreview(match[1], decodeURIComponent(match[2])));
+    return;
+  }
+  // ---- PWA app cache (everything below never touches /preview/<id>/...) ----
+  if (event.request.method !== "GET") return;
+  if (url.pathname.startsWith("/assets/")) {
+    // Hashed build assets: cache-first (immutable by name).
+    event.respondWith(
+      caches.match(event.request).then((hit) => hit || fetch(event.request).then((res) => {
+        const copy = res.clone();
+        void caches.open(APP_CACHE).then((c) => c.put(event.request, copy));
+        return res;
+      })),
+    );
+    return;
+  }
+  if (event.request.mode === "navigate") {
+    // Pages: network-first so new deploys land at once; the cached shell
+    // answers when the phone is offline.
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          const copy = res.clone();
+          void caches.open(APP_CACHE).then((c) => c.put("/", copy));
+          return res;
+        })
+        .catch(() => caches.match("/")),
+    );
+  }
 });
 
 async function servePreview(id, path) {

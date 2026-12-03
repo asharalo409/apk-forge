@@ -7,6 +7,11 @@ import { useEffect, useRef } from "react";
 // the nearby atoms. Sits above the blueprint-grid body background and
 // below all content (the app roots are relative z-[1]).
 //
+// The atoms are a glowing blue plexus network — nodes and connecting
+// lines with soft bokeh glows — matching the reference image he sent
+// (his correction 2026-12-04: the image was for the ATOMS' look, never
+// a wallpaper; the photo themes built from it were removed).
+//
 // Performance care: particle counts scale with area, DPR is capped,
 // colours stay faint so text remains readable, the loop pauses with the
 // tab, and prefers-reduced-motion gets one static frame instead.
@@ -15,7 +20,8 @@ import { useEffect, useRef } from "react";
 // আলাদা আলাদা" — not everything at once unless he chooses "all").
 export type AnimMode = "all" | "atoms" | "bubbles" | "lightning" | "off";
 
-type Atom = { x: number; y: number; vx: number; vy: number; r: number };
+type Atom = { x: number; y: number; vx: number; vy: number; r: number; hub: boolean };
+type Orb = { x: number; y: number; r: number; vx: number; vy: number };
 type Bubble = { x: number; y: number; r: number; speed: number; wob: number; phase: number };
 type Bolt = { pts: { x: number; y: number }[]; born: number; life: number };
 type Ripple = { x: number; y: number; born: number };
@@ -36,6 +42,7 @@ export default function LivingBackground({ mode }: { mode: AnimMode }) {
     let w = 0;
     let h = 0;
     let atoms: Atom[] = [];
+    let orbs: Orb[] = [];
     let bubbles: Bubble[] = [];
     let bolts: Bolt[] = [];
     let ripples: Ripple[] = [];
@@ -53,13 +60,24 @@ export default function LivingBackground({ mode }: { mode: AnimMode }) {
       canvas!.style.width = `${w}px`;
       canvas!.style.height = `${h}px`;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const atomCount = Math.max(26, Math.min(72, Math.round((w * h) / 24000)));
-      atoms = Array.from({ length: atomCount }, () => ({
+      const atomCount = Math.max(34, Math.min(95, Math.round((w * h) / 16000)));
+      atoms = Array.from({ length: atomCount }, (_, i) => {
+        const hub = i % 6 === 0;
+        return {
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.28,
+          vy: (Math.random() - 0.5) * 0.28,
+          r: hub ? 2.4 + Math.random() * 1.4 : 1.1 + Math.random() * 1.7,
+          hub,
+        };
+      });
+      orbs = Array.from({ length: 7 }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.35,
-        vy: (Math.random() - 0.5) * 0.35,
-        r: 1.4 + Math.random() * 1.8,
+        r: 40 + Math.random() * 70,
+        vx: (Math.random() - 0.5) * 0.08,
+        vy: (Math.random() - 0.5) * 0.08,
       }));
       bubbles = Array.from({ length: 14 }, () => spawnBubble(true));
     }
@@ -109,7 +127,25 @@ export default function LivingBackground({ mode }: { mode: AnimMode }) {
         ctx!.fill();
       }
 
-      // Atom bonds (পরমাণু জোড়া) — lines between near atoms.
+      // Soft bokeh glows drifting behind the network (from his reference).
+      if (showAtoms) for (const o of orbs) {
+        o.x += o.vx;
+        o.y += o.vy;
+        if (o.x < -o.r) o.x = w + o.r;
+        if (o.x > w + o.r) o.x = -o.r;
+        if (o.y < -o.r) o.y = h + o.r;
+        if (o.y > h + o.r) o.y = -o.r;
+        const g = ctx!.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
+        g.addColorStop(0, dark ? "rgba(37,99,235,0.10)" : "rgba(59,130,246,0.06)");
+        g.addColorStop(1, "rgba(37,99,235,0)");
+        ctx!.beginPath();
+        ctx!.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+        ctx!.fillStyle = g;
+        ctx!.fill();
+      }
+
+      // Network bonds — bright blue lines between near nodes, like the
+      // plexus mesh in his reference image.
       if (showAtoms) for (let i = 0; i < atoms.length; i++) {
         for (let j = i + 1; j < atoms.length; j++) {
           const a = atoms[i];
@@ -117,12 +153,13 @@ export default function LivingBackground({ mode }: { mode: AnimMode }) {
           const dx = a.x - b.x;
           const dy = a.y - b.y;
           const d2 = dx * dx + dy * dy;
-          if (d2 < 115 * 115) {
-            const alpha = (1 - Math.sqrt(d2) / 115) * (dark ? 0.30 : 0.22);
+          if (d2 < 132 * 132) {
+            let alpha = (1 - Math.sqrt(d2) / 132) * (dark ? 0.38 : 0.26);
+            if (a.hub || b.hub) alpha = Math.min(0.6, alpha * 1.35);
             ctx!.beginPath();
             ctx!.moveTo(a.x, a.y);
             ctx!.lineTo(b.x, b.y);
-            ctx!.strokeStyle = `rgba(109,88,246,${alpha.toFixed(3)})`;
+            ctx!.strokeStyle = `rgba(56,189,248,${alpha.toFixed(3)})`;
             ctx!.lineWidth = 1;
             ctx!.stroke();
           }
@@ -150,9 +187,16 @@ export default function LivingBackground({ mode }: { mode: AnimMode }) {
         if (a.x > w + 10) a.x = -10;
         if (a.y < -10) a.y = h + 10;
         if (a.y > h + 10) a.y = -10;
+        // Halo first, then the bright node core.
+        ctx!.beginPath();
+        ctx!.arc(a.x, a.y, a.r * 3.2, 0, Math.PI * 2);
+        ctx!.fillStyle = dark ? "rgba(56,189,248,0.10)" : "rgba(56,189,248,0.07)";
+        ctx!.fill();
         ctx!.beginPath();
         ctx!.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-        ctx!.fillStyle = dark ? "rgba(167,139,250,0.55)" : "rgba(109,88,246,0.40)";
+        ctx!.fillStyle = a.hub
+          ? (dark ? "rgba(224,254,255,0.95)" : "rgba(3,105,161,0.80)")
+          : (dark ? "rgba(125,211,252,0.85)" : "rgba(2,132,199,0.55)");
         ctx!.fill();
       }
 

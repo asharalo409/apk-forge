@@ -3,12 +3,10 @@ import { Check, Download, Globe, Hammer, Home as HomeIcon, Palette, Wrench } fro
 import { L, type Lang } from "../lib/lang";
 import type { Page } from "../lib/types";
 import { ThemeToggle } from "./ui";
-import { BG_IMAGES } from "../assets/bgImages";
 import type { AnimMode } from "./LivingBackground";
 
 export type AccentKey = "violet" | "ocean" | "sunset" | "emerald";
-export type BgKey = "aurora" | "midnight" | "royal" | "ocean" | "sunset" | "carbon"
-  | "plexus" | "circuit" | "garden" | "meadow" | "cosmos";
+export type BgKey = "aurora" | "midnight" | "royal" | "ocean" | "sunset" | "carbon";
 
 export const ACCENTS: { key: AccentKey; bn: string; en: string; colour: string; grad: [string, string] }[] = [
   { key: "violet", bn: "ভায়োলেট", en: "Violet", colour: "#6366F1", grad: ["#A78BFA", "#5B3DF0"] },
@@ -17,18 +15,13 @@ export const ACCENTS: { key: AccentKey; bn: string; en: string; colour: string; 
   { key: "emerald", bn: "এমারল্ড", en: "Emerald", colour: "#10B981", grad: ["#34D399", "#047857"] },
 ];
 
-export const BACKGROUNDS: { key: BgKey; bn: string; en: string; swatch: string; img?: string }[] = [
+export const BACKGROUNDS: { key: BgKey; bn: string; en: string; swatch: string }[] = [
   { key: "aurora", bn: "অরোরা", en: "Aurora", swatch: "linear-gradient(120deg,#A78BFA 0%,#818CF8 35%,#38BDF8 65%,#34D399 100%)" },
   { key: "midnight", bn: "মিডনাইট", en: "Midnight", swatch: "radial-gradient(circle at 28% 32%,#E0E7FF 1.6px,transparent 2.4px),radial-gradient(circle at 68% 22%,#C7D2FE 1.3px,transparent 2px),radial-gradient(circle at 80% 68%,#E0E7FF 1.5px,transparent 2.2px),radial-gradient(circle at 45% 78%,#A5B4FC 1.2px,transparent 1.9px),linear-gradient(135deg,#252254,#0B1120)" },
   { key: "royal", bn: "রয়েল", en: "Royal", swatch: "linear-gradient(135deg,#8B5CF6 0%,#5B21B6 55%,#2E1065 100%)" },
   { key: "ocean", bn: "ওশান ডেপথ", en: "Ocean Depth", swatch: "linear-gradient(150deg,#22D3EE 0%,#0369A1 55%,#042F3E 100%)" },
   { key: "sunset", bn: "সানসেট গ্লো", en: "Sunset Glow", swatch: "linear-gradient(120deg,#FDE68A 0%,#FB923C 38%,#F43F5E 72%,#A21CAF 100%)" },
   { key: "carbon", bn: "কার্বন", en: "Carbon", swatch: "repeating-linear-gradient(45deg,#2B2B33 0 5px,#141419 5px 10px)" },
-  { key: "plexus", bn: "নীল নেটওয়ার্ক", en: "Blue Network", swatch: "linear-gradient(150deg,#38BDF8,#1D4ED8 55%,#0B1120)", img: BG_IMAGES.plexus },
-  { key: "circuit", bn: "সায়ান সার্কিট", en: "Cyan Circuit", swatch: "linear-gradient(150deg,#22D3EE,#0E7490 55%,#082F3A)", img: BG_IMAGES.circuit },
-  { key: "garden", bn: "ফুলের বাগান", en: "Flower Garden", swatch: "linear-gradient(150deg,#F9A8D4,#93C5FD 60%,#DBEAFE)", img: BG_IMAGES.garden },
-  { key: "meadow", bn: "গোলাপি মাঠ", en: "Pink Meadow", swatch: "linear-gradient(150deg,#FBCFE8,#F9A8D4 55%,#C084FC)", img: BG_IMAGES.meadow },
-  { key: "cosmos", bn: "সাদা কসমস", en: "White Cosmos", swatch: "linear-gradient(150deg,#FFFFFF,#BAE6FD 60%,#7DD3FC)", img: BG_IMAGES.cosmos },
 ];
 
 export type ThemePreset = { key: string; bn: string; en: string; dark: boolean; accent: AccentKey; bg: BgKey };
@@ -158,40 +151,7 @@ export function AppearancePanel({
           {showAllPresets ? L("কম দেখুন", "Show less") : L(`আরও দেখুন (${PRESETS.filter((p) => filter === "all" || (filter === "dark") === p.dark).length - 3}টি)`, `Show more (${PRESETS.filter((p) => filter === "all" || (filter === "dark") === p.dark).length - 3} more)`)}
         </button>
       )}
-      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{L("ছবির থিম", "Photo themes")}</p>
-      <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {BACKGROUNDS.filter((b) => b.img).map((b) => {
-          const selected = bg === b.key;
-          return (
-            <button key={b.key} type="button" aria-pressed={selected}
-              onClick={() => onBg(b.key)}
-              className="text-left transition-colors duration-200">
-              <span
-                className={`relative block h-[74px] overflow-hidden rounded-xl shadow-sm transition ${selected ? "ring-2 ring-accent-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900" : "ring-1 ring-black/10"}`}
-                style={{ backgroundImage: `url(${b.img})`, backgroundSize: "cover", backgroundPosition: "center" }}
-              >
-                <span className={`absolute inset-x-2.5 bottom-0 top-2.5 block rounded-t-lg px-2 pt-1.5 shadow ${dark ? "bg-[#101019]/85" : "bg-white/85"}`}>
-                  <span className="flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent-500" />
-                    <span className={`h-1.5 w-1.5 rounded-full ${dark ? "bg-white/25" : "bg-slate-300"}`} />
-                    <span className={`h-1.5 w-1.5 rounded-full ${dark ? "bg-white/25" : "bg-slate-300"}`} />
-                  </span>
-                  <span className={`mt-2 block h-1.5 w-4/5 rounded-full ${dark ? "bg-white/30" : "bg-slate-300/90"}`} />
-                  <span className={`mt-1.5 block h-1.5 w-3/5 rounded-full ${dark ? "bg-white/20" : "bg-slate-200"}`} />
-                </span>
-                {selected && (
-                  <span className="absolute right-1.5 top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-accent-500 text-white shadow">
-                    <Check size={11} strokeWidth={3.4} />
-                  </span>
-                )}
-              </span>
-              <span className={`mt-1.5 block truncate text-center text-[11px] font-semibold ${selected ? "text-accent-600 dark:text-accent-300" : "text-slate-500 dark:text-slate-400"}`}>
-                {L(b.bn, b.en)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+
     </div>
   );
 }

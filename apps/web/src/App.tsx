@@ -11,6 +11,7 @@ import { ThemeToggle } from "./components/ui";
 import Toasts from "./components/Toasts";
 import { fireConfetti, toast } from "./components/celebrate";
 import { MobileBottomNav, ScrollProgress, type AccentKey, type BgKey } from "./components/shell";
+import { NotificationsBell, useBuildNotifications } from "./components/Notifications";
 import { buildStages, isTerminal, type Build } from "./lib/types";
 import type { Page } from "./lib/types";
 import Home from "./pages/Home";
@@ -233,6 +234,7 @@ function LiveBuildBar({ currentBuildId, onOpen }: { currentBuildId: string | nul
 
 export default function App() {
   const { user, profile, isGuest, signOut } = useAuth();
+  useBuildNotifications(user?.id);
   const [page, setPage] = useState<Page>("home");
   const [buildId, setBuildId] = useState<string | null>(null);
   const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme") !== "light");
@@ -365,9 +367,7 @@ export default function App() {
       <span className="hidden max-w-[180px] truncate text-sm text-slate-500 dark:text-slate-300 sm:block">
         {profile?.display_name || user.email}
       </span>
-      <button className="btn-ghost !px-3.5 !py-2 text-xs" onClick={() => void signOut()}>
-        <LogOut size={15} /> {L("সাইন আউট", "Sign out")}
-      </button>
+      <NotificationsBell userId={user.id} onOpen={(id) => navigate("console", id)} />
     </>
   ) : (
     <button className="btn-primary !px-4 !py-2 text-xs" onClick={() => navigate("auth")}>
@@ -575,9 +575,7 @@ export default function App() {
             {langToggle}
             {themeButton}
             {user ? (
-              <button className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => void signOut()}>
-                <LogOut size={14} /> {L("সাইন আউট", "Sign out")}
-              </button>
+              <NotificationsBell userId={user.id} onOpen={(id) => navigate("console", id)} />
             ) : (
               <button className="btn-primary !px-3.5 !py-1.5 text-xs" onClick={() => navigate("auth")}>
                 <UserRound size={14} /> {L("সাইন ইন", "Sign in")}

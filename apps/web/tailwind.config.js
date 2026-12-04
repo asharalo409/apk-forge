@@ -5,8 +5,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ["Hind Siliguri", "Poppins", "Inter", "system-ui", "sans-serif"],
-        sans: ["Hind Siliguri", "Inter", "system-ui", "sans-serif"],
+        display: ["Hind Siliguri", "Poppins", "system-ui", "sans-serif"],
+        sans: ["Hind Siliguri", "system-ui", "sans-serif"],
       },
       colors: {
         navy: {

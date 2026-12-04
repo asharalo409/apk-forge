@@ -44,13 +44,51 @@ function supported() {
 
 function faqs() {
   return [
-  { q: L("আমাকে কি প্রোগ্রামিং জানতে হবে?", "Do I need to know programming?"), a: L("না। ওয়েবসাইট বা Android প্রজেক্টের ZIP থাকলেই আপনি শুধু আপলোড করে Build চাপবেন। কারিগরি সব কাজ নিজে থেকেই হয়ে যায়।", "No. If you have a ZIP of a website or an Android project, you only upload it and press Build. Everything technical happens automatically.") },
-  { q: L("কোন ZIP ফাইল APK হতে পারে?", "Which ZIP files can become an APK?"), a: L("যে ZIP-এ আছে ওয়েবসাইট (index.html), React/Vite প্রজেক্ট (package.json), অথবা পূর্ণাঙ্গ Android Studio প্রজেক্ট (settings.gradle আর একটি app module)। ভেতরে বিল্ডযোগ্য অ্যাপ না পেলে ঠিক কী নেই তা জানিয়ে দিই — আমরা কখনো ভুয়া ফলাফল দেখাই না।", "A ZIP containing a website (index.html), a React/Vite project (package.json), or a complete Android Studio project (settings.gradle and an app module). If we cannot find a buildable app inside, we tell you exactly what is missing — we never fake a result.") },
-  { q: L("এটা কি সত্যিই ফ্রি?", "Is it really free?"), a: L("প্ল্যাটফর্মটি ফ্রি টিয়ারে (Vercel, Supabase, GitHub Actions) চালানোর জন্য তৈরি। ফ্রি বিল্ড মিনিট সীমিত, তাই প্রতি ব্যবহারকারীর দৈনিক সীমাসহ বিল্ডগুলো ন্যায্যভাবে লাইনে থাকে।", "The platform is designed to run on free tiers (Vercel, Supabase, GitHub Actions). Free build minutes are limited, so builds are queued fairly with daily limits per user.") },
-  { q: L("Debug নাকি Release APK — কোনটা পাব?", "Debug or Release APK — which do I get?"), a: L("সাধারণভাবে আপনি পাবেন debug APK, যা যেকোনো Android ফোনে ইনস্টল হয়। Release বিল্ড পাওয়া যায় Advanced Settings-এ; Play Store-এ প্রকাশের জন্য পরে নিজের signing key লাগবে।", "By default you get a debug APK that installs on any Android phone. Release builds are available in Advanced Settings; for Play Store publishing you will later want your own signing key.") },
-  { q: L("আমার ফাইল কতদিন থাকে?", "How long are my files kept?"), a: L("আপলোড করা ZIP সাধারণভাবে ২ দিন পর আর APK ৭ দিন পর মুছে যায়। মেয়াদ শেষের আগেই APK ডাউনলোড করে নিন।", "Uploaded ZIPs are deleted after 2 days and APKs after 7 days by default. Download your APK before it expires.") },
-  { q: L("আমার বিল্ড ব্যর্থ হলো কেন?", "Why did my build fail?"), a: L("বিল্ড কনসোলে আসল এরর আর লগ দেখা যায়। সাধারণ কারণ: ZIP-এ জরুরি ফাইল নেই, ওয়েব প্রজেক্ট স্ট্যাটিক বিল্ড তৈরি করে না, অথবা Android প্রজেক্টে অন্য Gradle/JDK সংস্করণ লাগে।", "The Build Console shows the real error and logs. Common causes: the ZIP is missing key files, the web project does not produce a static build, or the Android project needs a different Gradle/JDK version.") },
+  { cat: "general", q: L("আমাকে কি প্রোগ্রামিং জানতে হবে?", "Do I need to know programming?"), a: L("না। ওয়েবসাইট বা Android প্রজেক্টের ZIP থাকলেই আপনি শুধু আপলোড করে Build চাপবেন। কারিগরি সব কাজ নিজে থেকেই হয়ে যায়।", "No. If you have a ZIP of a website or an Android project, you only upload it and press Build. Everything technical happens automatically.") },
+  { cat: "build", q: L("কোন ZIP ফাইল APK হতে পারে?", "Which ZIP files can become an APK?"), a: L("যে ZIP-এ আছে ওয়েবসাইট (index.html), React/Vite প্রজেক্ট (package.json), অথবা পূর্ণাঙ্গ Android Studio প্রজেক্ট (settings.gradle আর একটি app module)। ভেতরে বিল্ডযোগ্য অ্যাপ না পেলে ঠিক কী নেই তা জানিয়ে দিই — আমরা কখনো ভুয়া ফলাফল দেখাই না।", "A ZIP containing a website (index.html), a React/Vite project (package.json), or a complete Android Studio project (settings.gradle and an app module). If we cannot find a buildable app inside, we tell you exactly what is missing — we never fake a result.") },
+  { cat: "general", q: L("এটা কি সত্যিই ফ্রি?", "Is it really free?"), a: L("প্ল্যাটফর্মটি ফ্রি টিয়ারে (Vercel, Supabase, GitHub Actions) চালানোর জন্য তৈরি। ফ্রি বিল্ড মিনিট সীমিত, তাই প্রতি ব্যবহারকারীর দৈনিক সীমাসহ বিল্ডগুলো ন্যায্যভাবে লাইনে থাকে।", "The platform is designed to run on free tiers (Vercel, Supabase, GitHub Actions). Free build minutes are limited, so builds are queued fairly with daily limits per user.") },
+  { cat: "build", q: L("Debug নাকি Release APK — কোনটা পাব?", "Debug or Release APK — which do I get?"), a: L("সাধারণভাবে আপনি পাবেন debug APK, যা যেকোনো Android ফোনে ইনস্টল হয়। Release বিল্ড পাওয়া যায় Advanced Settings-এ; Play Store-এ প্রকাশের জন্য পরে নিজের signing key লাগবে।", "By default you get a debug APK that installs on any Android phone. Release builds are available in Advanced Settings; for Play Store publishing you will later want your own signing key.") },
+  { cat: "download", q: L("আমার ফাইল কতদিন থাকে?", "How long are my files kept?"), a: L("আপলোড করা ZIP সাধারণভাবে ২ দিন পর আর APK ৭ দিন পর মুছে যায়। মেয়াদ শেষের আগেই APK ডাউনলোড করে নিন।", "Uploaded ZIPs are deleted after 2 days and APKs after 7 days by default. Download your APK before it expires.") },
+  { cat: "build", q: L("আমার বিল্ড ব্যর্থ হলো কেন?", "Why did my build fail?"), a: L("বিল্ড কনসোলে আসল এরর আর লগ দেখা যায়। সাধারণ কারণ: ZIP-এ জরুরি ফাইল নেই, ওয়েব প্রজেক্ট স্ট্যাটিক বিল্ড তৈরি করে না, অথবা Android প্রজেক্টে অন্য Gradle/JDK সংস্করণ লাগে।", "The Build Console shows the real error and logs. Common causes: the ZIP is missing key files, the web project does not produce a static build, or the Android project needs a different Gradle/JDK version.") },
   ];
+}
+
+/* FAQ with category tabs — the Jiro "FAQ Vendo" pattern he approved
+   2026-12-04 ("তুমি দেখে কর"): tabs across the top, accordion below.
+   Content and colours unchanged. */
+function FaqSection() {
+  const [tab, setTab] = useState("all");
+  const tabs = [
+    { id: "all", label: L("সব", "All") },
+    { id: "general", label: L("সাধারণ", "General") },
+    { id: "build", label: L("বিল্ড", "Build") },
+    { id: "download", label: L("ডাউনলোড", "Download") },
+  ];
+  const list = faqs().filter((f) => tab === "all" || f.cat === tab);
+  return (
+    <section className="mx-auto max-w-3xl px-4 py-12">
+      <p className="text-center text-xs font-semibold text-accent-500">{L("সাধারণ জিজ্ঞাসা", "FAQ")}</p>
+      <h2 className="mt-2 text-center font-display text-2xl font-semibold tracking-tight sm:text-3xl">{L("সচরাচর জিজ্ঞাসিত প্রশ্ন", "Frequently asked questions")}</h2>
+      <div className="mt-7 flex flex-wrap justify-center gap-2">
+        {tabs.map((t) => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${tab === t.id ? "bg-accent-500 text-white" : "bg-slate-500/10 text-slate-500 hover:bg-slate-500/15 dark:text-slate-300"}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-6 space-y-3">
+        {list.map((f, i) => (
+          <Reveal key={f.q} delay={i * 60}>
+          <details className="card group p-5" open={i === 0}>
+            <summary className="cursor-pointer font-display text-sm font-semibold marker:text-accent-500">{f.q}</summary>
+            <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{f.a}</p>
+          </details>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function flow() {
@@ -354,15 +392,35 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <p className="text-center text-xs font-semibold text-accent-500">{L("কেন APK Forge", "Why APK Forge")}</p>
         <h2 className="mt-2 text-center font-display text-2xl font-semibold tracking-tight sm:text-3xl">{L("সবকিছু হয় নিজে থেকেই", "Everything happens automatically")}</h2>
+        {/* Bento grid — the Jiro "Features 01 Learn.AI" pattern he
+            approved 2026-12-04: one large hero card, smaller cards
+            around it. Same six features, same colours. */}
         <div className="mt-9 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {features().map((f, i) => (
-            <Reveal key={f.title} delay={i * 80}>
-            <div className="card card-hover group h-full p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-500/10 text-accent-500 ring-1 ring-inset ring-accent-500/20 transition-colors duration-300 group-hover:bg-accent-500 group-hover:text-white">
-                <f.icon size={22} />
+            <Reveal key={f.title} delay={i * 80} className={i === 0 ? "col-span-2 lg:row-span-2" : i === 5 ? "col-span-2 lg:col-span-1" : ""}>
+            <div className="card card-hover group flex h-full flex-col p-6">
+              <div className={`flex items-center justify-center rounded-xl bg-accent-500/10 text-accent-500 ring-1 ring-inset ring-accent-500/20 transition-colors duration-300 group-hover:bg-accent-500 group-hover:text-white ${i === 0 ? "h-14 w-14" : "h-12 w-12"}`}>
+                <f.icon size={i === 0 ? 26 : 22} />
               </div>
-              <h3 className="mt-4 font-display text-base font-semibold">{f.title}</h3>
+              <h3 className={`mt-4 font-display font-semibold ${i === 0 ? "text-lg sm:text-xl" : "text-base"}`}>{f.title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{f.text}</p>
+              {i === 0 && (
+                <div className="mt-auto pt-5">
+                  <div className="rounded-2xl bg-slate-500/[.06] p-4 dark:bg-white/[.04]">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-300">
+                      <span>project.zip</span><span className="text-accent-500">86%</span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-500/15">
+                      <div className="h-full w-[86%] rounded-full bg-accent-500" />
+                    </div>
+                    <div className="mt-3 space-y-1.5 text-xs text-slate-400">
+                      <p className="flex items-center gap-1.5"><CheckCircle2 size={13} className="text-emerald-500" /> index.html · package.json · src/</p>
+                      <p className="flex items-center gap-1.5"><CheckCircle2 size={13} className="text-emerald-500" /> {L("ধরন: React + Vite শনাক্ত হয়েছে", "Detected: React + Vite")}</p>
+                      <p className="flex items-center gap-1.5"><Loader2 size={13} className="animate-spin text-accent-500" /> {L("কম্পাইল চলছে…", "Compiling…")}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
             </Reveal>
           ))}
@@ -416,21 +474,8 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-4 py-12">
-        <p className="text-center text-xs font-semibold text-accent-500">{L("সাধারণ জিজ্ঞাসা", "FAQ")}</p>
-        <h2 className="mt-2 text-center font-display text-2xl font-semibold tracking-tight sm:text-3xl">{L("সচরাচর জিজ্ঞাসিত প্রশ্ন", "Frequently asked questions")}</h2>
-        <div className="mt-9 space-y-3">
-          {faqs().map((f, i) => (
-            <Reveal key={f.q} delay={i * 60}>
-            <details className="card group p-5" open={i < 3}>
-              <summary className="cursor-pointer font-display text-sm font-semibold marker:text-accent-500">{f.q}</summary>
-              <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{f.a}</p>
-            </details>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+      {/* FAQ — tabbed (Jiro FAQ Vendo pattern) */}
+      <FaqSection />
 
       {/* Free tier — the limits, stated up front */}
       <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Clock3, Loader2, Moon, Sun, X, XCircle } from "lucide-react";
 import { getLang, L } from "../lib/lang";
 import type { BuildStatus } from "../lib/types";
-import { isSupabaseConfigured } from "../lib/supabase";
+import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 const STATUS_LABELS_BN: Record<string, string> = {
   queued: "অপেক্ষমাণ", uploading: "ZIP আপলোড হচ্ছে", inspecting: "যাচাই হচ্ছে",
@@ -213,4 +213,48 @@ export function CountUp({ end, prefix = "", suffix = "", duration = 1400 }: { en
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
   }, [end, duration]);
   return <span ref={ref}>{prefix}{value}{suffix}</span>;
+}
+
+/* A build's own app icon (migration 0014). The icon file lives in the
+   private `uploads` bucket; a short-lived signed URL is created per
+   path and cached. Any failure — no icon chosen, file missing, policy
+   not yet in place — falls back to the caller's generic tile. */
+const iconUrlCache = new Map<string, string>();
+
+export function AppIcon({ path, size = 40, rounded = 10 }: { path?: string | null; size?: number; rounded?: number }) {
+  const [url, setUrl] = useState<string | null>(path ? iconUrlCache.get(path) ?? null : null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!path || !supabase) return;
+    if (iconUrlCache.has(path)) { setUrl(iconUrlCache.get(path)!); return; }
+    let alive = true;
+    supabase.storage.from("uploads").createSignedUrl(path, 3600)
+      .then(({ data }) => {
+        if (!alive || !data?.signedUrl) return;
+        iconUrlCache.set(path, data.signedUrl);
+        setUrl(data.signedUrl);
+      })
+      .catch(() => { /* fallback tile */ });
+    return () => { alive = false; };
+  }, [path]);
+  if (!path || !url || failed) {
+    return (
+      <span className="flex shrink-0 items-center justify-center bg-emerald-500 text-white" style={{ width: size, height: size, borderRadius: rounded }}>
+        <SmartphoneGlyph size={Math.round(size * 0.45)} />
+      </span>
+    );
+  }
+  return (
+    <img src={url} alt="" width={size} height={size} onError={() => setFailed(true)}
+      className="shrink-0 bg-white object-cover ring-1 ring-slate-900/10"
+      style={{ width: size, height: size, borderRadius: rounded }} />
+  );
+}
+
+function SmartphoneGlyph({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" />
+    </svg>
+  );
 }

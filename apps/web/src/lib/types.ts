@@ -43,6 +43,7 @@ export interface Build {
   aab_file_path: string | null;
   preview_file_path: string | null;
   preview_size: number | null;
+  icon_path: string | null;
   is_public: boolean;
   apk_size: number | null;
   aab_size: number | null;

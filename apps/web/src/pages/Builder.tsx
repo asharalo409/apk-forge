@@ -255,6 +255,43 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
         const { error: iconErr } = await supabase.storage.from("uploads").upload(iconPath, iconFile, { contentType: iconFile.type || "image/png" });
         if (iconErr) iconPath = null; // icon is optional — never block the build for it
       }
+      // No custom icon chosen: try to lift the project's own icon out of
+      // the ZIP (Capacitor assets, a web favicon, or a native project's
+      // launcher icon) so the Gallery/Downloads can show the real app
+      // icon instead of a generic glyph (his ask, 2026-12-04).
+      if (!iconPath) {
+        try {
+          const zip = await JSZip.loadAsync(zipFile);
+          const prefix = detection.rootDir === "." ? "" : `${detection.rootDir}/`;
+          const candidates = [
+            "assets/icon.png", "assets/icon-only.png", "icon.png", "public/icon.png",
+            "src/assets/icon.png", "favicon.png", "public/favicon.png",
+            "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+            "app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+            "app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+            "app/src/main/res/mipmap-hdpi/ic_launcher.png",
+            "app/src/main/res/mipmap-mdpi/ic_launcher.png",
+          ];
+          let hit: string | null = null;
+          for (const c of candidates) {
+            if (zip.file(prefix + c)) { hit = prefix + c; break; }
+            if (zip.file(c)) { hit = c; break; }
+          }
+          if (!hit) {
+            const names = Object.keys(zip.files);
+            hit = names.find((n) => /mipmap-(xxxhdpi|xxhdpi|xhdpi)\/ic_launcher\.png$/i.test(n))
+              ?? names.find((n) => /\/ic_launcher\.png$/i.test(n)) ?? null;
+          }
+          if (hit) {
+            const blob = await zip.file(hit)!.async("blob");
+            if (blob && blob.size > 0 && blob.size < 2_000_000) {
+              const p = `${user.id}/${projectId}-icon.png`;
+              const { error } = await supabase.storage.from("uploads").upload(p, blob, { contentType: "image/png" });
+              if (!error) iconPath = p;
+            }
+          }
+        } catch { /* icon is optional — never block the build for it */ }
+      }
 
       const { error: projErr } = await supabase.from("projects").insert({
         id: projectId, user_id: user.id,
@@ -275,11 +312,14 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
         output_format: outputFormat,
         report_token_hash: tokenHash,
       };
+      if (iconPath) buildRow.icon_path = iconPath;
       let { data: build, error: buildErr } = await supabase.from("builds").insert(buildRow).select("*").single();
-      // Migration 0004 adds output_format; if the live database does not have
-      // the column yet, retry without it so builds keep working meanwhile.
-      if (buildErr && /output_format/.test(buildErr.message)) {
+      // Migrations 0004/0014 add output_format/icon_path; if the live
+      // database does not have a column yet, retry without it so builds
+      // keep working meanwhile.
+      if (buildErr && /(output_format|icon_path)/.test(buildErr.message)) {
         delete buildRow.output_format;
+        delete buildRow.icon_path;
         ({ data: build, error: buildErr } = await supabase.from("builds").insert(buildRow).select("*").single());
       }
       if (buildErr || !build) throw new Error(buildErr?.message ?? L("বিল্ড তৈরি করা যায়নি।", "Could not create the build."));

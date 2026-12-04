@@ -3,7 +3,7 @@ import {
   Layers, Loader2, ScanSearch, ShieldCheck, Signal, Smartphone, Sparkles, Wifi, XCircle, Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { CountUp, Reveal } from "../components/ui";
+import { AppIcon, CountUp, Reveal } from "../components/ui";
 import { fetchPublicBuilds } from "../lib/data";
 import { formatBytes, type DetectionResult, type PublicBuild } from "../lib/types";
 import { detectFromFileList } from "../lib/detect";
@@ -184,7 +184,7 @@ function RecentBuilds({ onNavigate }: { onNavigate: (p: Page) => void }) {
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {builds.map((b) => (
           <button key={b.id} type="button" onClick={() => onNavigate("gallery")} className="card flex items-center gap-3 p-3.5 text-left">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-emerald-500 text-white"><Smartphone size={18} /></span>
+            <AppIcon path={b.icon_path} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">{b.app_name || "Android App"}</span>
               <span className="block truncate text-xs text-slate-400">{formatBytes(b.apk_size ?? b.aab_size)} · v{b.version_name} · {b.builder_name}</span>

@@ -4,7 +4,7 @@ import { CheckCircle2, Download, FileDown, Globe, Loader2, Lock, MonitorSmartpho
 import { deleteBuild, fetchMyBuilds, getApkDownloadUrl, rerunBuild, setBuildPublic } from "../lib/data";
 import { formatClock } from "../lib/progress";
 import { formatBytes, formatDate, isTerminal, type Build, type Page } from "../lib/types";
-import { EmptyState, PageHeader, SetupBanner, StatusBadge, Toggle } from "../components/ui";
+import { AppIcon, EmptyState, PageHeader, SetupBanner, StatusBadge, Toggle } from "../components/ui";
 import { BuildListSkeleton } from "../components/skeletons";
 import { L } from "../lib/lang";
 
@@ -118,7 +118,7 @@ export default function Downloads({ onNavigate }: { onNavigate: (p: Page, buildI
           {builds.map((b) => (
             <div key={b.id} className="card card-hover p-3.5 sm:p-4">
               <div className="flex items-center gap-3">
-                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-white ${b.apk_file_path || b.aab_file_path ? "bg-emerald-500" : "bg-accent-500"}`}><Smartphone size={18} /></div>
+                <AppIcon path={b.icon_path} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-sm font-semibold leading-tight">{b.app_name || L("Android অ্যাপ", "Android App")}</p>
                   <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">

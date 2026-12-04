@@ -82,16 +82,16 @@ function snapshot(page) {
   const links = PAGES.filter((p) => p.route !== page.route)
     .map(
       (p) =>
-        `<a href="/${p.route}" style="color:#A5B4FC;margin-right:14px;text-decoration:none">${p.heading.split("—")[0].trim()}</a>`,
+        `<a href="/${p.route}" style="color:#6366F1;margin-right:14px;text-decoration:none">${p.heading.split("—")[0].trim()}</a>`,
     )
     .join("");
-  return `<div style="min-height:100vh;background:#070B14;color:#E2E8F0;font-family:'Hind Siliguri',system-ui,sans-serif;padding:48px 20px;box-sizing:border-box">
+  return `<div style="min-height:100vh;background:#F6F7FB;color:#1E293B;font-family:'Hind Siliguri',system-ui,sans-serif;padding:48px 20px;box-sizing:border-box">
   <main style="max-width:720px;margin:0 auto">
-    <p style="font-size:14px;letter-spacing:.08em;color:#A5B4FC;margin:0 0 12px">APK FORGE</p>
-    <h1 style="font-size:34px;line-height:1.25;margin:0 0 16px;color:#F8FAFC">${page.heading}</h1>
-    <p style="font-size:17px;line-height:1.7;color:#CBD5E1;margin:0 0 28px">${page.body}</p>
+    <p style="font-size:14px;letter-spacing:.08em;color:#6366F1;margin:0 0 12px">APK FORGE</p>
+    <h1 style="font-size:34px;line-height:1.25;margin:0 0 16px;color:#0F172A">${page.heading}</h1>
+    <p style="font-size:17px;line-height:1.7;color:#334155;margin:0 0 28px">${page.body}</p>
     <nav style="font-size:15px;line-height:2">${links}</nav>
-    <p style="margin-top:32px;color:#94A3B8;font-size:14px">লোড হচ্ছে…</p>
+    <p style="margin-top:32px;color:#64748B;font-size:14px">লোড হচ্ছে…</p>
   </main>
 </div>`;
 }

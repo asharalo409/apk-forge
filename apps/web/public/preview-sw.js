@@ -10,7 +10,11 @@
    a second worker that would replace this one. App caches are named
    "apkforge-app-*"; preview caches are "app-preview-*" and are never
    touched by the app-cache cleanup. */
-const APP_CACHE = "apkforge-app-v1";
+/* v2 (2026-12-04): v1 stored EVERY page's HTML under the "/" key, so the
+   offline shell for the home page became whichever page was visited last
+   (users landed on Tools instead of Home). v2 caches each page under its
+   own URL; bumping the name makes activate delete the poisoned v1 cache. */
+const APP_CACHE = "apkforge-app-v2";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(APP_CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon.svg"])).catch(() => undefined).then(() => self.skipWaiting()),
@@ -61,16 +65,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (event.request.mode === "navigate") {
-    // Pages: network-first so new deploys land at once; the cached shell
-    // answers when the phone is offline.
+    // Pages: network-first so new deploys land at once; each page is cached
+    // under its OWN URL and the offline fallback serves that page (or the
+    // home shell) — never some other page stored under "/".
     event.respondWith(
       fetch(event.request)
         .then((res) => {
           const copy = res.clone();
-          void caches.open(APP_CACHE).then((c) => c.put("/", copy));
+          void caches.open(APP_CACHE).then((c) => c.put(event.request, copy));
           return res;
         })
-        .catch(() => caches.match("/")),
+        .catch(() => caches.match(event.request).then((hit) => hit || caches.match("/"))),
     );
   }
 });

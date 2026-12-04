@@ -312,7 +312,10 @@ function MainApp() {
   }
   const [page, setPage] = useState<Page>(() => pathToRoute(window.location.pathname).page);
   const [buildId, setBuildId] = useState<string | null>(() => pathToRoute(window.location.pathname).buildId);
-  const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme") !== "light");
+  /* Light is the default (his order 2026-12-04): dark only when the user
+     explicitly chose it and it is saved as "dark". The old default
+     (!== "light") made every new visitor land in dark mode. */
+  const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme") === "dark");
   const [accent, setAccent] = useState<AccentKey>(() => (localStorage.getItem("apkforge_accent") as AccentKey) || "violet");
   const [bgTheme, setBgTheme] = useState<BgKey>(() => {
     const saved = localStorage.getItem("apkforge_bg");

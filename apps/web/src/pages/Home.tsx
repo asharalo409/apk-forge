@@ -211,52 +211,65 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
               </div>
             </div>
 
-            {/* Phone mockup — a stylised preview of the build console,
-                dressed up 2026-12-04 at his ask ("এই মোবাইলটা আরো সুন্দর
-                কর"): metal frame, side buttons, status bar, camera dot,
-                home indicator — a real phone, not a plain rounded box. */}
-            <div className="phone-scene relative mx-auto w-full max-w-[330px] select-none" aria-hidden="true">
-              <div className="phone-3d relative mx-auto w-[272px] rounded-[2.9rem] bg-navy-950 p-[9px] shadow-2xl ring-1 ring-white/25 ring-offset-2 ring-offset-navy-900">
-                {/* Side buttons */}
-                <span className="absolute -left-[2.5px] top-28 h-10 w-[3px] rounded-full bg-navy-700" />
-                <span className="absolute -left-[2.5px] top-40 h-14 w-[3px] rounded-full bg-navy-700" />
-                <span className="absolute -right-[2.5px] top-32 h-16 w-[3px] rounded-full bg-navy-700" />
-                <div className="relative overflow-hidden rounded-[2.35rem] bg-gradient-to-b from-navy-900 to-navy-950 px-4 pb-4 pt-2.5 text-white">
-                  {/* Status bar + camera */}
-                  <div className="relative flex items-center justify-between px-1.5 text-[10px] font-semibold text-slate-300">
-                    <span className="tabular-nums tracking-wide">9:41</span>
-                    <span className="absolute left-1/2 top-0 flex h-[18px] w-[74px] -translate-x-1/2 items-center justify-end rounded-full bg-black pr-2">
-                      <span className="h-[7px] w-[7px] rounded-full bg-navy-800 ring-1 ring-white/15" />
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Signal size={11} />
-                      <Wifi size={11} />
-                      <BatteryFull size={14} />
-                    </span>
+            {/* Phone mockup — iPhone-style, dressed up 2026-12-04 at his
+                asks ("এই মোবাইলটা আরো সুন্দর কর", then "আইফোনের মতো হবে,
+                আসল ফোনের মতো লুক" + bigger size): titanium frame edge,
+                black bezel, Dynamic Island with a lens glint, iOS status
+                bar, side buttons (mute switch, volume, power), glass
+                sheen and a soft floor shadow. */}
+            <div className="phone-scene relative mx-auto w-full max-w-[370px] select-none" aria-hidden="true">
+              {/* Floor shadow */}
+              <div className="absolute -bottom-7 left-1/2 h-10 w-[78%] -translate-x-1/2 rounded-[100%] bg-navy-950/35 blur-2xl dark:bg-black/60" />
+              <div className="phone-3d relative mx-auto w-[302px] rounded-[3.3rem] bg-gradient-to-br from-zinc-200 via-zinc-400 to-zinc-600 p-[3px] sm:w-[322px]">
+                {/* Side buttons — mute switch + volume (left), power (right) */}
+                <span className="absolute -left-[3px] top-[104px] h-6 w-[3.5px] rounded-full bg-zinc-400" />
+                <span className="absolute -left-[3px] top-[140px] h-12 w-[3.5px] rounded-full bg-zinc-400" />
+                <span className="absolute -left-[3px] top-[196px] h-12 w-[3.5px] rounded-full bg-zinc-400" />
+                <span className="absolute -right-[3px] top-[150px] h-[74px] w-[3.5px] rounded-full bg-zinc-400" />
+                {/* Black bezel */}
+                <div className="rounded-[3.15rem] bg-black p-[7px]">
+                  {/* Screen */}
+                  <div className="relative overflow-hidden rounded-[2.75rem] bg-gradient-to-b from-navy-900 to-navy-950 px-5 pb-5 pt-3 text-white">
+                    {/* Status bar + Dynamic Island */}
+                    <div className="relative flex items-center justify-between px-1.5 text-[11px] font-semibold text-slate-200">
+                      <span className="tabular-nums tracking-wide">9:41</span>
+                      <span className="absolute left-1/2 top-[-2px] flex h-[22px] w-[86px] -translate-x-1/2 items-center justify-end rounded-full bg-black pr-2.5 ring-1 ring-white/[.07]">
+                        <span className="relative h-[8px] w-[8px] rounded-full bg-navy-800 ring-1 ring-white/15">
+                          <span className="absolute left-[1.5px] top-[1.5px] h-[3px] w-[3px] rounded-full bg-sky-400/70" />
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <Signal size={12} />
+                        <Wifi size={12} />
+                        <BatteryFull size={15} />
+                      </span>
+                    </div>
+                    <div className="mt-8 flex items-center gap-3">
+                      <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[15px] bg-accent-500 shadow-inner ring-1 ring-white/25"><Smartphone size={24} /></span>
+                      <span>
+                        <span className="block font-display text-base font-semibold leading-tight">My App</span>
+                        <span className="block text-[11px] text-slate-400">com.myapp · v1.0</span>
+                      </span>
+                      <span className="ml-auto font-display text-[22px] font-semibold tabular-nums text-accent-300">86%</span>
+                    </div>
+                    <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+                      <div className="bar-fill h-full rounded-full bg-accent-400" />
+                    </div>
+                    <div className="mt-5 space-y-3.5 text-[13.5px]">
+                      <p className="flex items-center gap-2.5 text-slate-200"><CheckCircle2 size={16} className="shrink-0 text-emerald-400" /> {L("ZIP আপলোড হচ্ছে", "Uploading ZIP")}</p>
+                      <p className="flex items-center gap-2.5 text-slate-200"><CheckCircle2 size={16} className="shrink-0 text-emerald-400" /> {L("প্রজেক্টের ধরন শনাক্ত হচ্ছে", "Detecting project type")}</p>
+                      <p className="flex items-center gap-2.5 font-semibold text-white"><Loader2 size={16} className="shrink-0 animate-spin text-accent-300" /> {L("অ্যাপ কম্পাইল হচ্ছে", "Compiling application")}</p>
+                      <p className="flex items-center gap-2.5 text-slate-500"><span className="ml-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-slate-600" /> {L("Android APK তৈরি হচ্ছে", "Generating Android APK")}</p>
+                    </div>
+                    <div className="mt-7 flex items-center justify-center gap-2 rounded-2xl bg-accent-500 py-3 font-display text-[15px] font-semibold">
+                      <Download size={17} /> {L("APK ডাউনলোড", "Download APK")}
+                    </div>
+                    {/* Home indicator */}
+                    <div className="mx-auto mt-5 h-[5px] w-28 rounded-full bg-white/35" />
+                    {/* Glass sheen */}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[.09] via-transparent to-transparent" />
+                    <div className="pointer-events-none absolute -left-12 -top-20 h-48 w-28 rotate-12 bg-white/[.05] blur-md" />
                   </div>
-                  <div className="mt-6 flex items-center gap-3">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-accent-500 shadow-inner ring-1 ring-white/25"><Smartphone size={22} /></span>
-                    <span>
-                      <span className="block font-display text-[15px] font-semibold leading-tight">My App</span>
-                      <span className="block text-[11px] text-slate-400">com.myapp · v1.0</span>
-                    </span>
-                    <span className="ml-auto font-display text-xl font-semibold tabular-nums text-accent-300">86%</span>
-                  </div>
-                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
-                    <div className="bar-fill h-full rounded-full bg-accent-400" />
-                  </div>
-                  <div className="mt-5 space-y-3 text-[13px]">
-                    <p className="flex items-center gap-2.5 text-slate-200"><CheckCircle2 size={16} className="shrink-0 text-emerald-400" /> {L("ZIP আপলোড হচ্ছে", "Uploading ZIP")}</p>
-                    <p className="flex items-center gap-2.5 text-slate-200"><CheckCircle2 size={16} className="shrink-0 text-emerald-400" /> {L("প্রজেক্টের ধরন শনাক্ত হচ্ছে", "Detecting project type")}</p>
-                    <p className="flex items-center gap-2.5 font-semibold text-white"><Loader2 size={16} className="shrink-0 animate-spin text-accent-300" /> {L("অ্যাপ কম্পাইল হচ্ছে", "Compiling application")}</p>
-                    <p className="flex items-center gap-2.5 text-slate-500"><span className="ml-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-slate-600" /> {L("Android APK তৈরি হচ্ছে", "Generating Android APK")}</p>
-                  </div>
-                  <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-accent-500 py-2.5 font-display text-sm font-semibold">
-                    <Download size={16} /> {L("APK ডাউনলোড", "Download APK")}
-                  </div>
-                  {/* Home indicator */}
-                  <div className="mx-auto mt-4 h-1 w-24 rounded-full bg-white/30" />
-                  <div className="pointer-events-none absolute -left-10 -top-16 h-40 w-24 rotate-12 bg-white/[.06] blur-md" />
                 </div>
               </div>
               <div className="chip-pop absolute -left-3 top-14 sm:-left-8" style={{ animationDelay: "600ms" }}>

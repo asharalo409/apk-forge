@@ -1,6 +1,6 @@
 import {
-  ArrowRight, BatteryFull, CheckCircle2, CloudUpload, Compass, Cpu, Download, FileArchive, Globe2, Hammer,
-  Layers, Loader2, MessageCircle, Music, Phone, ScanSearch, ShieldCheck, Signal, Smartphone, Sparkles, Wifi, XCircle, Zap,
+  ArrowRight, BatteryFull, CheckCircle2, CloudUpload, Cpu, Download, FileArchive, Globe2, Hammer,
+  Layers, Loader2, ScanSearch, ShieldCheck, Signal, Smartphone, Sparkles, Wifi, XCircle, Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CountUp, Reveal } from "../components/ui";
@@ -223,9 +223,9 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
               {/* Floor shadow */}
               <div className="absolute -bottom-7 left-1/2 h-10 w-[78%] -translate-x-1/2 rounded-[100%] bg-navy-950/35 blur-2xl dark:bg-black/60" />
               <div className="phone-3d relative mx-auto w-[284px] sm:w-[304px]">
-                {/* Steel thickness — full silhouettes behind the front */}
-                <div className="absolute inset-0 -translate-x-[13px] translate-y-[9px] rounded-[2.9rem] bg-gradient-to-br from-zinc-500 via-zinc-600 to-zinc-400" />
-                <div className="absolute inset-0 -translate-x-[6.5px] translate-y-[4.5px] rounded-[2.9rem] bg-gradient-to-br from-zinc-200 via-zinc-300 to-zinc-400" />
+                {/* v6: the stacked steel silhouettes (v5) read as a thick
+                    grey band and poked out at the bottom-right corner —
+                    removed at his word. One clean steel frame only. */}
                 {/* Front face */}
                 <div className="relative rounded-[2.9rem] bg-gradient-to-br from-zinc-100 via-zinc-300 to-zinc-500 p-[3px]">
                   {/* Side buttons — mute switch + volume (left), power (right) */}
@@ -236,7 +236,7 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
                   {/* Black bezel */}
                   <div className="rounded-[2.78rem] bg-black p-[6px]">
                     {/* Screen — vivid iOS-style wallpaper */}
-                    <div className="relative flex min-h-[560px] flex-col overflow-hidden rounded-[2.42rem] bg-[linear-gradient(165deg,#1d4ed8_0%,#6d28d9_42%,#be185d_78%,#ea580c_115%)] px-4 pb-4 pt-3 text-white sm:min-h-[580px]">
+                    <div className="relative overflow-hidden rounded-[2.42rem] bg-[linear-gradient(165deg,#1d4ed8_0%,#6d28d9_42%,#be185d_78%,#ea580c_115%)] px-4 pb-4 pt-3 text-white">
                       {/* Status bar + Dynamic Island */}
                       <div className="relative flex items-center justify-between px-1.5 text-[11px] font-semibold text-white">
                         <span className="tabular-nums tracking-wide">9:41</span>
@@ -291,15 +291,9 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
                           <Download size={16} /> {L("APK ডাউনলোড", "Download APK")}
                         </div>
                       </div>
-                      {/* iOS dock */}
-                      <div className="relative mt-auto flex items-center justify-between rounded-[1.45rem] bg-white/[.18] px-3.5 py-2.5 ring-1 ring-white/20 backdrop-blur-md">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-emerald-500 shadow-inner ring-1 ring-white/25"><Phone size={19} /></span>
-                        <span className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-sky-500 shadow-inner ring-1 ring-white/25"><Compass size={19} /></span>
-                        <span className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-green-500 shadow-inner ring-1 ring-white/25"><MessageCircle size={19} /></span>
-                        <span className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-rose-500 shadow-inner ring-1 ring-white/25"><Music size={19} /></span>
-                      </div>
-                      {/* Home indicator */}
-                      <div className="mx-auto mt-3 h-[5px] w-28 shrink-0 rounded-full bg-white/50" />
+                      {/* Home indicator (the iOS dock was removed at his
+                          word 2026-12-04 — "নিচের এগুলো বাদ দাও") */}
+                      <div className="mx-auto mt-4 h-[5px] w-28 rounded-full bg-white/50" />
                       {/* Glass sheen + edge light, like light on real glass */}
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[.13] via-transparent to-transparent" />
                       <div className="pointer-events-none absolute -left-12 -top-20 h-48 w-28 rotate-12 bg-white/[.07] blur-md" />

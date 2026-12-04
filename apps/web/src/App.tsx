@@ -313,9 +313,11 @@ function MainApp() {
   const [page, setPage] = useState<Page>(() => pathToRoute(window.location.pathname).page);
   const [buildId, setBuildId] = useState<string | null>(() => pathToRoute(window.location.pathname).buildId);
   /* Light is the default (his order 2026-12-04): dark only when the user
-     explicitly chose it and it is saved as "dark". The old default
-     (!== "light") made every new visitor land in dark mode. */
-  const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme") === "dark");
+     explicitly chose it. The key is versioned (_v2) because the old buggy
+     default auto-saved "dark" into the old key on every visit — that
+     poisoned value must be ignored once, or existing visitors stay dark
+     forever even though they never chose it. */
+  const [dark, setDark] = useState(() => localStorage.getItem("apkforge_theme_v2") === "dark");
   const [accent, setAccent] = useState<AccentKey>(() => (localStorage.getItem("apkforge_accent") as AccentKey) || "violet");
   const [bgTheme, setBgTheme] = useState<BgKey>(() => {
     const saved = localStorage.getItem("apkforge_bg");
@@ -338,7 +340,8 @@ function MainApp() {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("apkforge_theme", dark ? "dark" : "light");
+    localStorage.setItem("apkforge_theme_v2", dark ? "dark" : "light");
+    localStorage.removeItem("apkforge_theme");
   }, [dark]);
 
   useEffect(() => {

@@ -38,7 +38,7 @@
       try {
         document.documentElement.dataset.accent = localStorage.getItem("apkforge_accent") || "violet";
         /* Light by default; dark only if the user saved that choice. */
-        if (localStorage.getItem("apkforge_theme") === "dark") document.documentElement.classList.add("dark");
+        if (localStorage.getItem("apkforge_theme_v2") === "dark") document.documentElement.classList.add("dark");
       } catch (e) { /* private mode */ }
     </script>
     <div id="root"></div>

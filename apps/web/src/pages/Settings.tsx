@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Ban, CheckCircle2, Gauge, Loader2, Save, Settings2, UserRound } from "lucide-react";
+import { Ban, Bell, BellOff, CheckCircle2, Gauge, Loader2, Save, Settings2, UserRound } from "lucide-react";
+import { disableSysNotif, enableSysNotif, sysNotifPref } from "../components/Notifications";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { fetchMyUsageLimits, updateProfile } from "../lib/data";
@@ -26,6 +27,23 @@ export default function SettingsPage({ appearance, onNavigate }: { appearance: A
   const [displayName, setDisplayName] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [nameMsg, setNameMsg] = useState("");
+  const [sysNotif, setSysNotif] = useState<boolean>(() => sysNotifPref());
+  const [sysNotifMsg, setSysNotifMsg] = useState("");
+
+  async function toggleSysNotif() {
+    setSysNotifMsg("");
+    if (sysNotif) {
+      disableSysNotif();
+      setSysNotif(false);
+      setSysNotifMsg(L("বন্ধ করা হয়েছে।", "Turned off."));
+      return;
+    }
+    const ok = await enableSysNotif();
+    setSysNotif(ok);
+    setSysNotifMsg(ok
+      ? L("চালু হয়েছে — বিল্ড শেষ হলেই ফোনে নোটিফিকেশন আসবে।", "On — you will get a phone notification when a build finishes.")
+      : L("ব্রাউজার অনুমতি দেয়নি। ব্রাউজারের সাইট সেটিংসে নোটিফিকেশন Allow করুন।", "The browser did not grant permission. Allow notifications in the browser's site settings."));
+  }
 
   useEffect(() => {
     if (user) void fetchMyUsageLimits(user.id).then(setLimits).catch(() => {});
@@ -60,6 +78,25 @@ export default function SettingsPage({ appearance, onNavigate }: { appearance: A
       </h2>
       <div className="mt-4">
         <AppearancePanel {...appearance} />
+      </div>
+
+      {/* Notifications — system notification when a build finishes */}
+      <h2 className="mt-10 flex items-center gap-2 font-display text-lg font-bold tracking-tight">
+        <Bell size={20} className="text-accent-500" /> {L("নোটিফিকেশন", "Notifications")}
+      </h2>
+      <div className="card mt-4 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">{L("বিল্ড শেষ হলে ফোনে জানান", "Phone notification when a build finishes")}</p>
+            <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              {L("চালু করলে বিল্ড সম্পূর্ণ বা ব্যর্থ হলেই ফোনে সিস্টেম নোটিফিকেশন আসবে — APK Forge ব্রাউজারে ব্যাকগ্রাউন্ডে থাকলেও। নোটিফিকেশনে চাপ দিলেই ওই বিল্ডের পেজ খুলবে।", "When on, a completed or failed build raises a system notification on this phone — even while APK Forge is in the background. Tapping it opens that build's page.")}
+            </p>
+          </div>
+          <button className={sysNotif ? "btn-ghost shrink-0 !px-4 !py-2.5 text-xs" : "btn-primary shrink-0 !px-4 !py-2.5 text-xs"} onClick={() => void toggleSysNotif()}>
+            {sysNotif ? <><BellOff size={15} /> {L("বন্ধ করুন", "Turn off")}</> : <><Bell size={15} /> {L("চালু করুন", "Turn on")}</>}
+          </button>
+        </div>
+        {sysNotifMsg && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{sysNotifMsg}</p>}
       </div>
 
       {user ? (

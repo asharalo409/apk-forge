@@ -41,6 +41,53 @@ export function pushNotification(userId: string, n: Omit<AppNotification, "id" |
   if (list.some((x) => x.buildId === n.buildId && x.kind === n.kind)) return;
   list.unshift({ ...n, id: `${n.buildId}:${n.kind}`, at: Date.now(), read: false });
   saveNotifs(userId, list);
+  fireSystemNotification(n.kind, n.appName, n.buildId);
+}
+
+/* --- System (phone/browser) notifications — audit 3.3, client half -------
+   When the user opts in (Settings → নোটিফিকেশন), a build finishing also
+   raises a real system notification through the service worker, so it is
+   seen even when the APK Forge tab is in the background. No server or
+   subscription is needed for this half; email notifications still go
+   through the support-notify function once Resend is configured. */
+const SYS_KEY = "apkforge_sysnotif";
+
+export function sysNotifPref(): boolean {
+  try { return localStorage.getItem(SYS_KEY) === "on"; } catch { return false; }
+}
+
+export async function enableSysNotif(): Promise<boolean> {
+  if (!("Notification" in window)) return false;
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") return false;
+    localStorage.setItem(SYS_KEY, "on");
+    return true;
+  } catch { return false; }
+}
+
+export function disableSysNotif() {
+  try { localStorage.setItem(SYS_KEY, "off"); } catch { /* private mode */ }
+}
+
+function fireSystemNotification(kind: NotifKind, appName: string, buildId: string) {
+  if (!sysNotifPref() || !("Notification" in window) || Notification.permission !== "granted") return;
+  const body = KIND_UI[kind].text(appName);
+  const url = buildId.startsWith("support-") ? "/help" : `/build/${buildId}`;
+  const options: NotificationOptions = {
+    body,
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+    tag: `${buildId}:${kind}`,
+    data: { url },
+  };
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.ready
+      .then((reg) => reg.showNotification("APK Forge", options))
+      .catch(() => { try { new Notification("APK Forge", options); } catch { /* blocked */ } });
+  } else {
+    try { new Notification("APK Forge", options); } catch { /* blocked */ }
+  }
 }
 
 /** Watch the signed-in user's builds and record a notification whenever one

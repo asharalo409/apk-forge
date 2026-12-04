@@ -24,6 +24,21 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/* Build-finished system notifications (audit 3.3): tapping one focuses the
+   app (or opens it) on the build's console page. */
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) {
+        if ("navigate" in w) { void w.navigate(target); return w.focus(); }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;

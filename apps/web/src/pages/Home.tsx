@@ -1,6 +1,6 @@
 import {
-  ArrowRight, CheckCircle2, CloudUpload, Cpu, Download, FileArchive, Globe2, Hammer,
-  Layers, Loader2, ScanSearch, ShieldCheck, Smartphone, Sparkles, XCircle, Zap,
+  ArrowRight, BatteryFull, CheckCircle2, CloudUpload, Cpu, Download, FileArchive, Globe2, Hammer,
+  Layers, Loader2, ScanSearch, ShieldCheck, Signal, Smartphone, Sparkles, Wifi, XCircle, Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CountUp, Reveal } from "../components/ui";
@@ -211,18 +211,36 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
               </div>
             </div>
 
-            {/* 3D phone — a stylised preview of the build console */}
+            {/* Phone mockup — a stylised preview of the build console,
+                dressed up 2026-12-04 at his ask ("এই মোবাইলটা আরো সুন্দর
+                কর"): metal frame, side buttons, status bar, camera dot,
+                home indicator — a real phone, not a plain rounded box. */}
             <div className="phone-scene relative mx-auto w-full max-w-[330px] select-none" aria-hidden="true">
-              <div className="phone-3d relative mx-auto w-[268px] rounded-[2.6rem] border border-white/25 bg-navy-950 p-2.5">
-                <div className="relative overflow-hidden rounded-[2.1rem] bg-gradient-to-b from-navy-900 to-navy-950 px-4 pb-5 pt-3 text-white">
-                  <div className="mx-auto mb-4 h-5 w-24 rounded-full bg-black/70" />
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-500"><Smartphone size={20} /></span>
+              <div className="phone-3d relative mx-auto w-[272px] rounded-[2.9rem] bg-navy-950 p-[9px] shadow-2xl ring-1 ring-white/25 ring-offset-2 ring-offset-navy-900">
+                {/* Side buttons */}
+                <span className="absolute -left-[2.5px] top-28 h-10 w-[3px] rounded-full bg-navy-700" />
+                <span className="absolute -left-[2.5px] top-40 h-14 w-[3px] rounded-full bg-navy-700" />
+                <span className="absolute -right-[2.5px] top-32 h-16 w-[3px] rounded-full bg-navy-700" />
+                <div className="relative overflow-hidden rounded-[2.35rem] bg-gradient-to-b from-navy-900 to-navy-950 px-4 pb-4 pt-2.5 text-white">
+                  {/* Status bar + camera */}
+                  <div className="relative flex items-center justify-between px-1.5 text-[10px] font-semibold text-slate-300">
+                    <span className="tabular-nums tracking-wide">9:41</span>
+                    <span className="absolute left-1/2 top-0 flex h-[18px] w-[74px] -translate-x-1/2 items-center justify-end rounded-full bg-black pr-2">
+                      <span className="h-[7px] w-[7px] rounded-full bg-navy-800 ring-1 ring-white/15" />
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Signal size={11} />
+                      <Wifi size={11} />
+                      <BatteryFull size={14} />
+                    </span>
+                  </div>
+                  <div className="mt-6 flex items-center gap-3">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-accent-500 shadow-inner ring-1 ring-white/25"><Smartphone size={22} /></span>
                     <span>
-                      <span className="block font-display text-sm font-semibold leading-tight">My App</span>
+                      <span className="block font-display text-[15px] font-semibold leading-tight">My App</span>
                       <span className="block text-[11px] text-slate-400">com.myapp · v1.0</span>
                     </span>
-                    <span className="ml-auto font-display text-lg font-semibold tabular-nums text-accent-300">86%</span>
+                    <span className="ml-auto font-display text-xl font-semibold tabular-nums text-accent-300">86%</span>
                   </div>
                   <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
                     <div className="bar-fill h-full rounded-full bg-accent-400" />
@@ -236,6 +254,8 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
                   <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-accent-500 py-2.5 font-display text-sm font-semibold">
                     <Download size={16} /> {L("APK ডাউনলোড", "Download APK")}
                   </div>
+                  {/* Home indicator */}
+                  <div className="mx-auto mt-4 h-1 w-24 rounded-full bg-white/30" />
                   <div className="pointer-events-none absolute -left-10 -top-16 h-40 w-24 rotate-12 bg-white/[.06] blur-md" />
                 </div>
               </div>

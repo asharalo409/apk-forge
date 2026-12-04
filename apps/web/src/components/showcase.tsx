@@ -83,8 +83,20 @@ export function TerminalHero() {
 --------------------------------------------------------------------------- */
 export function ParticleField() {
   const ref = useRef<HTMLCanvasElement>(null);
+  /* This hero dot-network is part of the background animation, so it obeys
+     the same Settings choice (his report 2026-12-04: with "বন্ধ" pressed the
+     dots were STILL visible — this canvas ignored the setting entirely).
+     It shows only when the saved mode includes atoms ("atoms" / "all");
+     Home remounts on navigation, so a changed setting is picked up. */
+  const [enabled] = useState(() => {
+    try {
+      const m = localStorage.getItem("apkforge_anim");
+      return m === "atoms" || m === "all";
+    } catch { return false; }
+  });
 
   useEffect(() => {
+    if (!enabled) return;
     const canvas = ref.current;
     if (!canvas) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -147,8 +159,9 @@ export function ParticleField() {
     }
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); observer.disconnect(); };
-  }, []);
+  }, [enabled]);
 
+  if (!enabled) return null;
   return <canvas ref={ref} className="absolute inset-0 h-full w-full opacity-70" aria-hidden="true" />;
 }
 

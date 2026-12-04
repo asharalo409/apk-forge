@@ -108,8 +108,8 @@ html.dark body {
 }
 
 @keyframes phone-sway {
-  0%, 100% { transform: rotateY(-13deg) rotateX(4deg) translateY(0); }
-  50% { transform: rotateY(-5deg) rotateX(1deg) translateY(-12px); }
+  0%, 100% { transform: rotateY(-8deg) rotateX(2deg) translateY(0); }
+  50% { transform: rotateY(-4deg) rotateX(1deg) translateY(-8px); }
 }
 .phone-scene { perspective: 1200px; }
 .phone-3d {

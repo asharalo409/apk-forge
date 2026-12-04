@@ -220,19 +220,25 @@ export default function Home({ onNavigate }: { onNavigate: (p: Page) => void }) 
                 screen: clock + progress widgets on the wallpaper, the
                 build console as a glass sheet, and an iOS dock. */}
             <div className="phone-scene relative mx-auto w-full max-w-[370px] select-none" aria-hidden="true">
-              {/* Floor shadow */}
-              <div className="absolute -bottom-7 left-1/2 h-10 w-[78%] -translate-x-1/2 rounded-[100%] bg-navy-950/35 blur-2xl dark:bg-black/60" />
               <div className="phone-3d relative mx-auto w-[284px] sm:w-[304px]">
-                {/* v6: the stacked steel silhouettes (v5) read as a thick
-                    grey band and poked out at the bottom-right corner —
-                    removed at his word. One clean steel frame only. */}
+                {/* v7 — the side, at last, the way the render shows it and
+                    he marked it (green strokes on the reference): ONE deep
+                    steel silhouette offset ONLY to the left (no vertical
+                    shift, single layer), so a uniform metal band runs the
+                    whole left edge and around both corners — no white
+                    corner patches, no thick grey slab. The frame gradient
+                    is evened out so the corners no longer flare white, and
+                    the blurred floor ellipse (a pale patch at the bottom
+                    right in his screenshots) is gone. */}
+                <div className="absolute inset-0 -translate-x-3 rounded-[2.9rem] bg-gradient-to-b from-slate-500 via-slate-700 to-slate-500" />
                 {/* Front face */}
-                <div className="relative rounded-[2.9rem] bg-gradient-to-br from-zinc-100 via-zinc-300 to-zinc-500 p-[3px]">
-                  {/* Side buttons — mute switch + volume (left), power (right) */}
-                  <span className="absolute -left-[3.5px] top-[102px] h-6 w-[3.5px] rounded-full bg-zinc-300" />
-                  <span className="absolute -left-[3.5px] top-[138px] h-12 w-[3.5px] rounded-full bg-zinc-300" />
-                  <span className="absolute -left-[3.5px] top-[194px] h-12 w-[3.5px] rounded-full bg-zinc-300" />
-                  <span className="absolute -right-[3.5px] top-[148px] h-[74px] w-[3.5px] rounded-full bg-zinc-400" />
+                <div className="relative rounded-[2.9rem] bg-gradient-to-br from-zinc-300 via-zinc-400 to-zinc-400 p-[3px]">
+                  {/* Side buttons — mute + volume sit ON the steel side
+                      band (left), power on the frame edge (right) */}
+                  <span className="absolute -left-[11px] top-[102px] h-6 w-[3.5px] rounded-full bg-slate-800" />
+                  <span className="absolute -left-[11px] top-[138px] h-12 w-[3.5px] rounded-full bg-slate-800" />
+                  <span className="absolute -left-[11px] top-[194px] h-12 w-[3.5px] rounded-full bg-slate-800" />
+                  <span className="absolute -right-[3.5px] top-[148px] h-[74px] w-[3.5px] rounded-full bg-zinc-500" />
                   {/* Black bezel */}
                   <div className="rounded-[2.78rem] bg-black p-[6px]">
                     {/* Screen — vivid iOS-style wallpaper */}

@@ -115,6 +115,11 @@ html.dark body {
 .phone-3d {
   transform-style: preserve-3d;
   animation: phone-sway 7s ease-in-out infinite;
+  /* The radius matters: without it the wrapper is a RECTANGLE and its
+     inset ring + shadow trace square corners that poke out past the
+     phone's rounded corners as small white bits (his corner complaint
+     through v4–v7, 2026-12-04). */
+  border-radius: 2.9rem;
   box-shadow: 2.5rem 3rem 5rem -1.5rem rgba(2,6,23,.55), 0 0 0 1px rgba(255,255,255,.08) inset;
 }
 @keyframes bar-fill {

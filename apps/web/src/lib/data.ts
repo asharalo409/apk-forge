@@ -67,18 +67,31 @@ export async function rerunBuild(old: Build): Promise<string> {
   if (!uid) throw new Error(L("আবার বিল্ড করতে সাইন ইন করা থাকতে হবে।", "You must be signed in to build again."));
   const token = randomToken();
   const tokenHash = await sha256Hex(token);
+  // Carry the app icon over to the re-run. The first build of a project
+  // holds the icon_path (picked by the user or lifted from the ZIP); a
+  // re-run created from any later build of the same project reuses it, so
+  // the Downloads/Gallery card keeps showing the real app icon instead of
+  // falling back to the generic glyph (his Noor build, 2026-12-05).
+  let iconPath: string | null = old.icon_path ?? null;
+  if (!iconPath) {
+    const { data: sib } = await supabase.from("builds").select("icon_path").eq("project_id", old.project_id).not("icon_path", "is", null).order("created_at", { ascending: true }).limit(1);
+    iconPath = (sib?.[0]?.icon_path as string | undefined) ?? null;
+  }
   const row: Record<string, unknown> = {
     user_id: uid, project_id: old.project_id, status: "queued", progress: 5,
     app_name: old.app_name, package_name: old.package_name,
     version_name: old.version_name, version_code: old.version_code, build_type: old.build_type,
     output_format: old.output_format ?? "apk",
+    icon_path: iconPath,
     report_token_hash: tokenHash,
   };
   let { data, error } = await supabase.from("builds").insert(row).select("*").single();
-  // Migration 0004 adds output_format; if the live database does not have the
-  // column yet, retry without it so re-runs keep working in the meantime.
-  if (error && /output_format/.test(error.message)) {
+  // Migrations 0004/0014 add output_format/icon_path; if the live database
+  // does not have a column yet, retry without it so re-runs keep working
+  // in the meantime.
+  if (error && /(output_format|icon_path)/.test(error.message)) {
     delete row.output_format;
+    delete row.icon_path;
     ({ data, error } = await supabase.from("builds").insert(row).select("*").single());
   }
   if (error || !data) throw new Error(error?.message ?? L("নতুন বিল্ড তৈরি করা যায়নি।", "Could not create the new build."));
@@ -92,7 +105,7 @@ export async function rerunBuild(old: Build): Promise<string> {
       apikey: supabaseAnonKey,
       Authorization: `Bearer ${session.data.session?.access_token ?? ""}`,
     },
-    body: JSON.stringify({ build_id: build.id, token, icon_path: null }),
+    body: JSON.stringify({ build_id: build.id, token, icon_path: iconPath }),
   });
   if (!resp.ok) {
     const j = (await resp.json().catch(() => ({}))) as { error?: string; message?: string };

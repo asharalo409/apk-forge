@@ -252,7 +252,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
       let iconPath: string | null = null;
       if (iconFile) {
         iconPath = `${user.id}/${projectId}-icon.png`;
-        const { error: iconErr } = await supabase.storage.from("uploads").upload(iconPath, iconFile, { contentType: iconFile.type || "image/png" });
+        const { error: iconErr } = await supabase.storage.from("uploads").upload(iconPath, iconFile, { contentType: iconFile.type || "image/png", upsert: true });
         if (iconErr) iconPath = null; // icon is optional — never block the build for it
       }
       // No custom icon chosen: try to lift the project's own icon out of
@@ -286,7 +286,7 @@ export default function Builder({ onNavigate }: { onNavigate: (p: Page, buildId?
             const blob = await zip.file(hit)!.async("blob");
             if (blob && blob.size > 0 && blob.size < 2_000_000) {
               const p = `${user.id}/${projectId}-icon.png`;
-              const { error } = await supabase.storage.from("uploads").upload(p, blob, { contentType: "image/png" });
+              const { error } = await supabase.storage.from("uploads").upload(p, blob, { contentType: "image/png", upsert: true });
               if (!error) iconPath = p;
             }
           }

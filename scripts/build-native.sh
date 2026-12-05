@@ -19,11 +19,23 @@ fi
 
 cd "$ROOT"
 
+GRADLE_CMD="./gradlew"
 if [ ! -f "./gradlew" ]; then
-  echo "ERROR: gradlew not found. The ZIP must contain a complete Android Studio / Gradle project." >&2
-  exit 3
+  # Some exported projects ship without the Gradle wrapper. Bootstrap a
+  # Gradle distribution instead of failing: AGP 8.x needs Gradle 8.7+.
+  GRADLE_VERSION="8.7"
+  GRADLE_DIR="${RUNNER_TEMP:-/tmp}/apkforge-gradle-${GRADLE_VERSION}"
+  if [ ! -x "$GRADLE_DIR/gradle-${GRADLE_VERSION}/bin/gradle" ]; then
+    echo "gradlew not found in the ZIP — downloading Gradle ${GRADLE_VERSION}..."
+    mkdir -p "$GRADLE_DIR"
+    curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o "$GRADLE_DIR/gradle.zip"
+    unzip -q "$GRADLE_DIR/gradle.zip" -d "$GRADLE_DIR"
+  fi
+  GRADLE_CMD="$GRADLE_DIR/gradle-${GRADLE_VERSION}/bin/gradle"
+  echo "Using bootstrapped Gradle: $GRADLE_CMD"
+else
+  chmod +x ./gradlew
 fi
-chmod +x ./gradlew
 
 if [ "$BUILD_TYPE" = "release" ]; then
   VARIANT="Release"
@@ -40,7 +52,7 @@ case "$FORMAT" in
 esac
 
 echo "Running Gradle tasks: ${TASKS[*]}"
-./gradlew "${TASKS[@]}" --no-daemon --stacktrace
+"$GRADLE_CMD" "${TASKS[@]}" --no-daemon --stacktrace
 
 if [ "$FORMAT" = "apk" ] || [ "$FORMAT" = "both" ]; then
   APK="$(find . -path ./node_modules -prune -o -name '*.apk' -print | grep -i "$BUILD_TYPE" | head -n 1 || true)"
@@ -59,7 +71,10 @@ if [ "$FORMAT" = "apk" ] || [ "$FORMAT" = "both" ]; then
     exit 5
   fi
 
-  echo "APK_PATH=$APK"
+  # Print an ABSOLUTE path: the workflow's validate step runs from the
+  # workspace root, not from this (possibly copied) work directory, so a
+  # relative path makes validation fail even though the build succeeded.
+  echo "APK_PATH=$PWD/${APK#./}"
 fi
 
 if [ "$FORMAT" = "aab" ] || [ "$FORMAT" = "both" ]; then
@@ -79,5 +94,5 @@ if [ "$FORMAT" = "aab" ] || [ "$FORMAT" = "both" ]; then
     exit 5
   fi
 
-  echo "AAB_PATH=$AAB"
+  echo "AAB_PATH=$PWD/${AAB#./}"
 fi
